@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: "Cache NPM dependencies"
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             "~/.npm"
@@ -40,7 +40,7 @@ jobs:
           npm run check
 
       - name: "Upload artifact"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: "docs"
           path: docs
@@ -51,7 +51,7 @@ jobs:
           cp dist/webpack-stats.* relative-ci-artifacts/
 
       - name: Upload webpack-stats
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: relative-ci-artifacts
           path: relative-ci-artifacts
@@ -64,7 +64,7 @@ jobs:
         ${{ steps.extract_playwright_version.outputs.playwright-version }}
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: "Extract @playwright/test version"
         id: extract_playwright_version
@@ -85,15 +85,15 @@ jobs:
         needs.get-playwright-version.outputs.playwright-version }}
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: "Setup Node"
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
 
       - name: "Cache NPM dependencies"
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: "~/.npm"
           key: >-
@@ -119,7 +119,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: playwright-report-${{ matrix.node-version }}
@@ -131,10 +131,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: "Cache NPM dependencies"
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: |
             "~/.npm"

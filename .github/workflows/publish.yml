@@ -20,16 +20,16 @@ jobs:
       id-token: write
     steps:
       - name: "Checkout"
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: "Setup Node.js"
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org"
 
       - name: "Cache NPM dependencies"
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: "~/.npm"
           key: >-
@@ -50,7 +50,7 @@ jobs:
           npm run build
 
       - name: "Upload artifact"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: "build-artifact"
           path: |
