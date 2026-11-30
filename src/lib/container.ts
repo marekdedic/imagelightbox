@@ -5,6 +5,17 @@ const container = document.createElement("dialog");
 container.setAttribute("id", "ilb-container");
 document.body.appendChild(container);
 /*
+ * Safari < 15.4 and Firefox < 98 have no <dialog>, the element is unknown to
+ * them. They get a plain overlay instead, without the top layer and the inert
+ * page behind it, so every dialog-only call has to be behind this flag.
+ * eslint-plugin-compat can't see calls on a local variable, so it doesn't flag
+ * `showModal()` and the like here.
+ */
+const modal = typeof container.showModal === "function";
+if (!modal) {
+  container.classList.add("ilb-fallback");
+}
+/*
  * A modal dialog is dismissed by the browser on escape, which would close the
  * lightbox behind its back and leave it thinking it is still open. Closing is
  * driven by the lightbox itself instead - on escape by the keyboard navigation,
@@ -19,7 +30,11 @@ container.addEventListener("cancel", (e) => {
  * Other fullscreen elements (e.g. a video in the lightbox) must stay on top.
  */
 addFullscreenChangeListener((): void => {
-  if (container.open && fullscreenElement() === document.documentElement) {
+  if (
+    modal &&
+    container.open &&
+    fullscreenElement() === document.documentElement
+  ) {
     // Closing the dialog moves the focus out of it
     const focused = document.activeElement;
     container.close();
@@ -39,7 +54,11 @@ export function addContainerToDOM(
 ): void {
   container.classList.remove("ilb-overlay");
   document.body.classList.add("ilb-body");
-  container.showModal();
+  if (modal) {
+    container.showModal();
+  } else {
+    container.classList.add("ilb-fallback-open");
+  }
   if (attachOnclick) {
     wrappedOnclick = (e): void => {
       e.stopPropagation();
@@ -58,7 +77,7 @@ export function darkenOverlay(): void {
   container.classList.add("ilb-overlay");
 }
 
-export function getContainer(): HTMLDialogElement {
+export function getContainer(): HTMLElement {
   return container;
 }
 
@@ -67,7 +86,11 @@ export function removeContainerFromDOM(): void {
     container.removeEventListener("click", wrappedOnclick);
     container.removeEventListener("touchend", wrappedOnclick);
   }
-  container.close();
+  if (modal) {
+    container.close();
+  } else {
+    container.classList.remove("ilb-fallback-open");
+  }
   container.textContent = "";
   document.body.classList.remove("ilb-body");
 }
