@@ -14,7 +14,7 @@ import {
   removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
-import { fullscreenEnabled } from "./fullscreen";
+import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import {
   addFullscreenButtonToDOM,
   removeFullscreenButtonFromDOM,
@@ -177,6 +177,7 @@ export function State(
     }
 
     removeKeyboardNavigation();
+    leaveFullscreen();
 
     if (options.history && !skipHistory) {
       pushQuitToHistory();

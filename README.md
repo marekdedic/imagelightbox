@@ -77,7 +77,7 @@ The available options are:
 | `caption`        | `boolean` | `false`       | Whether to show image captions, if they are available |
 | `enableKeyboard` | `boolean` | `true`        | Whether to enable keyboard navigation (previous/next with arrows, Escape to exit) |
 | `history`        | `boolean` | `false`       | Whether to save the current lightbox state to the browser history and add perma-linkable URLs |
-| `fullscreen`     | `boolean` | `true`        | Whether to enable the availability to show the lightbox in fullscreen mode |
+| `fullscreen`     | `boolean` | `true`        | Whether to show a button that switches the page to fullscreen |
 | `gutter`         | `number`  | `10`          | The minimum amount of free space (in % relative to the window size) to always keep around the image |
 | `navigation`     | `boolean` | `false`       | Whether to show a navigation (panel with clickable dots for each image) |
 | `overlay`        | `boolean` | `true`        | Whether to show a dark page overlay under the image |
@@ -125,7 +125,7 @@ To use captions, add an "ilb2-caption" data-attribute to the element, or as a fa
 
 ## Fullscreen
 
-To enable fullscreen, set the `fullscreen` option to true. The user can then switch the page to fullscreen with the button in the bottom right corner of the lightbox.
+To enable fullscreen, set the `fullscreen` option to true. The user can then switch the page to fullscreen with the fullscreen button in the lightbox.
 
 ## Video
 
