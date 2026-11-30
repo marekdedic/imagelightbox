@@ -72,3 +72,15 @@ test("can be triggered from a button on the page", async ({ page }) => {
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });
+
+test("doesn't open while another gallery is open", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  await clickThroughModal(page, ".trigger_lightbox");
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  // The first gallery is still the one in control
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+});
