@@ -71,6 +71,6 @@ test("ignores images not matching allowedTypes", async ({ page }) => {
   await expect(link).toHaveAttribute("href", "images/demo1.jpg");
   await link.click();
   // The link was never registered, so the browser just follows it
-  await expect(page).toHaveURL(/images\/demo1\.jpg$/);
+  await expect(page).toHaveURL(/images\/demo1\.jpg$/u);
   await expect(page.locator("#ilb-image")).toHaveCount(0);
 });

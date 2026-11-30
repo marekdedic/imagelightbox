@@ -43,7 +43,7 @@ test("preloads video metadata before the video is opened", async ({ page }) => {
   await page.goto("/");
   // The video element is created up front, outside of the DOM
   const videoLink = page.getByTestId("video").locator("a").nth(1);
-  await expect(videoLink).toHaveAttribute("data-ilb2-video-id", /.+/);
+  await expect(videoLink).toHaveAttribute("data-ilb2-video-id", /.+/u);
   await videoLink.click();
   await expect(page.locator("video#ilb-image")).toHaveAttribute(
     "preload",

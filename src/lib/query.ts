@@ -7,7 +7,7 @@ export function addQueryField(
   let newQuery = `?${newField}`;
 
   if (query) {
-    const keyRegex = new RegExp(`([?&])${key}=[^&]*`);
+    const keyRegex = new RegExp(`([?&])${key}=[^&]*`, "u");
     if (keyRegex.exec(query) === null) {
       newQuery = `${query}&${newField}`;
     } else {
@@ -18,20 +18,20 @@ export function addQueryField(
 }
 
 export function getQueryField(key: string): string | undefined {
-  const keyValuePair = new RegExp(`[?&]${key}(=([^&#]*)|&|#|$)`).exec(
+  const keyValuePair = new RegExp(`[?&]${key}(=([^&#]*)|&|#|$)`, "u").exec(
     document.location.search,
   );
   if (keyValuePair?.[2] === undefined) {
     return undefined;
   }
-  return decodeURIComponent(keyValuePair[2].replace(/\+/g, " "));
+  return decodeURIComponent(keyValuePair[2].replace(/\+/gu, " "));
 }
 
 export function removeQueryField(query: string, key: string): string {
   let newQuery = query;
   if (newQuery) {
-    const keyRegex1 = new RegExp(`\\?${key}=[^&]*`);
-    const keyRegex2 = new RegExp(`&${key}=[^&]*`);
+    const keyRegex1 = new RegExp(`\\?${key}=[^&]*`, "u");
+    const keyRegex2 = new RegExp(`&${key}=[^&]*`, "u");
     newQuery = newQuery.replace(keyRegex1, "?");
     newQuery = newQuery.replace(keyRegex2, "");
   }
