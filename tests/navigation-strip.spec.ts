@@ -63,7 +63,7 @@ test("keeps the navigation strip intact across reopening", async ({ page }) => {
   await page.getByTestId("navigation").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
   await expect(items(page)).toHaveCount(3);
-  await expect(items(page).nth(1)).toHaveClass(/ilb-navigation-active/);
+  await expect(items(page).nth(1)).toHaveClass(/ilb-navigation-active/u);
   await items(page).nth(2).click();
   await expectImage(page, "images/demo3.jpg");
 });
@@ -120,5 +120,5 @@ test("updates the navigation strip for an image added while open", async ({
   // The newly added item has to actually navigate to the new image
   await items(page).nth(2).click();
   await expectImage(page, "images/demo3.jpg");
-  await expect(items(page).nth(2)).toHaveClass(/ilb-navigation-active/);
+  await expect(items(page).nth(2)).toHaveClass(/ilb-navigation-active/u);
 });

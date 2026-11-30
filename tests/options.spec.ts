@@ -71,6 +71,18 @@ test("ignores images not matching allowedTypes", async ({ page }) => {
   await expect(link).toHaveAttribute("href", "images/demo1.jpg");
   await link.click();
   // The link was never registered, so the browser just follows it
-  await expect(page).toHaveURL(/images\/demo1\.jpg$/);
+  await expect(page).toHaveURL(/images\/demo1\.jpg$/u);
+  await expect(page.locator("#ilb-image")).toHaveCount(0);
+});
+
+test("requires a dot before an allowedTypes extension", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  const links = page.getByTestId("allowedtypes-extension").getByRole("link");
+  await links.first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await links.nth(1).click();
+  await expect(page).toHaveURL(/images\/notjpg$/u);
   await expect(page.locator("#ilb-image")).toHaveCount(0);
 });

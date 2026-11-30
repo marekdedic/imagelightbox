@@ -104,6 +104,14 @@ new ImageLightbox(
   },
 );
 
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="allowedtypes-extension"]'),
+  {
+    allowedTypes: "jpg",
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
 // A gallery whose selector matches nothing must not blow up
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="no-such-gallery"]'),

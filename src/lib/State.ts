@@ -310,12 +310,15 @@ export function State(
   }
 
   function addImages(newImages: Array<HTMLAnchorElement>): void {
+    const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
     const validImages = newImages
       .filter((x) => !targetImages.includes(x))
       .filter(
         (element): boolean =>
           element.tagName.toLowerCase() === "a" &&
-          (new RegExp(`.(${options.allowedTypes})$`, "i").test(element.href) ||
+          ((options.allowedTypes === ""
+            ? element.href !== ""
+            : allowedTypesRegex.test(element.href)) ||
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
