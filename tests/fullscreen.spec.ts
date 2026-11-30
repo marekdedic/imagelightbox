@@ -26,6 +26,21 @@ interface FakeFullscreenOptions {
 }
 
 /**
+ * The "v" key makes the lightbox video fullscreen, like its own controls would.
+ * The native controls can't be clicked by Playwright, and a key press counts as
+ * the user gesture the browser requires.
+ */
+async function addVideoFullscreenKey(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "v") {
+        void document.querySelector("video#ilb-image")?.requestFullscreen();
+      }
+    });
+  });
+}
+
+/**
  * Records the calls instead of entering fullscreen. Like the real API, it keeps
  * a stack of fullscreen elements and fires change events.
  */
@@ -115,6 +130,13 @@ async function grantFullscreen(page: Page): Promise<void> {
   await page.evaluate(() => {
     (globalThis as unknown as FullscreenRecorder).ilbGrantFullscreen?.();
   });
+}
+
+async function realFullscreenElement(page: Page): Promise<string | null> {
+  return await page.evaluate(
+    // eslint-disable-next-line compat/compat -- Only checking the browser under test
+    () => document.fullscreenElement?.tagName ?? null,
+  );
 }
 
 test("makes the page fullscreen and back with the fullscreen button", async ({
@@ -237,6 +259,31 @@ test("survives the browser throwing from the fullscreen API", async ({
   await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
 });
 
+test("keeps the lightbox over the page in real fullscreen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.locator("#ilb-fullscreen-button").click();
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  // The button can only be clicked again if the lightbox is drawn over the page
+  await page.locator("#ilb-fullscreen-button").click({ timeout: 5000 });
+  await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
+});
+
+test("leaves real fullscreen when the lightbox closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.locator("#ilb-fullscreen-button").click();
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  // Escape is left to the browser in real fullscreen, so the close button is used instead
+  await page.locator("#ilb-close-button").click();
+  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
+});
+
 test("leaves fullscreen granted after the lightbox closed", async ({
   page,
 }) => {
@@ -267,6 +314,60 @@ test("ignores clicks while waiting for fullscreen", async ({ page }) => {
   await expect
     .poll(async () => await fullscreenCalls(page))
     .toStrictEqual(["request:HTML", "exit"]);
+});
+
+test("keeps the focus on the fullscreen button in real fullscreen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.locator("#ilb-fullscreen-button").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  await expect(page.locator("#ilb-fullscreen-button")).toBeFocused();
+});
+
+test("keeps a video in real fullscreen over the lightbox", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await addVideoFullscreenKey(page);
+  await page.keyboard.press("v");
+  await expect
+    .poll(async () => await realFullscreenElement(page))
+    .toBe("VIDEO");
+  // Nothing of the lightbox may be drawn over the video
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id,
+        ),
+    )
+    .toBe("ilb-image");
+});
+
+test("leaves real fullscreen after a video was fullscreen on top of it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await addVideoFullscreenKey(page);
+  await page.locator("#ilb-fullscreen-button").click();
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  await page.keyboard.press("v");
+  await expect
+    .poll(async () => await realFullscreenElement(page))
+    .toBe("VIDEO");
+  await page.evaluate(async () => {
+    // eslint-disable-next-line compat/compat -- Only checking the browser under test
+    await document.exitFullscreen();
+  });
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  await page.locator("#ilb-close-button").click();
+  await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
 });
 
 test("waits for the legacy API to grant fullscreen", async ({ page }) => {
@@ -310,6 +411,27 @@ test("enters fullscreen again after its fullscreen over another element was left
   await expect
     .poll(async () => await fullscreenCalls(page))
     .toStrictEqual(["request:HTML", "exit", "request:HTML"]);
+});
+
+test("leaves real fullscreen when closed while a video is fullscreen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await addVideoFullscreenKey(page);
+  await page.locator("#ilb-fullscreen-button").click();
+  await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
+  await page.keyboard.press("v");
+  await expect
+    .poll(async () => await realFullscreenElement(page))
+    .toBe("VIDEO");
+  // Closed from code (as with history or the API), the video covers the close button
+  await page.evaluate(() => {
+    document.getElementById("ilb-close-button")?.click();
+  });
+  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
 });
 
 test("notices the legacy fullscreen being left", async ({ page }) => {

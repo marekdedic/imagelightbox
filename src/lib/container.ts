@@ -1,4 +1,5 @@
 import "./container.css";
+import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 
 const container = document.createElement("dialog");
 container.setAttribute("id", "ilb-container");
@@ -11,6 +12,22 @@ document.body.appendChild(container);
  */
 container.addEventListener("cancel", (e) => {
   e.preventDefault();
+});
+/*
+ * WebKit draws the page made fullscreen over the already open modal dialog,
+ * leaving only an inert page. Showing the dialog again puts it back on top.
+ * Other fullscreen elements (e.g. a video in the lightbox) must stay on top.
+ */
+addFullscreenChangeListener((): void => {
+  if (container.open && fullscreenElement() === document.documentElement) {
+    // Closing the dialog moves the focus out of it
+    const focused = document.activeElement;
+    container.close();
+    container.showModal();
+    if (focused instanceof HTMLElement && container.contains(focused)) {
+      focused.focus({ preventScroll: true });
+    }
+  }
 });
 
 let wrappedOnclick: ((e: Event) => void) | null = null;

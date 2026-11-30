@@ -111,7 +111,10 @@ export function toggleFullscreen(): void {
   if (fullscreenElement() === document.documentElement) {
     return;
   }
-  // Browsers refuse to make a modal <dialog> fullscreen, so the whole page is made fullscreen instead
+  /*
+   * Browsers refuse to make a modal <dialog> fullscreen, so the whole page is
+   * made fullscreen instead (see container.ts for keeping the dialog on top).
+   */
   ownFullscreen = true;
   pendingRequest = true;
   fullscreenBelow = fullscreenElement();
