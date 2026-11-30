@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage } from "./helpers";
+import { expectImage, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -56,4 +56,18 @@ test("can be opened again after closing", async ({ page }) => {
   await expect(page.locator("#ilb-container")).toBeHidden();
   await page.getByTestId("basic").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
+});
+
+test("doesn't open another gallery from the page behind", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  // The page behind isn't inert, so its links can still be reached with the keyboard
+  await page.getByTestId("minimal").getByRole("link").first().focus();
+  await page.keyboard.press("Enter");
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  // The first gallery is still the one in control
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
 });

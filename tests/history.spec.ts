@@ -36,6 +36,17 @@ test.describe("doesn't break on invalid history links", () => {
   test("invalid index", async ({ page }) => {
     await page.goto("/?imageLightboxIndex=42&imageLightboxSet=history");
     await expect(page.locator("#ilb-image")).toBeHidden();
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    // Other galleries can still be opened
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("non-numeric index", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=foo&imageLightboxSet=history");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
   });
 
   test("no index", async ({ page }) => {

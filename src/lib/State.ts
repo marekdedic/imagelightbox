@@ -11,6 +11,7 @@ import {
   addContainerToDOM,
   darkenOverlay,
   getContainer,
+  isContainerInUse,
   removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
@@ -258,7 +259,8 @@ export function State(
   }
 
   function open(index: number, skipHistory = false): void {
-    if (currentImage !== null) {
+    // An invalid index would throw only after the shared container is taken
+    if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
     }
     addContainerToDOM(options.animationSpeed, options.quitOnDocClick, close);

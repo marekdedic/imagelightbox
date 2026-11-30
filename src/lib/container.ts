@@ -15,6 +15,8 @@ const modal = typeof container.showModal === "function";
 if (!modal) {
   container.classList.add("ilb-fallback");
 }
+// From opening until the closing transition has finished
+let inUse = false;
 /*
  * A modal dialog is dismissed by the browser on escape, which would close the
  * lightbox behind its back and leave it thinking it is still open. Closing is
@@ -53,6 +55,7 @@ export function addContainerToDOM(
   onclick: () => void,
 ): void {
   container.classList.remove("ilb-overlay");
+  inUse = true;
   document.body.classList.add("ilb-body");
   if (modal) {
     container.showModal();
@@ -81,6 +84,14 @@ export function getContainer(): HTMLElement {
   return container;
 }
 
+/*
+ * The decorations are shared by all galleries, so only one of them may be open
+ * at a time - in the fallback, the page behind the lightbox isn't inert.
+ */
+export function isContainerInUse(): boolean {
+  return inUse;
+}
+
 export function removeContainerFromDOM(): void {
   if (wrappedOnclick !== null) {
     container.removeEventListener("click", wrappedOnclick);
@@ -93,6 +104,7 @@ export function removeContainerFromDOM(): void {
   }
   container.textContent = "";
   document.body.classList.remove("ilb-body");
+  inUse = false;
 }
 
 export function transitionOutContainer(): void {
