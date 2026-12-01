@@ -86,3 +86,83 @@ test("still navigates with the arrows when the keyboard is disabled", async ({
   await page.getByTestId("no-keyboard").getByRole("link").nth(2).click();
   await expectImage(page, "images/demo3.jpg");
 });
+
+// Like WebKit when escape leaves fullscreen: the browser takes the keydown and only the keyup reaches the page
+test("ignores an escape keyup without a keydown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.up("Escape");
+  // Closing would be done by the time the next key is handled
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-image")).toBeHidden();
+});
+
+test("ignores an escape keyup after only repeated keydowns", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", repeat: true }),
+    );
+  });
+  await page.keyboard.up("Escape");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("closes on escape with the keydown stopped by the page", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // Before opening, but after the lightbox was imported
+  await page.evaluate(() => {
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
+  });
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-image")).toBeHidden();
+});
+
+test("stays open when the page stops the escape keyup", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    document.body.addEventListener("keyup", (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+      }
+    });
+  });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("ignores an escape keyup after the window lost focus", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.down("Escape");
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("blur"));
+  });
+  await page.keyboard.up("Escape");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
