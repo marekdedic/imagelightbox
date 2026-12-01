@@ -58,6 +58,13 @@ export function addKeyboardNavigation(
         closeLightbox();
       }
     }
+    /*
+     * The native controls of a focused video seek on the arrow keydown without
+     * preventing it, so the press is left to the video.
+     */
+    if (e.target instanceof HTMLVideoElement) {
+      return;
+    }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       previousImage();
