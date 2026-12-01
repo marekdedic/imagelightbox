@@ -302,3 +302,43 @@ test("doesn't change the image of a gallery that is closing", async ({
   await settle();
   expect(page.url()).toBe(url);
 });
+
+test("goes back to an index entry of a gallery sharing its set name with the open one", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page
+    .getByTestId("shared-history-plain")
+    .getByRole("link")
+    .nth(1)
+    .click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.locator("#ilb-container").dispatchEvent("click");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page
+    .getByTestId("shared-history-ids")
+    .getByRole("link")
+    .first()
+    .click();
+  await expectImage(page, "images/demo3.jpg");
+  await page.evaluate(() => {
+    window.history.go(-2);
+  });
+  await expect(page).toHaveURL(/imageLightboxIndex=1&/u);
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("goes to an index entry of an image with an id", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("history-ids").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    // A link from before the images got their ids
+    window.dispatchEvent(
+      new PopStateEvent("popstate", {
+        state: { imageLightboxIndex: "2", imageLightboxSet: "history-ids" },
+      }),
+    );
+  });
+  await expectImage(page, "images/demo3.jpg");
+});

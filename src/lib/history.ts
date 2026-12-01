@@ -97,8 +97,8 @@ function resolveIndex(images: Array<HTMLAnchorElement>, id: string): number {
 
 /*
  * Several galleries may share a set name, each knowing only the ids of its own
- * images. The open one is tried first, so that the entry changes its image
- * instead of closing it.
+ * images. An exact id wins over an index. For an exact id, the open gallery is
+ * tried first, so that the entry changes its image instead of closing it.
  */
 function resolveTarget(
   historyState: HistoryState | null | undefined,
@@ -112,12 +112,30 @@ function resolveTarget(
     .filter((gallery) => gallery.set() === historyState?.imageLightboxSet)
     .sort((a, b) => Number(b === openGallery) - Number(a === openGallery));
   for (const target of candidates) {
-    const index = resolveIndex(target.images(), id);
-    if (index >= 0 && index < target.images().length) {
+    const index = target
+      .images()
+      .findIndex((image) => image.dataset["ilb2Id"] === id);
+    if (index >= 0) {
       return { index, target };
     }
   }
-  return null;
+  const index = parseInt(id, 10);
+  const inRange = candidates.filter(
+    (gallery) => index >= 0 && index < gallery.images().length,
+  );
+  if (inRange.length === 0) {
+    return null;
+  }
+  /*
+   * The lightbox pushes an image with an id by its id, so an index more likely
+   * belongs to an image without one. An index of an image with an id is still
+   * accepted - a link may predate the id.
+   */
+  const target =
+    inRange.find(
+      (gallery) => gallery.images()[index].dataset["ilb2Id"] === undefined,
+    ) ?? inRange[0];
+  return { index, target };
 }
 
 window.addEventListener("popstate", popHistory);
