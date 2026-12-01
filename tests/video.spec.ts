@@ -65,6 +65,47 @@ test("can navigate between images and videos", async ({ page }) => {
   await expect(page.locator("#ilb-image")).toHaveCount(1);
 });
 
+test("leaves the arrow keys to a focused video", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  const video = page.locator("video#ilb-image");
+  await expect(video).toBeVisible();
+  await video.focus();
+  await page.keyboard.press("ArrowRight");
+  await settle();
+  await expect(video).toBeVisible();
+  await expect(page.locator("#ilb-image")).toHaveCount(1);
+  await video.blur();
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+});
+
+test("navigates with the arrow keys from a focused video without controls", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  const video = page.locator("video#ilb-image");
+  await expect(video).toBeVisible();
+  await video.evaluate((element: HTMLVideoElement) => {
+    element.controls = false;
+    element.tabIndex = 0;
+  });
+  await video.focus();
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+});
+
+test("closes on escape from a focused video", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  const video = page.locator("video#ilb-image");
+  await expect(video).toBeVisible();
+  await video.focus();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-image")).toHaveCount(0);
+});
+
 test("reuses the same preloaded video element", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("video").locator("a").nth(1).click();
