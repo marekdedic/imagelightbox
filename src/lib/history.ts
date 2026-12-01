@@ -63,6 +63,9 @@ function popHistory(event: PopStateEvent): void {
   if (resolved !== null && resolved.target === openGallery) {
     const { index } = resolved;
     const currentIndex = openGallery.currentImage() ?? 0;
+    if (index === currentIndex) {
+      return;
+    }
     openGallery.change(
       index,
       index > currentIndex

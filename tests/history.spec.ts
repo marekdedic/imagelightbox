@@ -342,3 +342,18 @@ test("goes to an index entry of an image with an id", async ({ page }) => {
   });
   await expectImage(page, "images/demo3.jpg");
 });
+
+test("keeps the image when going to an entry of the image already shown", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("history").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    document.getElementById("ilb-image")?.setAttribute("data-original", "");
+    window.history.pushState(window.history.state, "");
+  });
+  await page.goBack();
+  await settle();
+  await expect(page.locator("#ilb-image")).toHaveAttribute("data-original");
+});
