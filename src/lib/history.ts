@@ -96,8 +96,9 @@ function resolveIndex(images: Array<HTMLAnchorElement>, id: string): number {
 }
 
 /*
- * Several galleries may share a set name. The open one is preferred, so that
- * the entry changes its image instead of closing it.
+ * Several galleries may share a set name, each knowing only the ids of its own
+ * images. The open one is tried first, so that the entry changes its image
+ * instead of closing it.
  */
 function resolveTarget(
   historyState: HistoryState | null | undefined,
@@ -107,19 +108,16 @@ function resolveTarget(
   if (id === undefined) {
     return null;
   }
-  const candidates = galleries.filter(
-    (gallery) => gallery.set() === historyState?.imageLightboxSet,
-  );
-  if (candidates.length === 0) {
-    return null;
+  const candidates = galleries
+    .filter((gallery) => gallery.set() === historyState?.imageLightboxSet)
+    .sort((a, b) => Number(b === openGallery) - Number(a === openGallery));
+  for (const target of candidates) {
+    const index = resolveIndex(target.images(), id);
+    if (index >= 0 && index < target.images().length) {
+      return { index, target };
+    }
   }
-  const target =
-    candidates.find((gallery) => gallery === openGallery) ?? candidates[0];
-  const index = resolveIndex(target.images(), id);
-  if (!(index >= 0 && index < target.images().length)) {
-    return null;
-  }
-  return { index, target };
+  return null;
 }
 
 window.addEventListener("popstate", popHistory);

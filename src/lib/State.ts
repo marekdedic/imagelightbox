@@ -69,7 +69,7 @@ export function State(
   // The currently displayed image view
   let currentImageView: ImageView | null = null;
 
-  // A second close during the transition would tear down the next gallery opened right after it
+  // Closing again or changing the image during the transition would affect the next gallery opened right after it
   let closing = false;
 
   // !!! State initialization is at the bottom!
@@ -212,7 +212,7 @@ export function State(
     transitionDirection: TransitionDirection,
     skipHistory = false,
   ): void {
-    if (currentImage === null) {
+    if (currentImage === null || closing) {
       return;
     }
 
@@ -230,7 +230,7 @@ export function State(
   }
 
   function previous(): void {
-    if (currentImage === null) {
+    if (currentImage === null || closing) {
       return;
     }
 
@@ -249,7 +249,7 @@ export function State(
   }
 
   function next(): void {
-    if (currentImage === null) {
+    if (currentImage === null || closing) {
       return;
     }
 

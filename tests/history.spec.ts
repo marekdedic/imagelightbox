@@ -241,3 +241,64 @@ test("closing again doesn't close the gallery opened from the history", async ({
   await settle();
   await expect(page.locator("#ilb-container")).toBeVisible();
 });
+
+test.describe("galleries sharing a set name", () => {
+  test("goes back to an entry of the gallery that knows its id", async ({
+    page,
+  }) => {
+    await page.goto("/fixtures.html");
+    await page
+      .getByTestId("shared-history-ids")
+      .getByRole("link")
+      .first()
+      .click();
+    await expectImage(page, "images/demo3.jpg");
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.goBack();
+    await expectImage(page, "images/demo3.jpg");
+  });
+
+  test("switches from the open gallery to the one that knows the id", async ({
+    page,
+  }) => {
+    await page.goto("/fixtures.html");
+    await page
+      .getByTestId("shared-history-plain")
+      .getByRole("link")
+      .first()
+      .click();
+    await expectImage(page, "images/demo1.jpg");
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PopStateEvent("popstate", {
+          state: {
+            imageLightboxIndex: "shared3",
+            imageLightboxSet: "shared-history",
+          },
+        }),
+      );
+    });
+    await expectImage(page, "images/demo3.jpg");
+  });
+});
+
+test("doesn't change the image of a gallery that is closing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("history").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const url = page.url();
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new PopStateEvent("popstate", {
+        state: { imageLightboxIndex: "img2", imageLightboxSet: "history-ids" },
+      }),
+    );
+    document.getElementById("ilb-arrow-right")?.click();
+  });
+  await expectImage(page, "images/demo2.jpg");
+  await settle();
+  expect(page.url()).toBe(url);
+});
