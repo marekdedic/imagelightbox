@@ -62,7 +62,7 @@ export function addKeyboardNavigation(
      * The native controls of a focused video seek on the arrow keydown without
      * preventing it, so the press is left to the video.
      */
-    if (e.target instanceof HTMLVideoElement) {
+    if (e.target instanceof HTMLVideoElement && e.target.controls) {
       return;
     }
     if (e.key === "ArrowLeft") {
