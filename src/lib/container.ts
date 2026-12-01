@@ -17,6 +17,7 @@ if (!modal) {
 }
 // From opening until the closing transition has finished
 let inUse = false;
+let releaseCallback: (() => void) | null = null;
 /*
  * A modal dialog is dismissed by the browser on escape, which would close the
  * lightbox behind its back and leave it thinking it is still open. Closing is
@@ -105,6 +106,16 @@ export function removeContainerFromDOM(): void {
   container.textContent = "";
   document.body.classList.remove("ilb-body");
   inUse = false;
+  const callback = releaseCallback;
+  releaseCallback = null;
+  callback?.();
+}
+
+// Runs once, after the closing transition of the open gallery has finished
+export function setContainerReleaseCallback(
+  callback: (() => void) | null,
+): void {
+  releaseCallback = callback;
 }
 
 export function transitionOutContainer(): void {

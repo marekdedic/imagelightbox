@@ -20,7 +20,11 @@ import {
   addFullscreenButtonToDOM,
   removeFullscreenButtonFromDOM,
 } from "./fullscreen-button";
-import { popHistory, pushQuitToHistory, pushToHistory } from "./history";
+import {
+  pushQuitToHistory,
+  pushToHistory,
+  registerHistoryGallery,
+} from "./history";
 import { ImageView } from "./ImageView";
 import {
   addKeyboardNavigation,
@@ -64,6 +68,9 @@ export function State(
 
   // The currently displayed image view
   let currentImageView: ImageView | null = null;
+
+  // A second close during the transition would tear down the next gallery opened right after it
+  let closing = false;
 
   // !!! State initialization is at the bottom!
 
@@ -170,9 +177,10 @@ export function State(
   // Public functions wrapping the state transition functions
 
   function close(skipHistory = false): void {
-    if (currentImage === null) {
+    if (currentImage === null || closing) {
       return;
     }
+    closing = true;
     if (options.activity) {
       addActivityIndicatorToDOM();
     }
@@ -190,6 +198,7 @@ export function State(
     removeOldImage(TransitionDirection.None, () => {
       currentImage = null;
       currentImageView = null;
+      closing = false;
       removeArrowsFromDOM();
       removeCloseButtonFromDOM();
       removeFullscreenButtonFromDOM();
@@ -351,8 +360,14 @@ export function State(
   addImages(initialImages);
 
   if (options.history) {
-    window.addEventListener("popstate", (e) => {
-      popHistory(e, set(), images(), currentImage, open, close, change);
+    registerHistoryGallery({
+      change,
+      close,
+      currentImage: () => currentImage,
+      images,
+      isClosing: () => closing,
+      open,
+      set,
     });
   }
 
