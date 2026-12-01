@@ -1,10 +1,34 @@
+import { setContainerReleaseCallback } from "./container";
 import { addQueryField, getQueryField, removeQueryField } from "./query";
 import { TransitionDirection } from "./TransitionDirection";
+
+/*
+ * The galleries share one container, so a history entry of one gallery can only
+ * be opened once whichever gallery is open has closed. That is decided here for
+ * all of them at once rather than by a popstate listener per gallery, whose
+ * order would decide which one runs first.
+ */
+export interface HistoryGallery {
+  change(
+    index: number,
+    transitionDirection: TransitionDirection,
+    skipHistory?: boolean,
+  ): void;
+  close(skipHistory?: boolean): void;
+  // Non-null from opening until the closing transition has finished
+  currentImage(): number | null;
+  images(): Array<HTMLAnchorElement>;
+  isClosing(): boolean;
+  open(index: number, skipHistory?: boolean): void;
+  set(): string;
+}
 
 interface HistoryState {
   imageLightboxIndex?: string;
   imageLightboxSet?: string;
 }
+
+const galleries: Array<HistoryGallery> = [];
 
 export function openHistory(
   set: string | undefined,
@@ -18,59 +42,106 @@ export function openHistory(
   if (id === undefined) {
     return;
   }
-  let newIndex = images.findIndex((image) => image.dataset["ilb2Id"] === id);
-  if (newIndex < 0) {
-    newIndex = parseInt(id, 10);
-  }
-  open(newIndex, true);
+  open(resolveIndex(images, id), true);
 }
 
-export function popHistory(
-  event: PopStateEvent,
-  set: string | undefined,
-  images: Array<HTMLAnchorElement>,
-  currentIndex: number | null,
-  open: (index: number, skipHistory?: boolean) => void,
-  close: (skipHistory?: boolean) => void,
-  change: (
-    index: number,
-    transitionDirection: TransitionDirection,
-    skipHistory?: boolean,
-  ) => void,
-): void {
-  const historyState = event.state as
-    HistoryState | Record<string, never> | null | undefined;
-  // This needs to be before checking the set in order to close the lightbox when navigating to a non-imagelightbox state
-  if (!historyState || Object.keys(historyState).length === 0) {
-    close(true);
-    return;
-  }
-  if (historyState.imageLightboxSet !== set) {
-    return;
-  }
-  const newId = historyState.imageLightboxIndex;
-  if (newId === undefined) {
-    close(true);
-    return;
-  }
-  let newIndex = images.findIndex(
-    (e: HTMLElement) => e.dataset["ilb2Id"] === newId,
-  );
-  if (newIndex < 0) {
-    newIndex = parseInt(newId, 10);
-  }
-  if (currentIndex === null) {
-    open(newIndex, true);
-    return;
-  }
-  change(
-    newIndex,
-    newIndex > currentIndex
-      ? TransitionDirection.Right
-      : TransitionDirection.Left,
-    true,
-  );
+export function registerHistoryGallery(gallery: HistoryGallery): void {
+  galleries.push(gallery);
 }
+
+function popHistory(event: PopStateEvent): void {
+  // Only the latest history entry may still be opened
+  setContainerReleaseCallback(null);
+  const openGallery = galleries.find(
+    (gallery) => gallery.currentImage() !== null && !gallery.isClosing(),
+  );
+  const resolved = resolveTarget(
+    event.state as HistoryState | null | undefined,
+    openGallery,
+  );
+
+  if (resolved !== null && resolved.target === openGallery) {
+    const { index } = resolved;
+    const currentIndex = openGallery.currentImage() ?? 0;
+    if (index === currentIndex) {
+      return;
+    }
+    openGallery.change(
+      index,
+      index > currentIndex
+        ? TransitionDirection.Right
+        : TransitionDirection.Left,
+      true,
+    );
+    return;
+  }
+  openGallery?.close(true);
+  if (resolved === null) {
+    return;
+  }
+  /*
+   * Only a gallery handled here is waited for - one opened without history
+   * keeps the container until the user closes it, so the entry is dropped as
+   * any other open would be.
+   */
+  if (galleries.some((gallery) => gallery.currentImage() !== null)) {
+    setContainerReleaseCallback(() => {
+      resolved.target.open(resolved.index, true);
+    });
+  } else {
+    resolved.target.open(resolved.index, true);
+  }
+}
+
+function resolveIndex(images: Array<HTMLAnchorElement>, id: string): number {
+  const index = images.findIndex((image) => image.dataset["ilb2Id"] === id);
+  return index >= 0 ? index : parseInt(id, 10);
+}
+
+/*
+ * Several galleries may share a set name, each knowing only the ids of its own
+ * images. An exact id wins over an index. For an exact id, the open gallery is
+ * tried first, so that the entry changes its image instead of closing it.
+ */
+function resolveTarget(
+  historyState: HistoryState | null | undefined,
+  openGallery: HistoryGallery | undefined,
+): { index: number; target: HistoryGallery } | null {
+  const id = historyState?.imageLightboxIndex;
+  if (id === undefined) {
+    return null;
+  }
+  const candidates = galleries
+    .filter((gallery) => gallery.set() === historyState?.imageLightboxSet)
+    .sort((a, b) => Number(b === openGallery) - Number(a === openGallery));
+  for (const target of candidates) {
+    const index = target
+      .images()
+      .findIndex((image) => image.dataset["ilb2Id"] === id);
+    if (index >= 0) {
+      return { index, target };
+    }
+  }
+  const index = parseInt(id, 10);
+  const inRange = candidates.filter(
+    (gallery) => index >= 0 && index < gallery.images().length,
+  );
+  if (inRange.length === 0) {
+    return null;
+  }
+  /*
+   * The lightbox pushes an image with an id by its id, so an index more likely
+   * belongs to an image without one. An index of an image with an id is still
+   * accepted - a link may predate the id.
+   */
+  const target =
+    inRange.find(
+      (gallery) => gallery.images()[index].dataset["ilb2Id"] === undefined,
+    ) ?? inRange[0];
+  return { index, target };
+}
+
+window.addEventListener("popstate", popHistory);
 
 export function pushQuitToHistory(): void {
   let newQuery = removeQueryField(
