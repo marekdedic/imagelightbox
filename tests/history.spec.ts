@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, popTo, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -49,15 +49,9 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
-  test("invalid index in a history state", async ({ page }) => {
+  test("invalid index in a history entry", async ({ page }) => {
     await page.goto("/");
-    await page.evaluate(() => {
-      window.dispatchEvent(
-        new PopStateEvent("popstate", {
-          state: { imageLightboxIndex: "42", imageLightboxSet: "history" },
-        }),
-      );
-    });
+    await popTo(page, "/?imageLightboxIndex=42&imageLightboxSet=history");
     await expect(page.locator("#ilb-container")).toBeHidden();
     await page.getByTestId("basic").getByRole("link").first().click();
     await expectImage(page, "images/demo1.jpg");
@@ -70,18 +64,28 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
-  test("id that starts with digits in a history state", async ({ page }) => {
+  test("id that starts with digits in a history entry", async ({ page }) => {
     await page.goto("/");
-    await page.evaluate(() => {
-      window.dispatchEvent(
-        new PopStateEvent("popstate", {
-          state: { imageLightboxIndex: "1x", imageLightboxSet: "history" },
-        }),
-      );
-    });
+    await popTo(page, "/?imageLightboxIndex=1x&imageLightboxSet=history");
     await expect(page.locator("#ilb-container")).toBeHidden();
     await page.getByTestId("basic").getByRole("link").first().click();
     await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("malformed escape", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=0&imageLightboxSet=50%");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    // A throwing constructor would leave the galleries created after it unset
+    await page.getByTestId("history-ids").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("malformed escape in a history entry", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("history").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await popTo(page, "/?imageLightboxIndex=50%&imageLightboxSet=history");
+    await expect(page.locator("#ilb-container")).toBeHidden();
   });
 
   test("no index", async ({ page }) => {
@@ -100,20 +104,17 @@ test.describe("doesn't break on invalid history links", () => {
   });
 });
 
-test("closes when going back to a history state without an index", async ({
+test("closes when going back to a history entry without an index", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
-    // The second state is only pushed so that going back lands on the first one
-    window.history.pushState({ imageLightboxSet: "history" }, "");
-    window.history.pushState(
-      { imageLightboxIndex: "1", imageLightboxSet: "history" },
-      "",
-    );
+    window.history.pushState(null, "", "/?imageLightboxSet=history");
   });
+  await page.locator("#ilb-arrow-right").click();
+  await expectImage(page, "images/demo2.jpg");
   await page.goBack();
   await expect(page.locator("#ilb-image")).toBeHidden();
 });
@@ -199,14 +200,7 @@ test("reopens a gallery whose entry is reached while it is closing", async ({
   await page.goto("/");
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "1", imageLightboxSet: "history" },
-      }),
-    );
-  });
+  await popTo(page, "/", "/?imageLightboxIndex=1&imageLightboxSet=history");
   await expectImage(page, "images/demo2.jpg");
   await expect(page.locator("#ilb-container")).toBeVisible();
 });
@@ -217,19 +211,16 @@ test("only opens the latest of several entries reached while closing", async ({
   await page.goto("/");
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "img2", imageLightboxSet: "history-ids" },
-      }),
-    );
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-  });
+  await popTo(
+    page,
+    "/?imageLightboxIndex=img2&imageLightboxSet=history-ids",
+    "/",
+  );
   await expect(page.locator("#ilb-container")).toBeHidden();
   await expect(page.locator("#ilb-image")).toHaveCount(0);
 });
 
-test("closes when going to a history state of another script", async ({
+test("follows the URL of a history entry of another script", async ({
   page,
 }) => {
   await page.goto("/");
@@ -237,26 +228,19 @@ test("closes when going to a history state of another script", async ({
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
     window.history.pushState({ foo: "bar" }, "");
-    window.history.pushState(
-      { imageLightboxIndex: "1", imageLightboxSet: "history" },
-      "",
-    );
   });
+  await page.locator("#ilb-arrow-right").click();
+  await expectImage(page, "images/demo2.jpg");
   await page.goBack();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.locator("#ilb-container")).toBeVisible();
 });
 
 test("doesn't open over a gallery without history", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("basic").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "1", imageLightboxSet: "history" },
-      }),
-    );
-  });
+  await popTo(page, "/?imageLightboxIndex=1&imageLightboxSet=history");
   await expectImage(page, "images/demo1.jpg");
   await page.locator("#ilb-container").dispatchEvent("click");
   await expect(page.locator("#ilb-container")).toBeHidden();
@@ -271,11 +255,12 @@ test("closing again doesn't close the gallery opened from the history", async ({
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "img2", imageLightboxSet: "history-ids" },
-      }),
+    window.history.replaceState(
+      null,
+      "",
+      "/?imageLightboxIndex=img2&imageLightboxSet=history-ids",
     );
+    window.dispatchEvent(new PopStateEvent("popstate"));
     document.getElementById("ilb-container")?.click();
   });
   await expectImage(page, "images/demo2.jpg");
@@ -310,16 +295,10 @@ test.describe("galleries sharing a set name", () => {
       .first()
       .click();
     await expectImage(page, "images/demo1.jpg");
-    await page.evaluate(() => {
-      window.dispatchEvent(
-        new PopStateEvent("popstate", {
-          state: {
-            imageLightboxIndex: "shared3",
-            imageLightboxSet: "shared-history",
-          },
-        }),
-      );
-    });
+    await popTo(
+      page,
+      "/fixtures.html?imageLightboxIndex=shared3&imageLightboxSet=shared-history",
+    );
     await expectImage(page, "images/demo3.jpg");
   });
 });
@@ -330,18 +309,20 @@ test("doesn't change the image of a gallery that is closing", async ({
   await page.goto("/");
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  const url = page.url();
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "img2", imageLightboxSet: "history-ids" },
-      }),
+  const historyLength = await page.evaluate(() => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?imageLightboxIndex=img2&imageLightboxSet=history-ids",
     );
+    window.dispatchEvent(new PopStateEvent("popstate"));
     document.getElementById("ilb-arrow-right")?.click();
+    return window.history.length;
   });
   await expectImage(page, "images/demo2.jpg");
   await settle();
-  expect(page.url()).toBe(url);
+  await expect(page).toHaveURL(/imageLightboxIndex=img2&/u);
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
 });
 
 test("goes back to an index entry of a gallery sharing its set name with the open one", async ({
@@ -373,14 +354,8 @@ test("goes to an index entry of an image with an id", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("history-ids").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    // A link from before the images got their ids
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { imageLightboxIndex: "2", imageLightboxSet: "history-ids" },
-      }),
-    );
-  });
+  // A link from before the images got their ids
+  await popTo(page, "/?imageLightboxIndex=2&imageLightboxSet=history-ids");
   await expectImage(page, "images/demo3.jpg");
 });
 
@@ -392,9 +367,45 @@ test("keeps the image when going to an entry of the image already shown", async 
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
     document.getElementById("ilb-image")?.setAttribute("data-original", "");
-    window.history.pushState(window.history.state, "");
+    window.history.pushState(null, "");
   });
   await page.goBack();
   await settle();
   await expect(page.locator("#ilb-image")).toHaveAttribute("data-original");
+});
+
+test("keeps ids and set names with special characters in the URL", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("history-encoding").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.reload();
+  await expectImage(page, "images/demo1.jpg");
+  await page.locator("#ilb-arrow-right").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.reload();
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test.describe("going back to the entry a permalink was opened from", () => {
+  test("from another image", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=0&imageLightboxSet=history");
+    await expectImage(page, "images/demo1.jpg");
+    await page.locator("#ilb-arrow-right").click();
+    await expectImage(page, "images/demo2.jpg");
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.locator("#ilb-container")).toBeVisible();
+  });
+
+  test("after closing", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=0&imageLightboxSet=history");
+    await expectImage(page, "images/demo1.jpg");
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.locator("#ilb-container")).toBeVisible();
+  });
 });

@@ -29,6 +29,19 @@ export async function expectImage(page: Page, src: string): Promise<void> {
 }
 
 /**
+ * Stands in for the browser moving to history entries with the given URLs, one
+ * after another in the same task, which a real Back or Forward cannot do.
+ */
+export async function popTo(page: Page, ...urls: Array<string>): Promise<void> {
+  await page.evaluate((targets) => {
+    for (const target of targets) {
+      window.history.replaceState(null, "", target);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+  }, urls);
+}
+
+/**
  * The image click and swipe handlers are only attached once the image has
  * transitioned in, which there is no observable signal for.
  */

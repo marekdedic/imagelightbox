@@ -127,3 +127,11 @@ for (const list of ["shared-history-plain", "shared-history-ids"]) {
     ...(isTest && { animationSpeed: 0 }),
   });
 }
+
+new ImageLightbox(
+  document.querySelectorAll('[data-testid="history-encoding"] a'),
+  {
+    history: true,
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
