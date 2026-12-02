@@ -72,6 +72,22 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
+  test("malformed escape", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=0&imageLightboxSet=50%");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    // A throwing constructor would leave the galleries created after it unset
+    await page.getByTestId("history-ids").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("malformed escape in a history entry", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("history").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await popTo(page, "/?imageLightboxIndex=50%&imageLightboxSet=history");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+  });
+
   test("no index", async ({ page }) => {
     await page.goto("/?imageLightboxSet=j");
     await expect(page.locator("#ilb-image")).toBeHidden();

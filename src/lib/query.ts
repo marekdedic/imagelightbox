@@ -24,7 +24,12 @@ export function getQueryField(key: string): string | undefined {
   if (keyValuePair?.[2] === undefined) {
     return undefined;
   }
-  return decodeURIComponent(keyValuePair[2].replace(/\+/gu, " "));
+  try {
+    return decodeURIComponent(keyValuePair[2].replace(/\+/gu, " "));
+  } catch {
+    // A malformed escape, e.g. in a mistyped link, names nothing the lightbox wrote
+    return undefined;
+  }
 }
 
 export function removeQueryField(query: string, key: string): string {
