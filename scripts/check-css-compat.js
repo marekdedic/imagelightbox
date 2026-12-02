@@ -17,6 +17,17 @@ const SAFE = {
    */
   "css-overflow": ({ value }) =>
     !/\bclip\b/u.test(value) && value.trim().split(/\s+/u).length === 1,
+  /*
+   * Note 3 is that old iOS supports only `auto` and `manipulation`. Desktop
+   * Safari is flagged only because it has no touch input (note 5).
+   */
+  "css-touch-action": ({ value }) =>
+    ["auto", "manipulation"].includes(value.trim()),
+  /*
+   * Doiuse attributes touch-action to Pointer Events too, whose partial-support
+   * notes (releasePointerCapture, the buttons value) concern the script API.
+   */
+  pointer: ({ prop }) => prop === "touch-action",
 };
 
 /**

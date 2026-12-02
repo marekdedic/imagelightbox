@@ -6,6 +6,14 @@
   max-width: 100%;
   width: 100%;
   opacity: 0;
+
+  /*
+   * Taps are handled as clicks, which mobile browsers delay by ~300 ms for
+   * double-tap zooming on pages without a device-width viewport. This also
+   * covers everything inside the container, as browsers intersect the
+   * touch-action of all ancestors up to the root for zooming.
+   */
+  touch-action: manipulation;
 }
 
 .ilb-overlay {

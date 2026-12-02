@@ -136,8 +136,7 @@ export function ImageView(
       swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
       imageElement.style.left = `${swipeDiff.toString()}px`;
     });
-    listen(interactionListeners, imageElement, "touchend", (e) => {
-      e.stopPropagation();
+    listen(interactionListeners, imageElement, "touchend", () => {
       imageElement.style.transitionProperty = "left, opacity";
       if (swipeDiff > 50) {
         previousImage();
@@ -147,8 +146,7 @@ export function ImageView(
       }
       imageElement.style.left = "0";
     });
-    listen(interactionListeners, imageElement, "touchcancel", (e) => {
-      e.stopPropagation();
+    listen(interactionListeners, imageElement, "touchcancel", () => {
       imageElement.style.transitionProperty = "left, opacity";
       imageElement.style.left = "0";
     });
