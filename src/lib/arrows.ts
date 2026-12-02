@@ -26,14 +26,11 @@ export function addArrowsToDOM(onleft: () => void, onright: () => void): void {
   getContainer().append(leftArrow, rightArrow);
 }
 
-export function removeArrowsFromDOM(): void {
-  leftArrow.remove();
+export function removeArrowListeners(): void {
   if (wrappedLeft !== null) {
     leftArrow.removeEventListener("click", wrappedLeft);
   }
   if (wrappedRight !== null) {
     rightArrow.removeEventListener("click", wrappedRight);
   }
-  wrappedLeft = null;
-  wrappedRight = null;
 }

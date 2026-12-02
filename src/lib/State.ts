@@ -4,9 +4,9 @@ import {
   addActivityIndicatorToDOM,
   removeActivityIndicatorFromDOM,
 } from "./activity-indicator";
-import { addArrowsToDOM, removeArrowsFromDOM } from "./arrows";
+import { addArrowsToDOM, removeArrowListeners } from "./arrows";
 import { setCaption } from "./caption";
-import { addCloseButtonToDOM, removeCloseButtonFromDOM } from "./close-button";
+import { addCloseButtonToDOM, removeCloseButtonListener } from "./close-button";
 import {
   addContainerToDOM,
   darkenOverlay,
@@ -16,10 +16,7 @@ import {
   transitionOutContainer,
 } from "./container";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
-import {
-  addFullscreenButtonToDOM,
-  removeFullscreenButtonFromDOM,
-} from "./fullscreen-button";
+import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
   pushQuitToHistory,
   pushToHistory,
@@ -34,7 +31,6 @@ import {
   addNavigationItems,
   addNavigationToDOM,
   changeNavigationCurrent,
-  removeNavigationFromDOM,
 } from "./navigation";
 import { TransitionDirection } from "./TransitionDirection";
 import { VideoCache } from "./VideoCache";
@@ -215,10 +211,8 @@ export function State(
       currentImage = null;
       currentImageView = null;
       closing = false;
-      removeArrowsFromDOM();
-      removeCloseButtonFromDOM();
-      removeFullscreenButtonFromDOM();
-      removeNavigationFromDOM();
+      removeArrowListeners();
+      removeCloseButtonListener();
       removeContainerFromDOM();
     });
   }

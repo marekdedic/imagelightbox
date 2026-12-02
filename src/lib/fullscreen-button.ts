@@ -15,7 +15,3 @@ fullscreenButton.addEventListener("click", (e): void => {
 export function addFullscreenButtonToDOM(): void {
   getContainer().appendChild(fullscreenButton);
 }
-
-export function removeFullscreenButtonFromDOM(): void {
-  fullscreenButton.remove();
-}
