@@ -87,3 +87,28 @@ test("ignores a cancelled swipe", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
   await expect(currentImage(page)).toHaveCSS("left", "0px");
 });
+
+test("moves one item on a swipe of a video shown before", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await settle();
+  const events = await page.evaluateHandle(() => {
+    const fired: Array<string> = [];
+    for (const type of ["ilb:next", "ilb:quit"]) {
+      document.addEventListener(type, () => {
+        fired.push(type);
+      });
+    }
+    return fired;
+  });
+  // The video gallery quits on its end, so a second step would close the lightbox
+  await swipe(page, 300, 100);
+  await expectImage(page, "images/demo3.jpg");
+  await settle();
+  expect(await events.jsonValue()).toStrictEqual(["ilb:next"]);
+});

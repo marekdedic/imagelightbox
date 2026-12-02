@@ -10,6 +10,10 @@ export interface ImageView {
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void;
+  /**
+   * Detaches the view from the lightbox: its loading listeners are removed and its pending callbacks are dropped, except for those of transitionOut. Its click and swipe handlers stay until removeFromDOM.
+   */
+  dispose(): void;
   removeFromDOM(): void;
   startLoading(onload: () => void, onerror: () => void): void;
   transitionIn(
@@ -24,6 +28,8 @@ export interface ImageView {
   ): void;
 }
 
+type Listener = [EventTarget, string, EventListener];
+
 export function ImageView(
   image: HTMLAnchorElement,
   options: ILBOptions,
@@ -31,8 +37,16 @@ export function ImageView(
 ): ImageView {
   let swipeStart = 0;
   let swipeDiff = 0;
+  let disposed = false;
+  // A video element comes from the cache and is shared with every other view of the same video, so its listeners have to be removed explicitly
+  const loadingListeners: Array<Listener> = [];
+  /*
+   * The outgoing image stays on top until removeFromDOM, so it keeps navigating rather than letting a quick second tap through to the container, which would close the lightbox. On a shared video they can't overlap with those of the next view of it, which are only added after a longer delay.
+   */
+  const interactionListeners: Array<Listener> = [];
   let imageElement: HTMLImageElement | HTMLVideoElement =
     document.createElement("img");
+  // Kept after dispose, so that an image that fails after the lightbox moved past it is still reported
   imageElement.addEventListener("error", (e) => {
     getContainer().dispatchEvent(
       new CustomEvent("ilb:error", {
@@ -63,6 +77,23 @@ export function ImageView(
   }
   containerElement.appendChild(imageElement);
 
+  function listen(
+    listeners: Array<Listener>,
+    target: EventTarget,
+    type: string,
+    listener: EventListener,
+  ): void {
+    target.addEventListener(type, listener);
+    listeners.push([target, type, listener]);
+  }
+
+  function removeListeners(listeners: Array<Listener>): void {
+    for (const [target, type, listener] of listeners) {
+      target.removeEventListener(type, listener);
+    }
+    listeners.length = 0;
+  }
+
   function onready(
     callback: () => void,
     previousImage: () => void,
@@ -81,14 +112,15 @@ export function ImageView(
         }
       }
     } else {
-      (imageElement as HTMLImageElement).addEventListener("click", (e) => {
+      listen(interactionListeners, imageElement, "click", (e) => {
         e.stopPropagation();
         if (options.quitOnImgClick) {
           closeLightbox();
           return;
         }
         const xPosRelativeToImage =
-          (e.pageX - imageElement.offsetLeft) / imageElement.width;
+          ((e as MouseEvent).pageX - imageElement.offsetLeft) /
+          (imageElement as HTMLImageElement).width;
         if (xPosRelativeToImage <= 1 / 3) {
           previousImage();
         } else {
@@ -96,15 +128,15 @@ export function ImageView(
         }
       });
     }
-    imageElement.addEventListener("touchstart", (e) => {
+    listen(interactionListeners, imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
       imageElement.style.transitionProperty = "opacity";
     });
-    imageElement.addEventListener("touchmove", (e) => {
+    listen(interactionListeners, imageElement, "touchmove", (e) => {
       swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
       imageElement.style.left = `${swipeDiff.toString()}px`;
     });
-    imageElement.addEventListener("touchend", (e) => {
+    listen(interactionListeners, imageElement, "touchend", (e) => {
       e.stopPropagation();
       imageElement.style.transitionProperty = "left, opacity";
       if (swipeDiff > 50) {
@@ -115,7 +147,7 @@ export function ImageView(
       }
       imageElement.style.left = "0";
     });
-    imageElement.addEventListener("touchcancel", (e) => {
+    listen(interactionListeners, imageElement, "touchcancel", (e) => {
       e.stopPropagation();
       imageElement.style.transitionProperty = "left, opacity";
       imageElement.style.left = "0";
@@ -133,16 +165,20 @@ export function ImageView(
     imageElement.style.maxWidth = `${maxSize.toString()}%`;
     imageElement.style.left = `${(-100 * transitionDirection).toString()}px`;
     imageElement.style.transition = `all ease ${options.animationSpeed.toString()}ms`;
-    setTimeout(callback, 50);
+    setTimeout(() => {
+      if (!disposed) {
+        callback();
+      }
+    }, 50);
   }
 
   function startLoading(onload: () => void, onerror: () => void): void {
-    imageElement.addEventListener("error", onerror);
+    listen(loadingListeners, imageElement, "error", onerror);
     if (isVideoPreloaded === true) {
       onload();
     } else {
-      imageElement.addEventListener("load", onload);
-      imageElement.addEventListener("loadedmetadata", onload);
+      listen(loadingListeners, imageElement, "load", onload);
+      listen(loadingListeners, imageElement, "loadedmetadata", onload);
     }
   }
 
@@ -155,7 +191,9 @@ export function ImageView(
     imageElement.style.left = "0";
     imageElement.style.opacity = "1";
     setTimeout(() => {
-      onready(callback, previousImage, nextImage, closeLightbox);
+      if (!disposed) {
+        onready(callback, previousImage, nextImage, closeLightbox);
+      }
     }, options.animationSpeed);
   }
 
@@ -173,12 +211,19 @@ export function ImageView(
     }, options.animationSpeed);
   }
 
+  function dispose(): void {
+    disposed = true;
+    removeListeners(loadingListeners);
+  }
+
   function removeFromDOM(): void {
+    removeListeners(interactionListeners);
     containerElement.remove();
   }
 
   return {
     addToDOM,
+    dispose,
     removeFromDOM,
     startLoading,
     transitionIn,
