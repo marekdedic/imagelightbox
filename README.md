@@ -83,7 +83,7 @@ The available options are:
 | `overlay`        | `boolean` | `true`        | Whether to show a dark page overlay under the image |
 | `preloadNext`    | `boolean` | `true`        | Whether to start preloading the next image upon navigation |
 | `quitOnEnd`      | `boolean` | `true`        | Whether to close the lightbox when navigation past the last image. Alternatively, the lightbox just loops to the first image. |
-| `quitOnImgClick` | `boolean` | `false`       | Whether to close the lightbox when the image is clicked. Alternatively, the previous/next image is shown based on the position of the click. Never quits on touch devices. |
+| `quitOnImgClick` | `boolean` | `false`       | Whether to close the lightbox when the image is clicked or tapped. Alternatively, the previous/next image is shown based on the position of the click. |
 | `quitOnDocClick` | `boolean` | `true`        | Whether to close the lightbox when clicking outside of the image. |
 
 ## Opening the lightbox with a JavaScript call
