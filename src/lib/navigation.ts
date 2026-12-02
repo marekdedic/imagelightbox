@@ -65,7 +65,3 @@ export function changeNavigationCurrent(currentIndex: number): void {
     .item(currentIndex)
     ?.classList.add("ilb-navigation-active");
 }
-
-export function removeNavigationFromDOM(): void {
-  navigation.remove();
-}

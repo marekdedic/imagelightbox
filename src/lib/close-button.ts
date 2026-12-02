@@ -17,9 +17,8 @@ export function addCloseButtonToDOM(onclick: () => void): void {
   getContainer().appendChild(closeButton);
 }
 
-export function removeCloseButtonFromDOM(): void {
+export function removeCloseButtonListener(): void {
   if (wrappedClose !== null) {
     closeButton.removeEventListener("click", wrappedClose);
   }
-  closeButton.remove();
 }
