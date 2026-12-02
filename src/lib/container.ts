@@ -18,14 +18,44 @@ if (!modal) {
 // From opening until the closing transition has finished
 let inUse = false;
 let releaseCallback: (() => void) | null = null;
+let closeLightbox: (() => void) | null = null;
 /*
- * A modal dialog is dismissed by the browser on escape, which would close the
- * lightbox behind its back and leave it thinking it is still open. Closing is
- * driven by the lightbox itself instead - on escape by the keyboard navigation,
- * if it is enabled.
+ * A modal dialog is closed by the browser on a close request (escape, the
+ * Android back button). Closing is driven by the lightbox itself instead - on
+ * escape by the keyboard navigation, if it is enabled. Browsers without
+ * `closedby` let the page cancel a close request only once per user
+ * activation, so there a repeated one still closes the dialog and the lightbox
+ * has to follow.
  */
+container.setAttribute("closedby", "none");
 container.addEventListener("cancel", (e) => {
   e.preventDefault();
+});
+/*
+ * Where `closedby` isn't supported, a cancelled escape keydown makes no close
+ * request, so escape doesn't close the dialog there either. Elsewhere the
+ * keydown is left alone for the page. Capturing on the window from import on,
+ * so that page listeners added later can't hide the keydown.
+ */
+const cancelEscape = modal && !("closedBy" in container);
+window.addEventListener(
+  "keydown",
+  (e): void => {
+    if (cancelEscape && inUse && e.key === "Escape") {
+      e.preventDefault();
+    }
+  },
+  true,
+);
+container.addEventListener("close", () => {
+  /*
+   * The event is asynchronous, so the lightbox's own closing has already
+   * released the container, and the fullscreen workaround below has already
+   * shown the dialog again.
+   */
+  if (inUse && !container.open) {
+    closeLightbox?.();
+  }
 });
 /*
  * WebKit draws the page made fullscreen over the already open modal dialog,
@@ -53,10 +83,11 @@ let wrappedOnclick: ((e: Event) => void) | null = null;
 export function addContainerToDOM(
   animationSpeed: number,
   attachOnclick: boolean,
-  onclick: () => void,
+  close: () => void,
 ): void {
   container.classList.remove("ilb-overlay");
   inUse = true;
+  closeLightbox = close;
   document.body.classList.add("ilb-body");
   if (modal) {
     container.showModal();
@@ -66,7 +97,7 @@ export function addContainerToDOM(
   if (attachOnclick) {
     wrappedOnclick = (e): void => {
       e.stopPropagation();
-      onclick();
+      close();
     };
     container.addEventListener("click", wrappedOnclick);
     container.addEventListener("touchend", wrappedOnclick);
@@ -106,6 +137,7 @@ export function removeContainerFromDOM(): void {
   container.textContent = "";
   document.body.classList.remove("ilb-body");
   inUse = false;
+  closeLightbox = null;
   const callback = releaseCallback;
   releaseCallback = null;
   callback?.();

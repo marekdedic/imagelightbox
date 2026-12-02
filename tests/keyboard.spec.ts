@@ -56,18 +56,58 @@ test("ignores escape when the keyboard is disabled", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("no-keyboard").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Escape");
-  await settle();
   /*
    * The container is a modal dialog, which the browser would dismiss on escape
    * on its own. That has to be suppressed, or the lightbox would be left
-   * thinking it is still open.
+   * thinking it is still open. Browsers only let the page suppress it once
+   * without a user activation in between, so press it repeatedly.
    */
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await settle();
   await expect(page.locator("#ilb-container")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   // The gallery still has to be usable afterwards
   await page.locator("#ilb-close-button").dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
+  await page.getByTestId("no-keyboard").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("ignores escape without closedby when the keyboard is disabled", async ({
+  page,
+}) => {
+  // Stands in for browsers without `closedby`
+  await page.addInitScript(() => {
+    // eslint-disable-next-line compat/compat -- The test browsers all have <dialog>
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
+  });
+  await page.goto("/fixtures.html");
+  await page.evaluate(() => {
+    document.getElementById("ilb-container")?.removeAttribute("closedby");
+  });
+  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // Without a user activation in between, only the first one could be cancelled
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await settle();
+  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("closes when the browser closes the dialog", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // Stands in for the Android back button in browsers without `closedby`
+  await page.evaluate(() => {
+    document.querySelector<HTMLDialogElement>("#ilb-container")?.close();
+  });
+  // The closed dialog hides the image before the lightbox has let go of it
+  await expect(page.locator("#ilb-image")).toHaveCount(0);
   await page.getByTestId("no-keyboard").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
 });
