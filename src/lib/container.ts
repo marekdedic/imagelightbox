@@ -31,6 +31,22 @@ container.setAttribute("closedby", "none");
 container.addEventListener("cancel", (e) => {
   e.preventDefault();
 });
+/*
+ * Where `closedby` isn't supported, a cancelled escape keydown makes no close
+ * request, so escape doesn't close the dialog there either. Elsewhere the
+ * keydown is left alone for the page. Capturing on the window from import on,
+ * so that page listeners added later can't hide the keydown.
+ */
+const cancelEscape = modal && !("closedBy" in container);
+window.addEventListener(
+  "keydown",
+  (e): void => {
+    if (cancelEscape && inUse && e.key === "Escape") {
+      e.preventDefault();
+    }
+  },
+  true,
+);
 container.addEventListener("close", () => {
   /*
    * The event is asynchronous, so the lightbox's own closing has already

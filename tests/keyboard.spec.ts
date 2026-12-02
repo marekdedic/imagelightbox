@@ -75,6 +75,29 @@ test("ignores escape when the keyboard is disabled", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
 });
 
+test("ignores escape without closedby when the keyboard is disabled", async ({
+  page,
+}) => {
+  // Stands in for browsers without `closedby`
+  await page.addInitScript(() => {
+    // eslint-disable-next-line compat/compat -- The test browsers all have <dialog>
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
+  });
+  await page.goto("/fixtures.html");
+  await page.evaluate(() => {
+    document.getElementById("ilb-container")?.removeAttribute("closedby");
+  });
+  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // Without a user activation in between, only the first one could be cancelled
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await settle();
+  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expectImage(page, "images/demo1.jpg");
+});
+
 test("closes when the browser closes the dialog", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("no-keyboard").getByRole("link").first().click();
