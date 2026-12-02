@@ -7,9 +7,6 @@ navigation.classList.add("ilb-navigation");
 navigation.addEventListener("click", (e) => {
   e.stopPropagation();
 });
-navigation.addEventListener("touchend", (e) => {
-  e.stopPropagation();
-});
 
 export function addNavigationItems(
   images: Array<HTMLAnchorElement>,
@@ -41,7 +38,6 @@ export function addNavigationItems(
       change(buttonIndex, loadDirection);
     };
     button.addEventListener("click", buttonClick);
-    button.addEventListener("touchend", buttonClick);
     navigation.appendChild(button);
   }
 }

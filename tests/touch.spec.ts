@@ -112,3 +112,27 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
   await settle();
   expect(await events.jsonValue()).toStrictEqual(["ilb:next"]);
 });
+
+/*
+ * The outgoing image keeps its listeners until its transition ends, so it can
+ * still be touched right after the swipe that replaced it.
+ */
+test("doesn't repeat a swipe on a later tap", async ({ page }) => {
+  await openMiddleImage(page);
+  await page.evaluate(() => {
+    const image = document.getElementById("ilb-image");
+    for (const [type, x] of [
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["touchend", 100],
+      ["touchstart", 100],
+      ["touchend", 100],
+    ] as const) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
+      image?.dispatchEvent(event);
+    }
+  });
+  await settle();
+  await expectImage(page, "images/demo3.jpg");
+});

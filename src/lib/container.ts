@@ -100,7 +100,6 @@ export function addContainerToDOM(
       close();
     };
     container.addEventListener("click", wrappedOnclick);
-    container.addEventListener("touchend", wrappedOnclick);
   }
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
   setTimeout(() => {
@@ -127,7 +126,6 @@ export function isContainerInUse(): boolean {
 export function removeContainerFromDOM(): void {
   if (wrappedOnclick !== null) {
     container.removeEventListener("click", wrappedOnclick);
-    container.removeEventListener("touchend", wrappedOnclick);
   }
   if (modal) {
     container.close();

@@ -130,14 +130,14 @@ export function ImageView(
     }
     listen(interactionListeners, imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
+      swipeDiff = 0;
       imageElement.style.transitionProperty = "opacity";
     });
     listen(interactionListeners, imageElement, "touchmove", (e) => {
       swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
       imageElement.style.left = `${swipeDiff.toString()}px`;
     });
-    listen(interactionListeners, imageElement, "touchend", (e) => {
-      e.stopPropagation();
+    listen(interactionListeners, imageElement, "touchend", () => {
       imageElement.style.transitionProperty = "left, opacity";
       if (swipeDiff > 50) {
         previousImage();
@@ -147,8 +147,7 @@ export function ImageView(
       }
       imageElement.style.left = "0";
     });
-    listen(interactionListeners, imageElement, "touchcancel", (e) => {
-      e.stopPropagation();
+    listen(interactionListeners, imageElement, "touchcancel", () => {
       imageElement.style.transitionProperty = "left, opacity";
       imageElement.style.left = "0";
     });
@@ -159,6 +158,12 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
+    if (isVideo) {
+      // From the start, as a click on the video or its controls mustn't close the lightbox
+      listen(interactionListeners, imageElement, "click", (e) => {
+        e.stopPropagation();
+      });
+    }
     getContainer().appendChild(containerElement);
     const maxSize = Math.abs(100 - options.gutter);
     imageElement.style.maxHeight = `${maxSize.toString()}%`;
