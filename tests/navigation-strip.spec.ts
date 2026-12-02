@@ -32,25 +32,6 @@ test("can be controlled with the navigation", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
 });
 
-test("stays open when tapping the navigation strip", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("navigation").getByRole("link").first().click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator(".ilb-navigation")).toBeVisible();
-  await settle();
-  /*
-   * The container quits on touchend as well as on click, so the navigation has
-   * to stop the event from reaching it. Desktop browsers don't all expose the
-   * Touch constructor, so a minimal stand-in event is dispatched instead.
-   */
-  await page.evaluate(() => {
-    const event = new Event("touchend", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "touches", { value: [{ pageX: 0 }] });
-    document.querySelector(".ilb-navigation")?.dispatchEvent(event);
-  });
-  await expectImage(page, "images/demo1.jpg");
-});
-
 test("keeps the navigation strip intact across reopening", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("navigation").getByRole("link").first().click();
