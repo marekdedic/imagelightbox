@@ -56,6 +56,23 @@ new ImageLightbox(
   },
 );
 
+// Pages that re-run their initialisation hand the same link to several galleries
+for (let i = 0; i < 2; i++) {
+  new ImageLightbox(
+    document.querySelectorAll('a[data-imagelightbox="shared-video"]'),
+    {
+      ...(isTest && { animationSpeed: 0 }),
+    },
+  );
+}
+
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="two-videos"]'),
+  {
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
 const programmaticGallery = new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="programmatic"]'),
   {
