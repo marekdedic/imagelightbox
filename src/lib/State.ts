@@ -89,8 +89,9 @@ export function State(
    *
    * For transitioning out an old image:
    *
-   * 1. Start visually transitioning the old image out (slide + fade out)
-   * 2. When the image is visually gone, actually remove it from the DOM
+   * 1. Dispose of the old image view, so that a late load or error of it no longer affects the lightbox
+   * 2. Start visually transitioning the old image out (slide + fade out)
+   * 3. When the image is visually gone, actually remove it from the DOM
    *
    * For transitioning in a new image:
    *
@@ -107,6 +108,7 @@ export function State(
       return;
     }
     const oldImageView = currentImageView;
+    oldImageView.dispose();
     oldImageView.transitionOut(transitionDirection, () => {
       oldImageView.removeFromDOM();
       callback?.();

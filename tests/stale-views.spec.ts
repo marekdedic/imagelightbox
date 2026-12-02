@@ -1,0 +1,263 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "playwright-test-coverage";
+
+import { currentImage, expectImage, settle } from "./helpers";
+
+type Outcome = "fail" | "load";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript({
+    path: "tests/init.ts",
+  });
+  await page.addInitScript(() => {
+    const fired: Array<string> = [];
+    (window as unknown as { ilbEvents: Array<string> }).ilbEvents = fired;
+    for (const type of ["ilb:error", "ilb:loaded", "ilb:quit"]) {
+      document.addEventListener(type, () => {
+        fired.push(type);
+      });
+    }
+  });
+});
+
+async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
+  const box = await currentImage(page).boundingBox();
+  if (box === null) {
+    throw new Error("The image is not displayed");
+  }
+  await currentImage(page).click({
+    position: { x: side === "left" ? 5 : box.width - 5, y: box.height / 2 },
+  });
+}
+
+async function events(page: Page): Promise<Array<string>> {
+  return page.evaluate(
+    () => (window as unknown as { ilbEvents: Array<string> }).ilbEvents,
+  );
+}
+
+/*
+ * Requests for the image are held until the returned function is called, so
+ * that the lightbox can be driven while the image is still loading.
+ */
+async function holdImage(
+  page: Page,
+  src: string,
+): Promise<(outcome: Outcome) => void> {
+  let release: (outcome: Outcome) => void = () => undefined;
+  const released = new Promise<Outcome>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/${src}`, async (route) => {
+    if ((await released) === "load") {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  return release;
+}
+
+async function openProgrammatic(page: Page, index: number): Promise<void> {
+  await page.getByTestId("programmatic").getByRole("link").nth(index).click();
+}
+
+test("ignores an image that loads after the lightbox moved past it", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo2.jpg");
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+  await settle();
+  release("load");
+  await settle();
+  await expectImage(page, "images/demo3.jpg");
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:loaded", "ilb:loaded"]);
+  // A second set of click handlers would go back two images
+  await clickImage(page, "left");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("only reports an image that fails after the lightbox moved past it", async ({
+  page,
+}) => {
+  const releaseSecond = await holdImage(page, "images/demo2.jpg");
+  const releaseThird = await holdImage(page, "images/demo3.jpg");
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  releaseSecond("fail");
+  await settle();
+  // The third image is still loading
+  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:loaded", "ilb:error"]);
+  releaseThird("load");
+  await expectImage(page, "images/demo3.jpg");
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:loaded", "ilb:error", "ilb:loaded"]);
+});
+
+test("only reports an image of a closed gallery that fails while another one is open", async ({
+  page,
+}) => {
+  const releaseClosed = await holdImage(page, "images/demo3.jpg");
+  const releaseOpen = await holdImage(page, "images/demo1.jpg");
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  releaseClosed("fail");
+  await settle();
+  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:quit", "ilb:error"]);
+  releaseOpen("load");
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("ignores an image that loads after its gallery was closed and reopened", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo3.jpg");
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  release("load");
+  await settle();
+  await expectImage(page, "images/demo1.jpg");
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:quit", "ilb:loaded"]);
+  // A second set of click handlers would skip the second image
+  await clickImage(page, "right");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+test("ignores an image that the lightbox moved past while adding it", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo2.jpg");
+  await page.goto("/fixtures.html");
+  // The image is transitioned in 50 ms after it is added, so this runs before that
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector(".ilb-image-container") !== null) {
+        observer.disconnect();
+        document.dispatchEvent(
+          new KeyboardEvent("keyup", { key: "ArrowRight" }),
+        );
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await openProgrammatic(page, 0);
+  await settle();
+  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  await expect.poll(async () => events(page)).toStrictEqual([]);
+  release("load");
+  await expectImage(page, "images/demo2.jpg");
+  await expect.poll(async () => events(page)).toStrictEqual(["ilb:loaded"]);
+});
+
+test("ignores an image that the lightbox moved past while transitioning it in", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo2.jpg");
+  await page.goto("/fixtures.html");
+  await page.evaluate(() => {
+    document.addEventListener(
+      "ilb:loaded",
+      () => {
+        document.dispatchEvent(
+          new KeyboardEvent("keyup", { key: "ArrowRight" }),
+        );
+      },
+      { once: true },
+    );
+  });
+  await openProgrammatic(page, 0);
+  await settle();
+  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  release("load");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+/*
+ * Both gestures are dispatched in one task, so that the second one reaches the
+ * outgoing image before its transition out has finished.
+ */
+test("keeps navigating on a second click on the outgoing image", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  await page.evaluate(() => {
+    const image = document.getElementById("ilb-image");
+    if (image === null) {
+      return;
+    }
+    const { right, top } = image.getBoundingClientRect();
+    for (let i = 0; i < 2; i++) {
+      image.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          clientX: right - 5,
+          clientY: top + 5,
+        }),
+      );
+    }
+  });
+  await expectImage(page, "images/demo3.jpg");
+  await settle();
+  await expect(page.locator("#ilb-container")).toBeVisible();
+  expect(await events(page)).not.toContain("ilb:quit");
+});
+
+test("keeps navigating on a second swipe on the outgoing image", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  await page.evaluate(() => {
+    const image = document.getElementById("ilb-image");
+    for (let i = 0; i < 2; i++) {
+      for (const [type, x] of [
+        ["touchstart", 300],
+        ["touchmove", 100],
+        ["touchend", 100],
+      ] as const) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
+        image?.dispatchEvent(event);
+      }
+    }
+  });
+  await expectImage(page, "images/demo3.jpg");
+  await settle();
+  await expect(page.locator("#ilb-container")).toBeVisible();
+  expect(await events(page)).not.toContain("ilb:quit");
+});
