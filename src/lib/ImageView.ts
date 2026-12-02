@@ -130,6 +130,7 @@ export function ImageView(
     }
     listen(interactionListeners, imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
+      swipeDiff = 0;
       imageElement.style.transitionProperty = "opacity";
     });
     listen(interactionListeners, imageElement, "touchmove", (e) => {
