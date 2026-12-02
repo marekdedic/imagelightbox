@@ -63,17 +63,10 @@ export function ImageView(
   containerElement.classList.add("ilb-image-container");
   let isVideoPreloaded: boolean | undefined = undefined;
 
-  const videoId = image.dataset["ilb2VideoId"];
-  let isVideo =
-    image.dataset["ilb2Video"] !== undefined && videoId !== undefined;
+  const preloadedVideo = videoCache.get(image);
+  const isVideo = preloadedVideo !== undefined;
   if (isVideo) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Checked by the if above
-    const preloadedVideo = videoCache.get(videoId!);
-    if (preloadedVideo === undefined) {
-      isVideo = false;
-    } else {
-      [imageElement, isVideoPreloaded] = preloadedVideo.element();
-    }
+    [imageElement, isVideoPreloaded] = preloadedVideo.element();
   }
   containerElement.appendChild(imageElement);
 
@@ -101,9 +94,7 @@ export function ImageView(
     closeLightbox: () => void,
   ): void {
     if (isVideo) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Checked by the if in the constructor
-      const preloadedVideo = videoCache.get(videoId!);
-      if (preloadedVideo?.shouldAutoplay() === true) {
+      if (preloadedVideo.shouldAutoplay()) {
         const [videoElement, isLoaded] = preloadedVideo.element();
         if (isLoaded) {
           void videoElement.play();

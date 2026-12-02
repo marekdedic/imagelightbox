@@ -2,24 +2,13 @@ import type { VideoOptions } from "./interfaces/VideoOptions";
 
 export interface PreloadedVideo {
   element(): [HTMLVideoElement, boolean];
-  id(): string;
   shouldAutoplay(): boolean;
 }
 
-export function PreloadedVideo(
-  image: HTMLAnchorElement,
-  videoOptions: VideoOptions,
-): PreloadedVideo {
-  let tempId = image.dataset["ilb2Id"];
-  // Random id
-  tempId ??= `a${(((1 + Math.random()) * 0x10000) | 0).toString(16)}`;
-  image.dataset["ilb2VideoId"] = tempId;
-  const videoId = tempId;
-
+export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
   const videoElement = document.createElement("video");
   videoElement.setAttribute("id", "ilb-image");
   videoElement.preload = "metadata";
-  videoElement.dataset["ilb2VideoId"] = videoId;
   let isLoaded = false;
   let autoplay = false;
 
@@ -53,10 +42,6 @@ export function PreloadedVideo(
     isLoaded = true;
   });
 
-  function id(): string {
-    return videoId;
-  }
-
   function element(): [HTMLVideoElement, boolean] {
     return [videoElement, isLoaded];
   }
@@ -67,7 +52,6 @@ export function PreloadedVideo(
 
   return {
     element,
-    id,
     shouldAutoplay,
   };
 }

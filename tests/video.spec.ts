@@ -42,9 +42,7 @@ test("shows a video instead of an image", async ({ page }) => {
 test("preloads video metadata before the video is opened", async ({ page }) => {
   await page.goto("/");
   // The video element is created up front, outside of the DOM
-  const videoLink = page.getByTestId("video").locator("a").nth(1);
-  await expect(videoLink).toHaveAttribute("data-ilb2-video-id", /.+/u);
-  await videoLink.click();
+  await page.getByTestId("video").locator("a").nth(1).click();
   await expect(page.locator("video#ilb-image")).toHaveAttribute(
     "preload",
     "metadata",
@@ -180,4 +178,26 @@ test("stays open when clicking the video as soon as it is shown", async ({
   });
   await settle();
   await expect(page.locator("video#ilb-image")).toBeVisible();
+});
+
+test("opens a video link given to two galleries", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("shared-video").locator("a").click();
+  await expect(page.locator("video#ilb-image source")).toHaveAttribute(
+    "src",
+    "images/video.m4v",
+  );
+});
+
+test("tells apart two videos in one gallery", async ({ page }) => {
+  // Videos used to be looked up by a random id, which a constant Math.random made collide
+  await page.addInitScript(() => {
+    Math.random = (): number => 0.5;
+  });
+  await page.goto("/fixtures.html");
+  await page.getByTestId("two-videos").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image source")).toHaveAttribute(
+    "src",
+    "images/video.m4v?other",
+  );
 });

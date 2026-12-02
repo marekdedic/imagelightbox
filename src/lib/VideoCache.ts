@@ -4,11 +4,12 @@ import { PreloadedVideo } from "./PreloadedVideo";
 
 export interface VideoCache {
   add(elements: Array<HTMLAnchorElement>): void;
-  get(videoId: string): PreloadedVideo | undefined;
+  get(image: HTMLAnchorElement): PreloadedVideo | undefined;
 }
 
 export function VideoCache(): VideoCache {
-  const videos: Array<PreloadedVideo> = [];
+  // Keyed by the link rather than an id written onto it, because the same link can be given to several galleries, each with its own cache
+  const videos = new Map<HTMLAnchorElement, PreloadedVideo>();
 
   function add(elements: Array<HTMLAnchorElement>): void {
     for (const image of elements) {
@@ -16,14 +17,15 @@ export function VideoCache(): VideoCache {
       if (videoOptions === undefined) {
         continue;
       }
-      videos.push(
-        PreloadedVideo(image, JSON.parse(videoOptions) as VideoOptions),
+      videos.set(
+        image,
+        PreloadedVideo(JSON.parse(videoOptions) as VideoOptions),
       );
     }
   }
 
-  function get(videoId: string): PreloadedVideo | undefined {
-    return videos.find((x) => x.id() === videoId);
+  function get(image: HTMLAnchorElement): PreloadedVideo | undefined {
+    return videos.get(image);
   }
 
   return {
