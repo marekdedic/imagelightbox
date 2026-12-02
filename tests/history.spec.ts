@@ -49,6 +49,41 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
+  test("invalid index in a history state", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PopStateEvent("popstate", {
+          state: { imageLightboxIndex: "42", imageLightboxSet: "history" },
+        }),
+      );
+    });
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("id that starts with digits", async ({ page }) => {
+    await page.goto("/?imageLightboxIndex=2b&imageLightboxSet=history");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("id that starts with digits in a history state", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PopStateEvent("popstate", {
+          state: { imageLightboxIndex: "1x", imageLightboxSet: "history" },
+        }),
+      );
+    });
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
   test("no index", async ({ page }) => {
     await page.goto("/?imageLightboxSet=j");
     await expect(page.locator("#ilb-image")).toBeHidden();
@@ -117,6 +152,12 @@ test("can open history links with IDs", async ({ page }) => {
   await page.goto("/?imageLightboxIndex=2&imageLightboxSet=history-ids");
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo3.jpg");
+});
+
+test("can open history links by ID", async ({ page }) => {
+  await page.goto("/?imageLightboxIndex=img2&imageLightboxSet=history-ids");
+  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expectImage(page, "images/demo2.jpg");
 });
 
 test.describe("switching between galleries through the history", () => {
