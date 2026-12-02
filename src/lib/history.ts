@@ -23,11 +23,6 @@ export interface HistoryGallery {
   set(): string;
 }
 
-interface HistoryState {
-  imageLightboxIndex?: string;
-  imageLightboxSet?: string;
-}
-
 const galleries: Array<HistoryGallery> = [];
 
 export function openHistory(
@@ -57,14 +52,15 @@ function parseIndex(id: string): number | null {
   return /^\d+$/u.test(id) ? parseInt(id, 10) : null;
 }
 
-function popHistory(event: PopStateEvent): void {
+function popHistory(): void {
   // Only the latest history entry may still be opened
   setContainerReleaseCallback(null);
   const openGallery = galleries.find(
     (gallery) => gallery.currentImage() !== null && !gallery.isClosing(),
   );
   const resolved = resolveTarget(
-    event.state as HistoryState | null | undefined,
+    getQueryField("imageLightboxIndex"),
+    getQueryField("imageLightboxSet"),
     openGallery,
   );
 
@@ -115,15 +111,15 @@ function resolveIndex(
  * tried first, so that the entry changes its image instead of closing it.
  */
 function resolveTarget(
-  historyState: HistoryState | null | undefined,
+  id: string | undefined,
+  set: string | undefined,
   openGallery: HistoryGallery | undefined,
 ): { index: number; target: HistoryGallery } | null {
-  const id = historyState?.imageLightboxIndex;
   if (id === undefined) {
     return null;
   }
   const candidates = galleries
-    .filter((gallery) => gallery.set() === historyState?.imageLightboxSet)
+    .filter((gallery) => gallery.set() === set)
     .sort((a, b) => Number(b === openGallery) - Number(a === openGallery));
   for (const target of candidates) {
     const index = target
@@ -163,7 +159,7 @@ export function pushQuitToHistory(): void {
     "imageLightboxIndex",
   );
   newQuery = removeQueryField(newQuery, "imageLightboxSet");
-  window.history.pushState({}, "", document.location.pathname + newQuery);
+  window.history.pushState(null, "", document.location.pathname + newQuery);
 }
 
 export function pushToHistory(
@@ -177,17 +173,8 @@ export function pushToHistory(
     "imageLightboxIndex",
     newIndex,
   );
-  const newHistoryState: HistoryState = {
-    imageLightboxIndex: newIndex,
-    imageLightboxSet: "",
-  };
   if (set !== undefined) {
-    newHistoryState.imageLightboxSet = set;
     newQuery = addQueryField(newQuery, "imageLightboxSet", set);
   }
-  window.history.pushState(
-    newHistoryState,
-    "",
-    document.location.pathname + newQuery,
-  );
+  window.history.pushState(null, "", document.location.pathname + newQuery);
 }
