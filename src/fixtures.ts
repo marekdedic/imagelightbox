@@ -152,3 +152,29 @@ new ImageLightbox(
     ...(isTest && { animationSpeed: 0 }),
   },
 );
+
+// Each link names the gallery call its listener makes when it is opened or navigated to
+const reentrantGallery = new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="reentrant"]'),
+  {
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+for (const [type, key] of [
+  ["ilb:start", "onStart"],
+  ["ilb:next", "onNext"],
+  ["ilb:previous", "onPrevious"],
+] as const) {
+  document.addEventListener(type, (e) => {
+    if (
+      !(e.target instanceof HTMLAnchorElement) ||
+      e.target.dataset["imagelightbox"] !== "reentrant"
+    ) {
+      return;
+    }
+    const call = e.target.dataset[key];
+    if (call === "close" || call === "next" || call === "previous") {
+      reentrantGallery[call]();
+    }
+  });
+}

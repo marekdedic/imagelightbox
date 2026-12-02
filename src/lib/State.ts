@@ -244,10 +244,11 @@ export function State(
       }
       newIndex = targetImages.length - 1;
     }
+    change(newIndex, TransitionDirection.Left);
+    // After the change, so that a listener moving the gallery on isn't overwritten by it
     targetImages[newIndex].dispatchEvent(
       new Event("ilb:previous", { bubbles: true }),
     );
-    change(newIndex, TransitionDirection.Left);
   }
 
   function next(): void {
@@ -263,10 +264,11 @@ export function State(
       }
       newIndex = 0;
     }
+    change(newIndex, TransitionDirection.Right);
+    // After the change, so that a listener moving the gallery on isn't overwritten by it
     targetImages[newIndex].dispatchEvent(
       new Event("ilb:next", { bubbles: true }),
     );
-    change(newIndex, TransitionDirection.Right);
   }
 
   function open(index: number, skipHistory = false): void {
@@ -296,9 +298,6 @@ export function State(
       pushToHistory(index, set(), images());
     }
 
-    targetImages[index].dispatchEvent(
-      new Event("ilb:start", { bubbles: true }),
-    );
     startLoadingNewImage(index, TransitionDirection.None);
 
     // Navigation needs to know current image, so it needs to be added after startLoadingNewImage
@@ -310,6 +309,11 @@ export function State(
         options.animationSpeed,
       );
     }
+
+    // Last, so that a listener sees the gallery open and nothing here undoes what it does
+    targetImages[index].dispatchEvent(
+      new Event("ilb:start", { bubbles: true }),
+    );
   }
 
   function openWithImage(image: HTMLAnchorElement): void {
