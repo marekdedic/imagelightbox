@@ -42,11 +42,19 @@ export function openHistory(
   if (id === undefined) {
     return;
   }
-  open(resolveIndex(images, id), true);
+  const index = resolveIndex(images, id);
+  if (index !== null) {
+    open(index, true);
+  }
 }
 
 export function registerHistoryGallery(gallery: HistoryGallery): void {
   galleries.push(gallery);
+}
+
+// A bare parseInt would read an id that merely starts with digits ("3rd") as an index
+function parseIndex(id: string): number | null {
+  return /^\d+$/u.test(id) ? parseInt(id, 10) : null;
 }
 
 function popHistory(event: PopStateEvent): void {
@@ -93,9 +101,12 @@ function popHistory(event: PopStateEvent): void {
   }
 }
 
-function resolveIndex(images: Array<HTMLAnchorElement>, id: string): number {
+function resolveIndex(
+  images: Array<HTMLAnchorElement>,
+  id: string,
+): number | null {
   const index = images.findIndex((image) => image.dataset["ilb2Id"] === id);
-  return index >= 0 ? index : parseInt(id, 10);
+  return index >= 0 ? index : parseIndex(id);
 }
 
 /*
@@ -122,9 +133,12 @@ function resolveTarget(
       return { index, target };
     }
   }
-  const index = parseInt(id, 10);
+  const index = parseIndex(id);
+  if (index === null) {
+    return null;
+  }
   const inRange = candidates.filter(
-    (gallery) => index >= 0 && index < gallery.images().length,
+    (gallery) => index < gallery.images().length,
   );
   if (inRange.length === 0) {
     return null;
