@@ -145,3 +145,39 @@ test("autoplays a video with autoplay enabled", async ({ page }) => {
     .poll(async () => (await playbackState(page)).currentTime)
     .toBeGreaterThan(0);
 });
+
+test("stays open when clicking the video", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await settle();
+  await page.locator("video#ilb-image").click();
+  await settle();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+});
+
+test("stays open when clicking the video as soon as it is shown", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // The click has to land before the video's transition in has finished
+  await page.evaluate(() => {
+    const container = document.getElementById("ilb-container");
+    if (container === null) {
+      return;
+    }
+    new MutationObserver((_, observer) => {
+      const video = container.querySelector("video");
+      if (video !== null) {
+        observer.disconnect();
+        video.click();
+      }
+    }).observe(container, { childList: true, subtree: true });
+    document
+      .querySelectorAll<HTMLAnchorElement>('[data-testid="video"] a')
+      .item(1)
+      .click();
+  });
+  await settle();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+});

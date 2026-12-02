@@ -158,6 +158,12 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
+    if (isVideo) {
+      // From the start, as a click on the video or its controls mustn't close the lightbox
+      listen(interactionListeners, imageElement, "click", (e) => {
+        e.stopPropagation();
+      });
+    }
     getContainer().appendChild(containerElement);
     const maxSize = Math.abs(100 - options.gutter);
     imageElement.style.maxHeight = `${maxSize.toString()}%`;
