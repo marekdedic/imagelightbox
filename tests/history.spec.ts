@@ -398,3 +398,17 @@ test("keeps the image when going to an entry of the image already shown", async 
   await settle();
   await expect(page.locator("#ilb-image")).toHaveAttribute("data-original");
 });
+
+test("keeps ids and set names with special characters in the URL", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("history-encoding").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.reload();
+  await expectImage(page, "images/demo1.jpg");
+  await page.locator("#ilb-arrow-right").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.reload();
+  await expectImage(page, "images/demo2.jpg");
+});

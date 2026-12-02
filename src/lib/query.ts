@@ -3,7 +3,7 @@ export function addQueryField(
   key: string,
   value: string,
 ): string {
-  const newField = `${key}=${value}`;
+  const newField = `${key}=${encodeURIComponent(value)}`;
   let newQuery = `?${newField}`;
 
   if (query) {
