@@ -142,6 +142,10 @@ Videos can be displayed in lightbox by including a `data-ilb2-video` attribute i
 The lightbox dispatches custom events upon opening, closing, image loading, and when either the next or previous image is requested (beware that these are not dispatched when the image is changed in other ways, such as the navigation panel).
 These events are, respectively, `ilb:start`, `ilb:quit`, `ilb:loaded`, `ilb:next`, and `ilb:previous`.
 
+`ilb:start`, `ilb:next` and `ilb:previous` are dispatched once the lightbox has changed: when they fire, the lightbox is already open, or the new image is already the current one.
+A listener may therefore redirect the lightbox by calling `close()`, `next()` or `previous()`, for example to skip an image. With `history` enabled, such a call replaces the history entry of the change that fired the event instead of adding another one.
+The events are dispatched synchronously, so an event caused by a listener this way reaches the listeners after it before the event that caused it does.
+
 Usage example:
 
 ```js

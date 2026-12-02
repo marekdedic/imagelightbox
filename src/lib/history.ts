@@ -153,19 +153,20 @@ function resolveTarget(
 
 window.addEventListener("popstate", popHistory);
 
-export function pushQuitToHistory(): void {
+export function pushQuitToHistory(replace = false): void {
   let newQuery = removeQueryField(
     document.location.search,
     "imageLightboxIndex",
   );
   newQuery = removeQueryField(newQuery, "imageLightboxSet");
-  window.history.pushState(null, "", document.location.pathname + newQuery);
+  writeHistory(newQuery, replace);
 }
 
 export function pushToHistory(
   index: number,
   set: string | undefined,
   images: Array<HTMLAnchorElement>,
+  replace = false,
 ): void {
   const newIndex = images[index].dataset["ilb2Id"] ?? index.toString();
   let newQuery = addQueryField(
@@ -176,5 +177,14 @@ export function pushToHistory(
   if (set !== undefined) {
     newQuery = addQueryField(newQuery, "imageLightboxSet", set);
   }
-  window.history.pushState(null, "", document.location.pathname + newQuery);
+  writeHistory(newQuery, replace);
+}
+
+function writeHistory(query: string, replace: boolean): void {
+  const url = document.location.pathname + query;
+  if (replace) {
+    window.history.replaceState(null, "", url);
+  } else {
+    window.history.pushState(null, "", url);
+  }
 }
