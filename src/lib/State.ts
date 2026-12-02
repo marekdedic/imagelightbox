@@ -72,6 +72,13 @@ export function State(
   // Closing again or changing the image during the transition would affect the next gallery opened right after it
   let closing = false;
 
+  /*
+   * Above zero while a listener of ilb:start, ilb:next or ilb:previous runs. A
+   * call the listener makes redirects the change that fired the event, so it
+   * replaces that change's history entry instead of adding one after it.
+   */
+  let dispatching = 0;
+
   // !!! State initialization is at the bottom!
 
   function set(): string {
@@ -99,6 +106,13 @@ export function State(
    * 2. When the new image is loaded, add it to the DOM, but keep it invisible (addNewImage)
    * 3. After adding the image to the DOM, transition it into place - slide + fade in (transitionInNewImage)
    */
+
+  function dispatchNavigationEvent(index: number, type: string): void {
+    // DispatchEvent reports a throwing listener instead of rethrowing, so the counter always comes back down
+    dispatching++;
+    targetImages[index].dispatchEvent(new Event(type, { bubbles: true }));
+    dispatching--;
+  }
 
   function removeOldImage(
     transitionDirection: TransitionDirection,
@@ -191,7 +205,7 @@ export function State(
     leaveFullscreen();
 
     if (options.history && !skipHistory) {
-      pushQuitToHistory();
+      pushQuitToHistory(dispatching > 0);
     }
 
     getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
@@ -219,7 +233,7 @@ export function State(
     }
 
     if (options.history && !skipHistory) {
-      pushToHistory(index, set(), images());
+      pushToHistory(index, set(), images(), dispatching > 0);
     }
 
     if (options.activity) {
@@ -246,9 +260,7 @@ export function State(
     }
     change(newIndex, TransitionDirection.Left);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
-    targetImages[newIndex].dispatchEvent(
-      new Event("ilb:previous", { bubbles: true }),
-    );
+    dispatchNavigationEvent(newIndex, "ilb:previous");
   }
 
   function next(): void {
@@ -266,9 +278,7 @@ export function State(
     }
     change(newIndex, TransitionDirection.Right);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
-    targetImages[newIndex].dispatchEvent(
-      new Event("ilb:next", { bubbles: true }),
-    );
+    dispatchNavigationEvent(newIndex, "ilb:next");
   }
 
   function open(index: number, skipHistory = false): void {
@@ -311,9 +321,7 @@ export function State(
     }
 
     // Last, so that a listener sees the gallery open and nothing here undoes what it does
-    targetImages[index].dispatchEvent(
-      new Event("ilb:start", { bubbles: true }),
-    );
+    dispatchNavigationEvent(index, "ilb:start");
   }
 
   function openWithImage(image: HTMLAnchorElement): void {

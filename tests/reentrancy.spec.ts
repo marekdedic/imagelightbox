@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, popTo, settle } from "./helpers";
 
 interface WithEvents {
   ilbEvents: Array<string>;
@@ -100,4 +100,41 @@ test("skips an image whose ilb:previous listener calls previous", async ({
       "ilb:previous",
       "ilb:loaded",
     ]);
+});
+
+test("leaves a single history entry when an ilb:start listener closes the gallery", async ({
+  page,
+}) => {
+  const historyLength = await page.evaluate(() => window.history.length);
+  await page.getByTestId("reentrant-history").getByRole("link").nth(0).click();
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+  expect(await page.evaluate(() => window.history.length)).toBe(
+    historyLength + 1,
+  );
+});
+
+test("keeps the forward history when an ilb:start listener closes a gallery opened from it", async ({
+  page,
+}) => {
+  const historyLength = await page.evaluate(() => window.history.length);
+  await popTo(
+    page,
+    "/fixtures.html?imageLightboxIndex=0&imageLightboxSet=reentrant-history",
+  );
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await settle();
+  await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+  expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+});
+
+test("leaves no history entry for a skipped image", async ({ page }) => {
+  await page.getByTestId("reentrant-history").getByRole("link").nth(2).click();
+  await expectImage(page, "images/demo3.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo1.jpg");
+  await page.goBack();
+  await expectImage(page, "images/demo3.jpg");
+  await page.goBack();
+  await expect(page.locator("#ilb-container")).toBeHidden();
 });
