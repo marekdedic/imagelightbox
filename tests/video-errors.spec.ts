@@ -19,8 +19,16 @@ test.beforeEach(async ({ page }) => {
     (window as unknown as WithErrors).ilbErrors = reported;
     (window as unknown as WithErrors).ilbEvents = fired;
     document.addEventListener("ilb:error", (e) => {
-      const { target } = (e as CustomEvent<{ target: Element }>).detail;
-      reported.push(`${target.tagName} ${target.isConnected.toString()}`);
+      const { anchor, target } = (
+        e as CustomEvent<{ anchor: HTMLAnchorElement; target: Element }>
+      ).detail;
+      const set = anchor.dataset["imagelightbox"] ?? "";
+      const index = Array.from(
+        document.querySelectorAll(`a[data-imagelightbox="${set}"]`),
+      ).indexOf(anchor);
+      reported.push(
+        `${target.tagName} ${target.isConnected.toString()} ${set}/${index.toString()}`,
+      );
     });
     for (const type of ["ilb:error", "ilb:next", "ilb:start"]) {
       document.addEventListener(type, () => {
@@ -102,13 +110,15 @@ test("reports a video whose sources fail to load", async ({ page }) => {
   await blockVideo(page, "");
   await page.goto("/");
   await page.getByTestId("video").locator("a").nth(1).click();
-  await expect.poll(async () => errors(page)).toStrictEqual(["VIDEO false"]);
+  await expect
+    .poll(async () => errors(page))
+    .toStrictEqual(["VIDEO false video/1"]);
   await expectFailedVideo(page);
   // Each time the video is opened. The failed video isn't requested again, unlike an image
   await page.getByTestId("video").locator("a").nth(1).click();
   await expect
     .poll(async () => errors(page))
-    .toStrictEqual(["VIDEO false", "VIDEO false"]);
+    .toStrictEqual(["VIDEO false video/1", "VIDEO false video/1"]);
   await expectFailedVideo(page);
 });
 
@@ -151,9 +161,11 @@ test("reports a video that fails while opened twice only once", async ({
   await expect(page.locator("#ilb-container")).toBeHidden();
   await page.getByTestId("video").locator("a").nth(1).click();
   await failVideo(page);
-  await expect.poll(async () => errors(page)).toStrictEqual(["VIDEO false"]);
+  await expect
+    .poll(async () => errors(page))
+    .toStrictEqual(["VIDEO false video/1"]);
   await settle();
-  expect(await errors(page)).toStrictEqual(["VIDEO false"]);
+  expect(await errors(page)).toStrictEqual(["VIDEO false video/1"]);
   await expectFailedVideo(page);
 });
 
@@ -181,7 +193,9 @@ test("reports a video given by src that fails to load", async ({ page }) => {
   await blockVideo(page, "?src");
   await page.goto("/fixtures.html");
   await page.getByTestId("src-video").locator("a").click();
-  await expect.poll(async () => errors(page)).toStrictEqual(["VIDEO false"]);
+  await expect
+    .poll(async () => errors(page))
+    .toStrictEqual(["VIDEO false src-video/0"]);
   await expectFailedVideo(page);
 });
 

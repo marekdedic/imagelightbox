@@ -61,7 +61,7 @@ export function ImageView(
     getContainer().dispatchEvent(
       new CustomEvent("ilb:error", {
         bubbles: true,
-        detail: { target: imageElement },
+        detail: { anchor: image, target: imageElement },
       }),
     );
   }
