@@ -217,6 +217,8 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
+    // A drag in progress transitions only the opacity, and its touchend no longer restores the rest once the view is disposed of
+    imageElement.style.transitionProperty = "left, opacity";
     if (transitionDirection !== TransitionDirection.None) {
       const currentLeft = parseInt(imageElement.style.left, 10) || 0;
       imageElement.style.left = `${(currentLeft + 100 * transitionDirection).toString()}px`;

@@ -38,23 +38,34 @@ async function swipe(
  * Desktop browsers don't all expose the Touch constructor, so the handlers -
  * which only ever read touches[0].pageX - are fed a minimal stand-in.
  *
- * Returns the inline left of the touched image right after the last event: with
- * animationSpeed 0 an image that was navigated away from is only removed in a
- * later task, and its transition cannot be observed otherwise.
+ * A keyup step stands in for a key press in the middle of the gesture.
+ *
+ * Returns the inline transition style of the touched image right after the last
+ * event: with animationSpeed 0 an image that was navigated away from is only
+ * removed in a later task, and its transition cannot be observed otherwise.
  */
 async function touch(
   page: Page,
-  moves: Array<[string, number]>,
-): Promise<string> {
+  steps: Array<["keyup", string] | [string, number]>,
+): Promise<{ left: string; transitionProperty: string }> {
   return page.evaluate((events) => {
     const image = document.getElementById("ilb-image");
-    for (const [type, x] of events) {
+    for (const [type, value] of events) {
+      if (typeof value === "string") {
+        document.dispatchEvent(
+          new KeyboardEvent(type, { bubbles: true, key: value }),
+        );
+        continue;
+      }
       const event = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
+      Object.defineProperty(event, "touches", { value: [{ pageX: value }] });
       image?.dispatchEvent(event);
     }
-    return image?.style.left ?? "";
-  }, moves);
+    return {
+      left: image?.style.left ?? "",
+      transitionProperty: image?.style.transitionProperty ?? "",
+    };
+  }, steps);
 }
 
 test("goes to the next image on a swipe to the left", async ({ page }) => {
@@ -79,7 +90,7 @@ test("slides a swiped image out from where it was released", async ({
       ["touchmove", 100],
       ["touchend", 100],
     ]),
-  ).toBe("-300px");
+  ).toMatchObject({ left: "-300px" });
   await expectImage(page, "images/demo3.jpg");
 });
 
@@ -96,7 +107,7 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
       ["touchmove", 100],
       ["touchend", 100],
     ]),
-  ).toBe("-200px");
+  ).toMatchObject({ left: "-200px" });
   await expect(page.locator("#ilb-image")).toHaveCount(0);
 });
 
@@ -111,10 +122,24 @@ test("doesn't drag an outgoing image on a second swipe", async ({ page }) => {
       ["touchmove", 100],
       ["touchend", 100],
     ]),
-  ).toBe("-300px");
+  ).toMatchObject({ left: "-300px" });
   // The second swipe still moves on, from the image that replaced the first
   await settle();
   await expectImage(page, "images/demo1.jpg");
+});
+
+test("slides a dragged image out when the gallery moves on mid-drag", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  expect(
+    await touch(page, [
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["keyup", "ArrowRight"],
+    ]),
+  ).toStrictEqual({ left: "-300px", transitionProperty: "left, opacity" });
+  await expectImage(page, "images/demo3.jpg");
 });
 
 test("follows the finger while swiping", async ({ page }) => {
@@ -172,20 +197,13 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
  */
 test("doesn't repeat a swipe on a later tap", async ({ page }) => {
   await openMiddleImage(page);
-  await page.evaluate(() => {
-    const image = document.getElementById("ilb-image");
-    for (const [type, x] of [
-      ["touchstart", 300],
-      ["touchmove", 100],
-      ["touchend", 100],
-      ["touchstart", 100],
-      ["touchend", 100],
-    ] as const) {
-      const event = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
-      image?.dispatchEvent(event);
-    }
-  });
+  await touch(page, [
+    ["touchstart", 300],
+    ["touchmove", 100],
+    ["touchend", 100],
+    ["touchstart", 100],
+    ["touchend", 100],
+  ]);
   await settle();
   await expectImage(page, "images/demo3.jpg");
 });
