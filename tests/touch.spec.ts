@@ -37,18 +37,23 @@ async function swipe(
 /*
  * Desktop browsers don't all expose the Touch constructor, so the handlers -
  * which only ever read touches[0].pageX - are fed a minimal stand-in.
+ *
+ * Returns the inline left of the touched image right after the last event: with
+ * animationSpeed 0 an image that was navigated away from is only removed in a
+ * later task, and its transition cannot be observed otherwise.
  */
 async function touch(
   page: Page,
   moves: Array<[string, number]>,
-): Promise<void> {
-  await page.evaluate((events) => {
+): Promise<string> {
+  return page.evaluate((events) => {
     const image = document.getElementById("ilb-image");
     for (const [type, x] of events) {
       const event = new Event(type, { bubbles: true, cancelable: true });
       Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
       image?.dispatchEvent(event);
     }
+    return image?.style.left ?? "";
   }, moves);
 }
 
@@ -61,6 +66,54 @@ test("goes to the next image on a swipe to the left", async ({ page }) => {
 test("goes to the previous image on a swipe to the right", async ({ page }) => {
   await openMiddleImage(page);
   await swipe(page, 100, 300);
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("slides a swiped image out from where it was released", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  expect(
+    await touch(page, [
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["touchend", 100],
+    ]),
+  ).toBe("-300px");
+  await expectImage(page, "images/demo3.jpg");
+});
+
+test("fades a swiped image out in place when it closes the lightbox", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(2).click();
+  await expectImage(page, "images/demo3.jpg");
+  await settle();
+  expect(
+    await touch(page, [
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["touchend", 100],
+    ]),
+  ).toBe("-200px");
+  await expect(page.locator("#ilb-image")).toHaveCount(0);
+});
+
+test("doesn't drag an outgoing image on a second swipe", async ({ page }) => {
+  await openMiddleImage(page);
+  expect(
+    await touch(page, [
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["touchend", 100],
+      ["touchstart", 300],
+      ["touchmove", 100],
+      ["touchend", 100],
+    ]),
+  ).toBe("-300px");
+  // The second swipe still moves on, from the image that replaced the first
+  await settle();
   await expectImage(page, "images/demo1.jpg");
 });
 
