@@ -15,6 +15,9 @@ export interface ImageView {
    */
   dispose(): void;
   removeFromDOM(): void;
+  /**
+   * Onload is called at most once and ends the loading: onerror is called only until then, and not at all for an already preloaded video.
+   */
   startLoading(onload: () => void, onerror: () => void): void;
   transitionIn(
     callback: () => void,
@@ -169,12 +172,17 @@ export function ImageView(
   }
 
   function startLoading(onload: () => void, onerror: () => void): void {
-    listen(loadingListeners, imageElement, "error", onerror);
     if (isVideoPreloaded === true) {
       onload();
     } else {
-      listen(loadingListeners, imageElement, "load", onload);
-      listen(loadingListeners, imageElement, "loadedmetadata", onload);
+      listen(loadingListeners, imageElement, "error", onerror);
+      // The shown image loads again when it switches to another srcset candidate, e.g. on a resize
+      const onFirstLoad = (): void => {
+        removeListeners(loadingListeners);
+        onload();
+      };
+      listen(loadingListeners, imageElement, "load", onFirstLoad);
+      listen(loadingListeners, imageElement, "loadedmetadata", onFirstLoad);
     }
   }
 
