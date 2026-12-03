@@ -1,8 +1,10 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
+import type { Media } from "./interfaces/Media";
 import type { VideoCache } from "./VideoCache";
 
 import { getContainer } from "./container";
 import "./ImageView.css";
+import { LoadingImage } from "./LoadingImage";
 import { TransitionDirection } from "./TransitionDirection";
 
 export interface ImageView {
@@ -11,12 +13,12 @@ export interface ImageView {
     callback: () => void,
   ): void;
   /**
-   * Detaches the view from the lightbox: its loading listeners are removed and its pending callbacks are dropped, except for those of transitionOut. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates and leaves its position to transitionOut.
+   * Detaches the view from the lightbox: its pending callbacks are dropped, except for those of transitionOut, and it no longer hears of its media loading or failing. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates and leaves its position to transitionOut.
    */
   dispose(): void;
   removeFromDOM(): void;
   /**
-   * Onload is called at most once and ends the loading: onerror is called only until then, and not at all for a video that has already loaded. Neither is called synchronously, not even for a video that has already loaded or failed.
+   * Calls onload at most once, and onerror at most once before it: an image that has failed may still load another srcset candidate. Neither is called synchronously, not even for a video that has already loaded or failed, nor after dispose.
    */
   startLoading(onload: () => void, onerror: () => void): void;
   transitionIn(
@@ -41,26 +43,16 @@ export function ImageView(
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
-  // Dropped on dispose, together with cancelVideoLoading, so that a late load or error no longer drives the lightbox
-  const loadingListeners: Array<Listener> = [];
   /*
    * The outgoing image stays on top until removeFromDOM, so it keeps navigating rather than letting a quick second tap through to the container, which would close the lightbox. On a shared video they can't overlap with those of the next view of it, which are only added after a longer delay.
    */
   const interactionListeners: Array<Listener> = [];
-  let cancelVideoLoading: (() => void) | undefined = undefined;
+  // Called on dispose, so that a late load or error no longer drives the lightbox
+  let cancelLoading: (() => void) | undefined = undefined;
   const preloadedVideo = videoCache.get(image);
   const isVideo = preloadedVideo !== undefined;
-  const imageElement: HTMLImageElement | HTMLVideoElement = isVideo
-    ? preloadedVideo.element()
-    : document.createElement("img");
-  if (!isVideo) {
-    // Kept after dispose, so that an image that fails after the lightbox moved past it is still reported
-    imageElement.addEventListener("error", reportError);
-    imageElement.setAttribute("id", "ilb-image");
-    imageElement.setAttribute("src", image.getAttribute("href") ?? "");
-    imageElement.setAttribute("srcset", image.dataset["ilb2Srcset"] ?? "");
-    imageElement.setAttribute("sizes", image.dataset["ilb2Sizes"] ?? "");
-  }
+  const media: Media = preloadedVideo ?? LoadingImage(image);
+  const imageElement = media.element();
   const containerElement = document.createElement("div");
   containerElement.classList.add("ilb-image-container");
   containerElement.appendChild(imageElement);
@@ -69,26 +61,18 @@ export function ImageView(
     getContainer().dispatchEvent(
       new CustomEvent("ilb:error", {
         bubbles: true,
-        detail: { target: imageElement },
+        detail: { anchor: image, target: imageElement },
       }),
     );
   }
 
   function listen(
-    listeners: Array<Listener>,
     target: EventTarget,
     type: string,
     listener: EventListener,
   ): void {
     target.addEventListener(type, listener);
-    listeners.push([target, type, listener]);
-  }
-
-  function removeListeners(listeners: Array<Listener>): void {
-    for (const [target, type, listener] of listeners) {
-      target.removeEventListener(type, listener);
-    }
-    listeners.length = 0;
+    interactionListeners.push([target, type, listener]);
   }
 
   function onready(
@@ -107,7 +91,7 @@ export function ImageView(
         }
       }
     } else {
-      listen(interactionListeners, imageElement, "click", (e) => {
+      listen(imageElement, "click", (e) => {
         e.stopPropagation();
         if (options.quitOnImgClick) {
           closeLightbox();
@@ -124,20 +108,20 @@ export function ImageView(
       });
     }
     // A disposed view is already transitioning out, so a swipe on it only navigates and leaves its position alone
-    listen(interactionListeners, imageElement, "touchstart", (e) => {
+    listen(imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
       swipeDiff = 0;
       if (!disposed) {
         imageElement.style.transitionProperty = "opacity";
       }
     });
-    listen(interactionListeners, imageElement, "touchmove", (e) => {
+    listen(imageElement, "touchmove", (e) => {
       swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
       if (!disposed) {
         imageElement.style.left = `${swipeDiff.toString()}px`;
       }
     });
-    listen(interactionListeners, imageElement, "touchend", () => {
+    listen(imageElement, "touchend", () => {
       if (!disposed) {
         imageElement.style.transitionProperty = "left, opacity";
       }
@@ -152,7 +136,7 @@ export function ImageView(
         imageElement.style.left = "0";
       }
     });
-    listen(interactionListeners, imageElement, "touchcancel", () => {
+    listen(imageElement, "touchcancel", () => {
       if (!disposed) {
         imageElement.style.transitionProperty = "left, opacity";
         imageElement.style.left = "0";
@@ -167,7 +151,7 @@ export function ImageView(
   ): void {
     if (isVideo) {
       // From the start, as a click on the video or its controls mustn't close the lightbox
-      listen(interactionListeners, imageElement, "click", (e) => {
+      listen(imageElement, "click", (e) => {
         e.stopPropagation();
       });
     }
@@ -185,31 +169,27 @@ export function ImageView(
   }
 
   function startLoading(onload: () => void, onerror: () => void): void {
-    if (isVideo) {
-      /*
-       * Deferred like an image's load or error, so that the caller has taken this view on before it hears back. A failure is reported only by a view that is still current: every view of a video shares its element, so a disposed one would report it again.
-       */
-      cancelVideoLoading = preloadedVideo.onSettled((loaded) => {
-        setTimeout(() => {
-          if (disposed) {
-            return;
-          }
-          if (loaded) {
-            onload();
-          } else {
-            // First, as a listener may move the lightbox on, and what onerror takes down then belongs to the next item
-            onerror();
-            reportError();
-          }
-        }, 0);
-      });
-      return;
-    }
-    listen(loadingListeners, imageElement, "error", onerror);
-    // The shown image loads again when it switches to another srcset candidate, e.g. on a resize
-    listen(loadingListeners, imageElement, "load", () => {
-      removeListeners(loadingListeners);
-      onload();
+    /*
+     * Deferred, so that the caller has taken this view on before it hears back, even from a video that has already settled. A failure is reported only by a view that is still current: every view of a video shares its element, so a disposed one would report it again, and the error of an item the lightbox has moved past would come while another item, possibly of another gallery, is shown.
+     */
+    // Set straight away, so that a failure overtaken by a load before it is handled isn't reported
+    let hasLoaded = false;
+    cancelLoading = media.onSettled((loaded) => {
+      if (loaded) {
+        hasLoaded = true;
+      }
+      setTimeout(() => {
+        if (disposed) {
+          return;
+        }
+        if (loaded) {
+          onload();
+        } else if (!hasLoaded) {
+          // First, as a listener may move the lightbox on, and what onerror takes down then belongs to the next item
+          onerror();
+          reportError();
+        }
+      }, 0);
     });
   }
 
@@ -246,12 +226,14 @@ export function ImageView(
 
   function dispose(): void {
     disposed = true;
-    removeListeners(loadingListeners);
-    cancelVideoLoading?.();
+    cancelLoading?.();
   }
 
   function removeFromDOM(): void {
-    removeListeners(interactionListeners);
+    for (const [target, type, listener] of interactionListeners) {
+      target.removeEventListener(type, listener);
+    }
+    interactionListeners.length = 0;
     containerElement.remove();
   }
 

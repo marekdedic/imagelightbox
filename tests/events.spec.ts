@@ -102,3 +102,30 @@ test("fires an error event for an image that fails to load", async ({
   await page.keyboard.press("Escape");
   await expect(page.locator("#ilb-container")).toBeHidden();
 });
+
+test("identifies the failed image and its link in the error event", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const link = page.getByTestId("events").getByRole("link").nth(3);
+  await page.evaluate(() => {
+    document.addEventListener("ilb:error", (e) => {
+      Object.assign(window, { ilbErrorDetail: e.detail });
+    });
+  });
+  await link.click();
+  await expect
+    .poll(async () =>
+      link.evaluate((anchor) => {
+        const detail = (
+          window as unknown as {
+            ilbErrorDetail?: { anchor: Element; target: Element };
+          }
+        ).ilbErrorDetail;
+        return detail === undefined
+          ? null
+          : [detail.anchor === anchor, detail.target.tagName];
+      }),
+    )
+    .toStrictEqual([true, "IMG"]);
+});
