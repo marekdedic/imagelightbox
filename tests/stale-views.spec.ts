@@ -261,3 +261,19 @@ test("keeps navigating on a second swipe on the outgoing image", async ({
   await expect(page.locator("#ilb-container")).toBeVisible();
   expect(await events(page)).not.toContain("ilb:quit");
 });
+
+test("ignores the shown image loading again", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await openProgrammatic(page, 0);
+  await expectImage(page, "images/demo1.jpg");
+  await settle();
+  // Stands in for the image switching to another srcset candidate, which browsers don't do reliably on a resize
+  await page.evaluate(() => {
+    document.getElementById("ilb-image")?.dispatchEvent(new Event("load"));
+  });
+  await settle();
+  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
+  // A second set of click handlers would go forward two images
+  await clickImage(page, "right");
+  await expectImage(page, "images/demo2.jpg");
+});
