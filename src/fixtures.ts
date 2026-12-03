@@ -73,7 +73,11 @@ new ImageLightbox(
   },
 );
 
-for (const gallery of ["src-video", "fallback-source-video"]) {
+for (const gallery of [
+  "src-video",
+  "fallback-source-video",
+  "video-with-href",
+]) {
   new ImageLightbox(
     document.querySelectorAll(`a[data-imagelightbox="${gallery}"]`),
     {

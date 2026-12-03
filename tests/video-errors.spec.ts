@@ -193,3 +193,21 @@ test("shows a video whose first source fails", async ({ page }) => {
   await settle();
   expect(await errors(page)).toStrictEqual([]);
 });
+
+test("doesn't load the href of a video link as an image", async ({ page }) => {
+  const requested: Array<string> = [];
+  page.on("request", (request) => {
+    requested.push(request.url());
+  });
+  await page.goto("/fixtures.html");
+  // The video is next, so it would be preloaded as an image
+  await page.getByTestId("video-with-href").locator("a").first().click();
+  await expect(page.locator("img#ilb-image")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await settle();
+  expect(requested.filter((url) => url.includes("video-href"))).toStrictEqual(
+    [],
+  );
+  expect(await errors(page)).toStrictEqual([]);
+});
