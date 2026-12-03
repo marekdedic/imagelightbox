@@ -9,7 +9,7 @@ declare global {
       type: "ilb:error",
       listener: (
         this: Document,
-        ev: CustomEvent<{ target: HTMLImageElement }>,
+        ev: CustomEvent<{ target: HTMLImageElement | HTMLVideoElement }>,
       ) => void,
     ): void;
   }

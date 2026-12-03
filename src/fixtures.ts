@@ -73,6 +73,19 @@ new ImageLightbox(
   },
 );
 
+for (const gallery of [
+  "src-video",
+  "fallback-source-video",
+  "video-with-href",
+]) {
+  new ImageLightbox(
+    document.querySelectorAll(`a[data-imagelightbox="${gallery}"]`),
+    {
+      ...(isTest && { animationSpeed: 0 }),
+    },
+  );
+}
+
 const programmaticGallery = new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="programmatic"]'),
   {

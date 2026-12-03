@@ -149,7 +149,12 @@ export function State(
         );
       }
       transitionInNewImage();
-      if (options.preloadNext && currentImage + 1 < targetImages.length) {
+      // A video is preloaded by the cache, and its href isn't an image
+      if (
+        options.preloadNext &&
+        currentImage + 1 < targetImages.length &&
+        videoCache.get(targetImages[currentImage + 1]) === undefined
+      ) {
         const nextImage = targetImages[currentImage + 1];
         const nextImageElement = document.createElement("img");
         nextImageElement.setAttribute(

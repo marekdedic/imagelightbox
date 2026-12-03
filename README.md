@@ -141,6 +141,7 @@ Videos can be displayed in lightbox by including a `data-ilb2-video` attribute i
 
 The lightbox dispatches custom events upon opening, closing, image loading, and when either the next or previous image is requested (beware that these are not dispatched when the image is changed in other ways, such as the navigation panel).
 These events are, respectively, `ilb:start`, `ilb:quit`, `ilb:loaded`, `ilb:next`, and `ilb:previous`.
+When an image or video fails to load and so cannot be shown, `ilb:error` is dispatched with the failed `<img>` or `<video>` element as `detail.target`. A video is reported only while it is the current item, or when it is opened again, as its element is shared by every opening of it. Unlike an image, a video that fails after the lightbox has moved past it is therefore not reported right away. A video that fails later, during playback, is not reported.
 
 `ilb:start`, `ilb:next` and `ilb:previous` are dispatched once the lightbox has changed: when they fire, the lightbox is already open, or the new image is already the current one.
 A listener may therefore redirect the lightbox by calling `close()`, `next()` or `previous()`, for example to skip an image. With `history` enabled, such a call replaces the history entry of the change that fired the event instead of adding another one.
@@ -168,7 +169,7 @@ document.addEventListener("ilb:next", (e) => {
     console.log(e.target);
 });
 document.addEventListener("ilb:error", (e) => {
-    console.log("Error loading image");
+    console.log("Error loading image or video");
     console.log(e.detail.target);
 });
 ```
