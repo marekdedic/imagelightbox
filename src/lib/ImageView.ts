@@ -11,7 +11,7 @@ export interface ImageView {
     callback: () => void,
   ): void;
   /**
-   * Detaches the view from the lightbox: its loading listeners are removed and its pending callbacks are dropped, except for those of transitionOut. Its click and swipe handlers stay until removeFromDOM.
+   * Detaches the view from the lightbox: its loading listeners are removed and its pending callbacks are dropped, except for those of transitionOut. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates and leaves its position to transitionOut.
    */
   dispose(): void;
   removeFromDOM(): void;
@@ -122,28 +122,40 @@ export function ImageView(
         }
       });
     }
+    // A disposed view is already transitioning out, so a swipe on it only navigates and leaves its position alone
     listen(interactionListeners, imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
       swipeDiff = 0;
-      imageElement.style.transitionProperty = "opacity";
+      if (!disposed) {
+        imageElement.style.transitionProperty = "opacity";
+      }
     });
     listen(interactionListeners, imageElement, "touchmove", (e) => {
       swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
-      imageElement.style.left = `${swipeDiff.toString()}px`;
+      if (!disposed) {
+        imageElement.style.left = `${swipeDiff.toString()}px`;
+      }
     });
     listen(interactionListeners, imageElement, "touchend", () => {
-      imageElement.style.transitionProperty = "left, opacity";
+      if (!disposed) {
+        imageElement.style.transitionProperty = "left, opacity";
+      }
       if (swipeDiff > 50) {
         previousImage();
       }
       if (swipeDiff < -50) {
         nextImage();
       }
-      imageElement.style.left = "0";
+      // A swipe that navigated or closed the lightbox has disposed of this view, whose transitionOut continues from where the finger left it
+      if (!disposed) {
+        imageElement.style.left = "0";
+      }
     });
     listen(interactionListeners, imageElement, "touchcancel", () => {
-      imageElement.style.transitionProperty = "left, opacity";
-      imageElement.style.left = "0";
+      if (!disposed) {
+        imageElement.style.transitionProperty = "left, opacity";
+        imageElement.style.left = "0";
+      }
     });
     callback();
   }
@@ -205,6 +217,8 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
+    // A drag in progress transitions only the opacity, and its touchend no longer restores the rest once the view is disposed of
+    imageElement.style.transitionProperty = "left, opacity";
     if (transitionDirection !== TransitionDirection.None) {
       const currentLeft = parseInt(imageElement.style.left, 10) || 0;
       imageElement.style.left = `${(currentLeft + 100 * transitionDirection).toString()}px`;
