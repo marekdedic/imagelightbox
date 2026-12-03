@@ -86,7 +86,7 @@ test("ignores an image that loads after the lightbox moved past it", async ({
   await expectImage(page, "images/demo2.jpg");
 });
 
-test("only reports an image that fails after the lightbox moved past it", async ({
+test("ignores an image that fails after the lightbox moved past it", async ({
   page,
 }) => {
   const releaseSecond = await holdImage(page, "images/demo2.jpg");
@@ -97,21 +97,30 @@ test("only reports an image that fails after the lightbox moved past it", async 
   await settle();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
+  const failed = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("images/demo2.jpg"),
+  );
   releaseSecond("fail");
+  // Otherwise the image could fail only after the check below
+  await failed;
   await settle();
   // The third image is still loading
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual(["ilb:loaded", "ilb:error"]);
+  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
   releaseThird("load");
   await expectImage(page, "images/demo3.jpg");
   await expect
     .poll(async () => events(page))
-    .toStrictEqual(["ilb:loaded", "ilb:error", "ilb:loaded"]);
+    .toStrictEqual(["ilb:loaded", "ilb:loaded"]);
+  // It is requested again, and reported once it fails as the current item
+  await page.keyboard.press("ArrowLeft");
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:loaded", "ilb:loaded", "ilb:error"]);
+  await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
 });
 
-test("only reports an image of a closed gallery that fails while another one is open", async ({
+test("ignores an image of a closed gallery that fails while another one is open", async ({
   page,
 }) => {
   const releaseClosed = await holdImage(page, "images/demo3.jpg");
@@ -121,14 +130,20 @@ test("only reports an image of a closed gallery that fails while another one is 
   await page.keyboard.press("Escape");
   await expect(page.locator("#ilb-container")).toBeHidden();
   await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  const failed = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("images/demo3.jpg"),
+  );
   releaseClosed("fail");
+  // Otherwise the image could fail only after the check below
+  await failed;
   await settle();
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual(["ilb:quit", "ilb:error"]);
+  expect(await events(page)).toStrictEqual(["ilb:quit"]);
   releaseOpen("load");
   await expectImage(page, "images/demo1.jpg");
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:quit", "ilb:loaded"]);
 });
 
 test("ignores an image that loads after its gallery was closed and reopened", async ({
@@ -276,4 +291,58 @@ test("ignores the shown image loading again", async ({ page }) => {
   // A second set of click handlers would go forward two images
   await clickImage(page, "right");
   await expectImage(page, "images/demo2.jpg");
+});
+
+test("shows an image that loads another srcset candidate after failing", async ({
+  browserName,
+  page,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- A browser limitation, not a failure of the lightbox
+  test.skip(
+    browserName === "webkit",
+    "WebKit doesn't select another candidate for an image that failed",
+  );
+  await page.route("**/images/demo1.jpg?narrow", async (route) => {
+    await route.abort();
+  });
+  await page.setViewportSize({ height: 600, width: 200 });
+  await page.goto("/fixtures.html");
+  await page.getByTestId("srcset-fallback").getByRole("link").click();
+  await expect.poll(async () => events(page)).toStrictEqual(["ilb:error"]);
+  await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
+  await page.setViewportSize({ height: 600, width: 1800 });
+  await expect(currentImage(page)).toBeVisible();
+  await expect
+    .poll(async () => events(page))
+    .toStrictEqual(["ilb:error", "ilb:loaded"]);
+});
+
+test("doesn't report a failure overtaken by a load", async ({ page }) => {
+  // The request never finishes, so the outcome comes only from the synthetic events below
+  await page.route("**/images/demo1.jpg", () => undefined);
+  await page.addInitScript(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- It is called with its this below
+    const { setAttribute } = HTMLImageElement.prototype;
+    HTMLImageElement.prototype.setAttribute = function (
+      this: HTMLImageElement,
+      name: string,
+      value: string,
+    ): void {
+      if (name === "src" && value === "images/demo1.jpg") {
+        (window as unknown as { ilbImage: Element }).ilbImage = this;
+      }
+      setAttribute.call(this, name, value);
+    };
+  });
+  await page.goto("/fixtures.html", { waitUntil: "domcontentloaded" });
+  await openProgrammatic(page, 0);
+  // Both within one task, before the lightbox handles either
+  await page.evaluate(() => {
+    const image = (window as unknown as { ilbImage: Element }).ilbImage;
+    image.dispatchEvent(new Event("error"));
+    image.dispatchEvent(new Event("load"));
+  });
+  await expect.poll(async () => events(page)).toStrictEqual(["ilb:loaded"]);
+  await settle();
+  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
 });

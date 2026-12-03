@@ -1,12 +1,14 @@
+import type { Media } from "./interfaces/Media";
 import type { VideoOptions } from "./interfaces/VideoOptions";
 
-export interface PreloadedVideo {
+import { Settlement } from "./Settlement";
+
+/**
+ * The video counts as loaded once its metadata has loaded.
+ */
+export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
   isLoaded(): boolean;
-  /**
-   * Calls the callback once the video's metadata has loaded or the video has failed to load, straight away if that has already happened. Returns a function that drops the callback.
-   */
-  onSettled(callback: (loaded: boolean) => void): () => void;
   shouldAutoplay(): boolean;
 }
 
@@ -15,8 +17,7 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
   videoElement.setAttribute("id", "ilb-image");
   videoElement.preload = "metadata";
   // The video starts loading when it is created, so it usually settles before anything waits for it
-  let settled: boolean | undefined = undefined;
-  const settleCallbacks = new Set<(loaded: boolean) => void>();
+  const settlement = Settlement();
   let lastSource: HTMLSourceElement | null = null;
   let autoplay = false;
 
@@ -48,19 +49,9 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
     }
   }
 
-  function settle(loaded: boolean): void {
-    if (settled !== undefined) {
-      return;
-    }
-    settled = loaded;
-    for (const callback of settleCallbacks) {
-      callback(loaded);
-    }
-    settleCallbacks.clear();
-  }
-
+  // Also after a failure: Chromium loads a failed video again when it is moved into the lightbox, and it is then shown after all
   videoElement.addEventListener("loadedmetadata", () => {
-    settle(true);
+    settlement.settle(true);
   });
   /*
    * A failing <source> fires a non-bubbling error on itself rather than on the video, so it is only caught while capturing. The sources are tried in order, so the video is lost only once the last one fails.
@@ -69,7 +60,7 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
     "error",
     (e) => {
       if (e.target === videoElement || e.target === lastSource) {
-        settle(false);
+        settlement.settle(false);
       }
     },
     true,
@@ -79,31 +70,14 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
     return videoElement;
   }
 
-  function isLoaded(): boolean {
-    return settled === true;
-  }
-
-  function onSettled(callback: (loaded: boolean) => void): () => void {
-    if (settled !== undefined) {
-      callback(settled);
-      return () => {
-        // Nothing is left to drop
-      };
-    }
-    settleCallbacks.add(callback);
-    return () => {
-      settleCallbacks.delete(callback);
-    };
-  }
-
   function shouldAutoplay(): boolean {
     return autoplay;
   }
 
   return {
     element,
-    isLoaded,
-    onSettled,
+    isLoaded: () => settlement.isLoaded(),
+    onSettled: (callback) => settlement.onSettled(callback),
     shouldAutoplay,
   };
 }

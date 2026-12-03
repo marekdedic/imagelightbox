@@ -77,6 +77,7 @@ for (const gallery of [
   "src-video",
   "fallback-source-video",
   "video-with-href",
+  "srcset-fallback",
 ]) {
   new ImageLightbox(
     document.querySelectorAll(`a[data-imagelightbox="${gallery}"]`),
