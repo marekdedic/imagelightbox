@@ -55,6 +55,20 @@
 </section>
 
 <section>
+    <h2>Video given by src</h2>
+    <ul data-testid="src-video">
+        <li><a data-ilb2-video='{"controls":"controls", "src":"images/video.m4v?src"}' data-imagelightbox="src-video"><img src="images/video-thumb.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video with a fallback source</h2>
+    <ul data-testid="fallback-source-video">
+        <li><a data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v?broken", "type":"video/mp4"}, {"src":"images/video.m4v?fallback", "type":"video/mp4"}]}' data-imagelightbox="fallback-source-video"><img src="images/video-thumb.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
     <h2>Programmatic control</h2>
     <ul data-testid="programmatic">
         <li><a href="images/demo1.jpg" data-imagelightbox="programmatic"><img src="images/thumb1.jpg"></a></li>

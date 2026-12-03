@@ -16,7 +16,7 @@ export interface ImageView {
   dispose(): void;
   removeFromDOM(): void;
   /**
-   * Onload is called at most once and ends the loading: onerror is called only until then, and not at all for an already preloaded video.
+   * Onload is called at most once and ends the loading: onerror is called only until then, and not at all for a video that has already loaded. Neither is called synchronously, not even for a video that has already loaded or failed.
    */
   startLoading(onload: () => void, onerror: () => void): void;
   transitionIn(
@@ -41,37 +41,38 @@ export function ImageView(
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
-  // A video element comes from the cache and is shared with every other view of the same video, so its listeners have to be removed explicitly
+  // Dropped on dispose, together with cancelVideoLoading, so that a late load or error no longer drives the lightbox
   const loadingListeners: Array<Listener> = [];
   /*
    * The outgoing image stays on top until removeFromDOM, so it keeps navigating rather than letting a quick second tap through to the container, which would close the lightbox. On a shared video they can't overlap with those of the next view of it, which are only added after a longer delay.
    */
   const interactionListeners: Array<Listener> = [];
-  let imageElement: HTMLImageElement | HTMLVideoElement =
-    document.createElement("img");
-  // Kept after dispose, so that an image that fails after the lightbox moved past it is still reported
-  imageElement.addEventListener("error", (e) => {
+  let cancelVideoLoading: (() => void) | undefined = undefined;
+  const preloadedVideo = videoCache.get(image);
+  const isVideo = preloadedVideo !== undefined;
+  const imageElement: HTMLImageElement | HTMLVideoElement = isVideo
+    ? preloadedVideo.element()
+    : document.createElement("img");
+  if (!isVideo) {
+    // Kept after dispose, so that an image that fails after the lightbox moved past it is still reported
+    imageElement.addEventListener("error", reportError);
+    imageElement.setAttribute("id", "ilb-image");
+    imageElement.setAttribute("src", image.getAttribute("href") ?? "");
+    imageElement.setAttribute("srcset", image.dataset["ilb2Srcset"] ?? "");
+    imageElement.setAttribute("sizes", image.dataset["ilb2Sizes"] ?? "");
+  }
+  const containerElement = document.createElement("div");
+  containerElement.classList.add("ilb-image-container");
+  containerElement.appendChild(imageElement);
+
+  function reportError(): void {
     getContainer().dispatchEvent(
       new CustomEvent("ilb:error", {
         bubbles: true,
-        detail: { target: e.target },
+        detail: { target: imageElement },
       }),
     );
-  });
-  imageElement.setAttribute("id", "ilb-image");
-  imageElement.setAttribute("src", image.getAttribute("href") ?? "");
-  imageElement.setAttribute("srcset", image.dataset["ilb2Srcset"] ?? "");
-  imageElement.setAttribute("sizes", image.dataset["ilb2Sizes"] ?? "");
-  const containerElement = document.createElement("div");
-  containerElement.classList.add("ilb-image-container");
-  let isVideoPreloaded: boolean | undefined = undefined;
-
-  const preloadedVideo = videoCache.get(image);
-  const isVideo = preloadedVideo !== undefined;
-  if (isVideo) {
-    [imageElement, isVideoPreloaded] = preloadedVideo.element();
   }
-  containerElement.appendChild(imageElement);
 
   function listen(
     listeners: Array<Listener>,
@@ -98,8 +99,8 @@ export function ImageView(
   ): void {
     if (isVideo) {
       if (preloadedVideo.shouldAutoplay()) {
-        const [videoElement, isLoaded] = preloadedVideo.element();
-        if (isLoaded) {
+        const videoElement = preloadedVideo.element();
+        if (preloadedVideo.isLoaded()) {
           void videoElement.play();
         } else {
           videoElement.autoplay = true;
@@ -184,18 +185,32 @@ export function ImageView(
   }
 
   function startLoading(onload: () => void, onerror: () => void): void {
-    if (isVideoPreloaded === true) {
-      onload();
-    } else {
-      listen(loadingListeners, imageElement, "error", onerror);
-      // The shown image loads again when it switches to another srcset candidate, e.g. on a resize
-      const onFirstLoad = (): void => {
-        removeListeners(loadingListeners);
-        onload();
-      };
-      listen(loadingListeners, imageElement, "load", onFirstLoad);
-      listen(loadingListeners, imageElement, "loadedmetadata", onFirstLoad);
+    if (isVideo) {
+      /*
+       * Deferred like an image's load or error, so that the caller has taken this view on before it hears back. A failure is reported only by a view that is still current: every view of a video shares its element, so a disposed one would report it again.
+       */
+      cancelVideoLoading = preloadedVideo.onSettled((loaded) => {
+        setTimeout(() => {
+          if (disposed) {
+            return;
+          }
+          if (loaded) {
+            onload();
+          } else {
+            // First, as a listener may move the lightbox on, and what onerror takes down then belongs to the next item
+            onerror();
+            reportError();
+          }
+        }, 0);
+      });
+      return;
     }
+    listen(loadingListeners, imageElement, "error", onerror);
+    // The shown image loads again when it switches to another srcset candidate, e.g. on a resize
+    listen(loadingListeners, imageElement, "load", () => {
+      removeListeners(loadingListeners);
+      onload();
+    });
   }
 
   function transitionIn(
@@ -232,6 +247,7 @@ export function ImageView(
   function dispose(): void {
     disposed = true;
     removeListeners(loadingListeners);
+    cancelVideoLoading?.();
   }
 
   function removeFromDOM(): void {
