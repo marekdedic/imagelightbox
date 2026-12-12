@@ -24,6 +24,16 @@ async function clickRightOfCentre(page: Page): Promise<void> {
   await page.mouse.click(viewport.width / 2 + 100, viewport.height / 2);
 }
 
+async function imageBox(
+  page: Page,
+): Promise<{ height: number; width: number; x: number; y: number }> {
+  const box = await page.locator("#ilb-image").boundingBox();
+  if (box === null) {
+    throw new Error("The image is not displayed");
+  }
+  return box;
+}
+
 test("navigates on a click while the image is transitioning in on open", async ({
   page,
 }) => {
@@ -42,4 +52,17 @@ test("navigates twice on a quick double click", async ({ page }) => {
   await clickRightOfCentre(page);
   await expectImage(page, "images/demo3.jpg");
   await expect(page.locator("#ilb-container")).toBeVisible();
+});
+
+test("splits a click on a sliding image by where it comes to rest", async ({
+  page,
+}) => {
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
+  const box = await imageBox(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#ilb-image")).toHaveCount(2);
+  // Just right of the boundary at rest, but left of it on the image still sliding in from the right
+  await page.mouse.click(box.x + box.width / 3 + 30, box.y + box.height / 2);
+  await expectImage(page, "images/demo3.jpg");
 });
