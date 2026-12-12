@@ -42,8 +42,8 @@ export async function popTo(page: Page, ...urls: Array<string>): Promise<void> {
 }
 
 /**
- * The image click and swipe handlers are only attached once the image has
- * transitioned in, which there is no observable signal for.
+ * The image swipe handlers are only attached once the image has transitioned
+ * in, which there is no observable signal for.
  */
 export async function settle(): Promise<void> {
   await new Promise((resolve) => {
