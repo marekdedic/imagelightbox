@@ -21,12 +21,7 @@ export interface ImageView {
    * Calls onload at most once, and onerror at most once before it: an image that has failed may still load another srcset candidate. Neither is called synchronously, not even for a video that has already loaded or failed, nor after dispose.
    */
   startLoading(onload: () => void, onerror: () => void): void;
-  transitionIn(
-    callback: () => void,
-    previousImage: () => void,
-    nextImage: () => void,
-    closeLightbox: () => void,
-  ): void;
+  transitionIn(callback: () => void): void;
   transitionOut(
     transitionDirection: TransitionDirection,
     callback: () => void,
@@ -39,12 +34,15 @@ export function ImageView(
   image: HTMLAnchorElement,
   options: ILBOptions,
   videoCache: VideoCache,
+  previousImage: () => void,
+  nextImage: () => void,
+  closeLightbox: () => void,
 ): ImageView {
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
   /*
-   * The outgoing image stays on top until removeFromDOM, so it keeps navigating rather than letting a quick second tap through to the container, which would close the lightbox. On a shared video they can't overlap with those of the next view of it, which are only added after a longer delay.
+   * The incoming image is on top as soon as it is added, and the outgoing one may already be gone by then, so the click handler is attached in addToDOM: a quick second click must navigate rather than reach the container, which would close the lightbox. On a shared video, the swipe handlers can't overlap with those of the next view of it, which are only added after a longer delay.
    */
   const interactionListeners: Array<Listener> = [];
   // Called on dispose, so that a late load or error no longer drives the lightbox
@@ -75,37 +73,14 @@ export function ImageView(
     interactionListeners.push([target, type, listener]);
   }
 
-  function onready(
-    callback: () => void,
-    previousImage: () => void,
-    nextImage: () => void,
-    closeLightbox: () => void,
-  ): void {
-    if (isVideo) {
-      if (preloadedVideo.shouldAutoplay()) {
-        const videoElement = preloadedVideo.element();
-        if (preloadedVideo.isLoaded()) {
-          void videoElement.play();
-        } else {
-          videoElement.autoplay = true;
-        }
+  function onready(callback: () => void): void {
+    if (preloadedVideo?.shouldAutoplay() === true) {
+      const videoElement = preloadedVideo.element();
+      if (preloadedVideo.isLoaded()) {
+        void videoElement.play();
+      } else {
+        videoElement.autoplay = true;
       }
-    } else {
-      listen(imageElement, "click", (e) => {
-        e.stopPropagation();
-        if (options.quitOnImgClick) {
-          closeLightbox();
-          return;
-        }
-        const xPosRelativeToImage =
-          ((e as MouseEvent).pageX - imageElement.offsetLeft) /
-          (imageElement as HTMLImageElement).width;
-        if (xPosRelativeToImage <= 1 / 3) {
-          previousImage();
-        } else {
-          nextImage();
-        }
-      });
     }
     // A disposed view is already transitioning out, so a swipe on it only navigates and leaves its position alone
     listen(imageElement, "touchstart", (e) => {
@@ -149,12 +124,27 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
-    if (isVideo) {
-      // From the start, as a click on the video or its controls mustn't close the lightbox
-      listen(imageElement, "click", (e) => {
-        e.stopPropagation();
-      });
-    }
+    listen(imageElement, "click", (e) => {
+      e.stopPropagation();
+      // A click on the video or its controls mustn't close the lightbox
+      if (isVideo) {
+        return;
+      }
+      if (options.quitOnImgClick) {
+        closeLightbox();
+        return;
+      }
+      // From where the image comes to rest, as the incoming one takes clicks while it slides in. The outgoing one may be of another size, so a click near the boundary can still go the other way than its visible image suggests.
+      const slideOffset = parseFloat(getComputedStyle(imageElement).left) || 0;
+      const xPosRelativeToImage =
+        ((e as MouseEvent).pageX - (imageElement.offsetLeft - slideOffset)) /
+        (imageElement as HTMLImageElement).width;
+      if (xPosRelativeToImage <= 1 / 3) {
+        previousImage();
+      } else {
+        nextImage();
+      }
+    });
     getContainer().appendChild(containerElement);
     const maxSize = Math.abs(100 - options.gutter);
     imageElement.style.maxHeight = `${maxSize.toString()}%`;
@@ -193,17 +183,12 @@ export function ImageView(
     });
   }
 
-  function transitionIn(
-    callback: () => void,
-    previousImage: () => void,
-    nextImage: () => void,
-    closeLightbox: () => void,
-  ): void {
+  function transitionIn(callback: () => void): void {
     imageElement.style.left = "0";
     imageElement.style.opacity = "1";
     setTimeout(() => {
       if (!disposed) {
-        onready(callback, previousImage, nextImage, closeLightbox);
+        onready(callback);
       }
     }, options.animationSpeed);
   }

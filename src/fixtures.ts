@@ -167,6 +167,12 @@ new ImageLightbox(
   },
 );
 
+// Kept slow under test too, so that a click can land mid-transition
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="slow-transition"]'),
+  { animationSpeed: 1000 },
+);
+
 // Each link names the gallery call its listener makes when it is opened or navigated to
 const reentrantGalleries = {
   reentrant: new ImageLightbox(

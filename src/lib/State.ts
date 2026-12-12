@@ -126,12 +126,7 @@ export function State(
   }
 
   function transitionInNewImage(): void {
-    currentImageView?.transitionIn(
-      removeActivityIndicatorFromDOM,
-      previous,
-      next,
-      close,
-    );
+    currentImageView?.transitionIn(removeActivityIndicatorFromDOM);
   }
 
   function addNewImage(transitionDirection: TransitionDirection): void {
@@ -178,7 +173,14 @@ export function State(
     newIndex: number,
     transitionDirection: TransitionDirection,
   ): void {
-    const newImageView = ImageView(targetImages[newIndex], options, videoCache);
+    const newImageView = ImageView(
+      targetImages[newIndex],
+      options,
+      videoCache,
+      previous,
+      next,
+      close,
+    );
     currentImage = newIndex;
     currentImageView = newImageView;
     newImageView.startLoading(
