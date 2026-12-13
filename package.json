@@ -107,7 +107,7 @@
     "eslint-plugin-package-json": "^1.0.0",
     "eslint-plugin-perfectionist": "^5.0.0",
     "eslint-plugin-playwright": "^2.0.0",
-    "eslint-plugin-prefer-arrow-functions": "^3.4.0",
+    "eslint-plugin-prefer-arrow-functions": "^4.0.0",
     "eslint-plugin-prettier": "^5.2.1",
     "globals": "^17.0.0",
     "jiti": "^2.7.0",
