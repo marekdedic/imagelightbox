@@ -167,8 +167,8 @@ test("ignores a cancelled swipe", async ({ page }) => {
 });
 
 test("moves one item on a swipe of a video shown before", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.goto("/fixtures.html");
+  await page.getByTestId("video-without-controls").locator("a").nth(1).click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
@@ -184,11 +184,29 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
     }
     return fired;
   });
-  // The video gallery quits on its end, so a second step would close the lightbox
+  // The gallery quits on its end, so a second step would close the lightbox
   await swipe(page, 300, 100);
   await expectImage(page, "images/demo3.jpg");
   await settle();
   expect(await events.jsonValue()).toStrictEqual(["ilb:next"]);
+});
+
+test("doesn't swipe a video with controls", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await settle();
+  // A drag along the seek bar reaches the video as a touch on the video itself
+  expect(
+    await touch(page, [
+      ["touchstart", 300],
+      ["touchmove", 100],
+    ]),
+  ).toMatchObject({ left: "0px" });
+  await touch(page, [["touchend", 100]]);
+  await settle();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(page.locator("#ilb-image")).toHaveCount(1);
 });
 
 /*

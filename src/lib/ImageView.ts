@@ -73,15 +73,7 @@ export function ImageView(
     interactionListeners.push([target, type, listener]);
   }
 
-  function onready(callback: () => void): void {
-    if (preloadedVideo?.shouldAutoplay() === true) {
-      const videoElement = preloadedVideo.element();
-      if (preloadedVideo.isLoaded()) {
-        void videoElement.play();
-      } else {
-        videoElement.autoplay = true;
-      }
-    }
+  function addSwipeHandlers(): void {
     // A disposed view is already transitioning out, so a swipe on it only navigates and leaves its position alone
     listen(imageElement, "touchstart", (e) => {
       swipeStart = (e as TouchEvent).touches[0].pageX;
@@ -117,6 +109,21 @@ export function ImageView(
         imageElement.style.left = "0";
       }
     });
+  }
+
+  function onready(callback: () => void): void {
+    if (preloadedVideo?.shouldAutoplay() === true) {
+      const videoElement = preloadedVideo.element();
+      if (preloadedVideo.isLoaded()) {
+        void videoElement.play();
+      } else {
+        videoElement.autoplay = true;
+      }
+    }
+    // Touches on the native controls reach the video itself, so a drag along its seek bar would be taken for a swipe
+    if (preloadedVideo?.element().controls !== true) {
+      addSwipeHandlers();
+    }
     callback();
   }
 
