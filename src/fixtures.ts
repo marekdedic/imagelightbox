@@ -77,6 +77,7 @@ for (const gallery of [
   "src-video",
   "fallback-source-video",
   "video-with-href",
+  "video-without-controls",
   "srcset-fallback",
 ]) {
   new ImageLightbox(
