@@ -112,13 +112,9 @@ export function ImageView(
   }
 
   function onready(callback: () => void): void {
+    // A view is only transitioned in once its media has loaded
     if (preloadedVideo?.shouldAutoplay() === true) {
-      const videoElement = preloadedVideo.element();
-      if (preloadedVideo.isLoaded()) {
-        void videoElement.play();
-      } else {
-        videoElement.autoplay = true;
-      }
+      void preloadedVideo.element().play();
     }
     // Touches on the native controls reach the video itself, so a drag along its seek bar would be taken for a swipe
     if (preloadedVideo?.element().controls !== true) {

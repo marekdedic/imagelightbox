@@ -2,7 +2,6 @@
  * A failure isn't final: the media may still load afterwards, e.g. an image from another srcset candidate after a resize. A load is.
  */
 export interface Settlement {
-  isLoaded(): boolean;
   onSettled(callback: (loaded: boolean) => void): () => void;
   /**
    * Only the first failure counts, and nothing after a load.
@@ -13,10 +12,6 @@ export interface Settlement {
 export function Settlement(): Settlement {
   let settled: boolean | undefined = undefined;
   const callbacks = new Set<(loaded: boolean) => void>();
-
-  function isLoaded(): boolean {
-    return settled === true;
-  }
 
   function onSettled(callback: (loaded: boolean) => void): () => void {
     if (settled === true) {
@@ -49,7 +44,6 @@ export function Settlement(): Settlement {
   }
 
   return {
-    isLoaded,
     onSettled,
     settle,
   };

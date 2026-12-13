@@ -8,7 +8,6 @@ import { Settlement } from "./Settlement";
  */
 export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
-  isLoaded(): boolean;
   shouldAutoplay(): boolean;
 }
 
@@ -76,7 +75,6 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
 
   return {
     element,
-    isLoaded: () => settlement.isLoaded(),
     onSettled: (callback) => settlement.onSettled(callback),
     shouldAutoplay,
   };
