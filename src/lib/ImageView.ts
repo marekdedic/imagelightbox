@@ -28,7 +28,7 @@ export interface ImageView {
     callback: () => void,
   ): void;
   /**
-   * Detaches the view from the lightbox: its pending callbacks are dropped, except for those of transitionOut, and it no longer hears of its media loading or failing. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates and leaves its position to transitionOut.
+   * Detaches the view from the lightbox: its pending callbacks are dropped, except for those of transitionOut, and it no longer hears of its media loading or failing. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates, if it started after dispose, and leaves its position to transitionOut.
    */
   dispose(): void;
   removeFromDOM(): void;
@@ -54,6 +54,8 @@ export function ImageView(
   closeLightbox: () => void,
 ): ImageView {
   let swipePointer: number | undefined = undefined;
+  // A swipe on an outgoing view still moves on, but not one whose view the gallery moved on from mid-drag
+  let swipeStartedDisposed = false;
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
@@ -122,6 +124,7 @@ export function ImageView(
       // First, as it throws for a pointer that isn't on the screen, such as one dispatched by a script
       imageElement.setPointerCapture(pointerEvent.pointerId);
       swipePointer = pointerEvent.pointerId;
+      swipeStartedDisposed = disposed;
       swipeStart = pointerEvent.clientX;
       swipeDiff = 0;
       if (!disposed) {
@@ -151,6 +154,9 @@ export function ImageView(
         Math.abs(swipeDiff) > 50
       ) {
         swallowNextClick();
+      }
+      if (disposed && !swipeStartedDisposed) {
+        return;
       }
       if (swipeDiff > 50) {
         previousImage();

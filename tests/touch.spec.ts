@@ -159,6 +159,20 @@ test("slides a dragged image out when the gallery moves on mid-drag", async ({
   await expectImage(page, "images/demo3.jpg");
 });
 
+test("doesn't move again on releasing a drag the gallery moved on from", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  await touch(page, [
+    ["pointerdown", 300],
+    ["pointermove", 100],
+    ["keyup", "ArrowRight"],
+    ["pointerup", 100],
+  ]);
+  await settle();
+  await expectImage(page, "images/demo3.jpg");
+});
+
 test("follows the finger while swiping", async ({ page }) => {
   await openMiddleImage(page);
   await touch(page, [
