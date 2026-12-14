@@ -431,3 +431,18 @@ test("doesn't repeat a swipe on a later tap", async ({ page }) => {
   await settle();
   await expectImage(page, "images/demo3.jpg");
 });
+
+test.describe("without visualViewport", () => {
+  // Stands in for Firefox < 91, where it is undefined rather than null
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "visualViewport", { value: undefined });
+    });
+  });
+
+  test("goes to the next image on a swipe to the left", async ({ page }) => {
+    await openMiddleImage(page);
+    await swipe(page, 300, 100);
+    await expectImage(page, "images/demo3.jpg");
+  });
+});

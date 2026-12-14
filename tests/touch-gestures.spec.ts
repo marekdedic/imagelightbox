@@ -80,25 +80,26 @@ async function openMiddleImage(page: Page): Promise<void> {
   await settle();
 }
 
-async function pinchOut(page: Page): Promise<void> {
+async function pinch(page: Page, distance: number): Promise<void> {
   const [x, y] = await imageCentre(page);
+  const spread = (step: number): number => 150 + (distance * step) / 10;
   await gesture(page, [
-    { fingers: [[x - 10, y]], type: "start" },
+    { fingers: [[x - spread(0), y]], type: "start" },
     {
       fingers: [
-        [x - 10, y],
-        [x + 10, y],
+        [x - spread(0), y],
+        [x + spread(0), y],
       ],
       type: "start",
     },
     ...Array.from({ length: 10 }, (_, step) => ({
       fingers: [
-        [x - 30 - 20 * step, y],
-        [x + 30 + 20 * step, y],
+        [x - spread(step + 1), y],
+        [x + spread(step + 1), y],
       ] as Fingers,
       type: "move" as const,
     })),
-    { fingers: [[x - 210, y]], type: "end" },
+    { fingers: [[x - spread(10), y]], type: "end" },
     { fingers: [], type: "end" },
   ]);
 }
@@ -116,7 +117,7 @@ test("goes to the next image on a swipe to the left", async ({ page }) => {
 test("zooms rather than navigates on a pinch", async ({ page }) => {
   await openMiddleImage(page);
   const initialScale = await viewportScale(page);
-  await pinchOut(page);
+  await pinch(page, 200);
   await settle();
   await expectImage(page, "images/demo2.jpg");
   expect(await viewportScale(page)).toBeGreaterThan(initialScale);
@@ -131,6 +132,38 @@ test("takes a tap on the image for a click", async ({ page }) => {
   ]);
   // The gallery has quitOnImgClick
   await expect(page.locator("#ilb-image")).toHaveCount(0);
+});
+
+test("pans rather than navigates on a drag while zoomed in", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  await pinch(page, 200);
+  const offset = await page.evaluate(() => window.visualViewport?.offsetLeft);
+  await drag(page, 150);
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  expect(await page.evaluate(() => window.visualViewport?.offsetLeft)).not.toBe(
+    offset,
+  );
+});
+
+test("swipes again once zoomed back out", async ({ page }) => {
+  /*
+   * Synthesized pinches in emulated Chromium don't zoom all the way back out on
+   * a page without a device-width viewport, the docs page among them.
+   */
+  await page.goto("/fixtures.html");
+  await page.getByTestId("no-keyboard").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  await settle();
+  const initialScale = await viewportScale(page);
+  await pinch(page, 200);
+  await pinch(page, -145);
+  // Possibly further out than it started, as the page is wider than the screen
+  expect(await viewportScale(page)).toBeLessThanOrEqual(initialScale);
+  await drag(page, -150);
+  await expectImage(page, "images/demo3.jpg");
 });
 
 test.describe("with a pen", () => {

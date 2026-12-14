@@ -26,3 +26,8 @@
   touch-action: pan-y;
   touch-action: pinch-zoom;
 }
+
+/* Once zoomed in, a drag pans the page, wherever it starts */
+.ilb-zoomed #ilb-image {
+  touch-action: manipulation;
+}

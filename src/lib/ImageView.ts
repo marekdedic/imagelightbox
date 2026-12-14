@@ -7,6 +7,21 @@ import "./ImageView.css";
 import { LoadingImage } from "./LoadingImage";
 import { TransitionDirection } from "./TransitionDirection";
 
+/*
+ * Marks the container while the page is zoomed in (see ImageView.css). Not the scale, which is below 1 at rest on a page without a device-width viewport: only once zoomed in is the visual viewport narrower than the layout one. Without visualViewport (Firefox < 91), a drag on a zoomed-in image is still a swipe.
+ */
+function updateZoomed(): void {
+  const viewport = window.visualViewport;
+  getContainer().classList.toggle(
+    "ilb-zoomed",
+    // Undefined rather than null where unsupported, unlike what its type says
+    (viewport?.width ?? Infinity) < document.documentElement.clientWidth - 1,
+  );
+}
+
+window.visualViewport?.addEventListener("resize", updateZoomed);
+updateZoomed();
+
 export interface ImageView {
   addToDOM(
     transitionDirection: TransitionDirection,
@@ -83,7 +98,7 @@ export function ImageView(
   }
 
   /*
-   * A pinch is taken over by the browser, which then cancels the pointers, so a swipe is only ever a drag of a single finger the browser left to the page (see touch-action in ImageView.css). The pointer is captured, so the image hears of it even once it has left it: a finger would be implicitly, but a pen isn't.
+   * A pinch, or a drag on a zoomed-in page, is taken over by the browser, which then cancels the pointers, so a swipe is only ever a drag of a single finger the browser left to the page (see touch-action in ImageView.css). The pointer is captured, so the image hears of it even once it has left it: a finger would be implicitly, but a pen isn't.
    */
   function addSwipeHandlers(): void {
     // A pen drags an image like a mouse does, which would take the pointer away from the swipe. A mouse, which doesn't swipe, still can.
