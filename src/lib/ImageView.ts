@@ -38,6 +38,7 @@ export function ImageView(
   nextImage: () => void,
   closeLightbox: () => void,
 ): ImageView {
+  let swipePointer: number | undefined = undefined;
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
@@ -73,24 +74,68 @@ export function ImageView(
     interactionListeners.push([target, type, listener]);
   }
 
+  function cancelSwipe(): void {
+    swipePointer = undefined;
+    if (!disposed) {
+      imageElement.style.transitionProperty = "left, opacity";
+      imageElement.style.left = "0";
+    }
+  }
+
+  /*
+   * A pinch is taken over by the browser, which then cancels the pointers, so a swipe is only ever a drag of a single finger the browser left to the page (see touch-action in ImageView.css). The pointer is captured, so the image hears of it even once it has left it: a finger would be implicitly, but a pen isn't.
+   */
   function addSwipeHandlers(): void {
+    // A pen drags an image like a mouse does, which would take the pointer away from the swipe. A mouse, which doesn't swipe, still can.
+    listen(imageElement, "dragstart", (e) => {
+      if (swipePointer !== undefined) {
+        e.preventDefault();
+      }
+    });
     // A disposed view is already transitioning out, so a swipe on it only navigates and leaves its position alone
-    listen(imageElement, "touchstart", (e) => {
-      swipeStart = (e as TouchEvent).touches[0].pageX;
+    listen(imageElement, "pointerdown", (e) => {
+      const pointerEvent = e as PointerEvent;
+      // A pen swipes like a finger, as it did when swipes were touch events, which browsers fire for pens too
+      if (pointerEvent.pointerType === "mouse") {
+        return;
+      }
+      // Should the browser not cancel the pointers of a pinch itself, a second finger still ends the swipe
+      if (swipePointer !== undefined) {
+        cancelSwipe();
+        return;
+      }
+      // First, as it throws for a pointer that isn't on the screen, such as one dispatched by a script
+      imageElement.setPointerCapture(pointerEvent.pointerId);
+      swipePointer = pointerEvent.pointerId;
+      swipeStart = pointerEvent.clientX;
       swipeDiff = 0;
       if (!disposed) {
         imageElement.style.transitionProperty = "opacity";
       }
     });
-    listen(imageElement, "touchmove", (e) => {
-      swipeDiff = (e as TouchEvent).touches[0].pageX - swipeStart;
+    listen(imageElement, "pointermove", (e) => {
+      const pointerEvent = e as PointerEvent;
+      if (pointerEvent.pointerId !== swipePointer) {
+        return;
+      }
+      swipeDiff = pointerEvent.clientX - swipeStart;
       if (!disposed) {
         imageElement.style.left = `${swipeDiff.toString()}px`;
       }
     });
-    listen(imageElement, "touchend", () => {
+    listen(imageElement, "pointerup", (e) => {
+      if ((e as PointerEvent).pointerId !== swipePointer) {
+        return;
+      }
+      swipePointer = undefined;
       if (!disposed) {
         imageElement.style.transitionProperty = "left, opacity";
+      }
+      if (
+        (e as PointerEvent).pointerType === "pen" &&
+        Math.abs(swipeDiff) > 50
+      ) {
+        swallowNextClick();
       }
       if (swipeDiff > 50) {
         previousImage();
@@ -103,12 +148,14 @@ export function ImageView(
         imageElement.style.left = "0";
       }
     });
-    listen(imageElement, "touchcancel", () => {
-      if (!disposed) {
-        imageElement.style.transitionProperty = "left, opacity";
-        imageElement.style.left = "0";
-      }
-    });
+    // Capture is released after pointerup, so this only ends a swipe that has lost it otherwise
+    for (const type of ["lostpointercapture", "pointercancel"]) {
+      listen(imageElement, type, (e) => {
+        if ((e as PointerEvent).pointerId === swipePointer) {
+          cancelSwipe();
+        }
+      });
+    }
   }
 
   function onready(callback: () => void): void {
@@ -233,4 +280,26 @@ export function ImageView(
     transitionIn,
     transitionOut,
   };
+}
+
+/*
+ * A pen, unlike a finger, may still click once released, which mustn't navigate again or close the lightbox. The click goes to where the swipe started, or, in a browser that doesn't keep it with the captured pointer, to wherever it ended, possibly another image or the container. A pen that doesn't click, such as one taken for a finger, mustn't leave a later click to be swallowed, so the wait ends at the next press or key, or after a while: the click follows the release straight away.
+ */
+function swallowNextClick(): void {
+  const timeout = setTimeout(stop, 500);
+  function swallow(e: Event): void {
+    e.stopPropagation();
+    stop();
+  }
+  function stop(): void {
+    clearTimeout(timeout);
+    window.removeEventListener("click", swallow, true);
+    for (const type of ["keydown", "pointerdown"]) {
+      window.removeEventListener(type, stop, true);
+    }
+  }
+  window.addEventListener("click", swallow, true);
+  for (const type of ["keydown", "pointerdown"]) {
+    window.addEventListener(type, stop, true);
+  }
 }

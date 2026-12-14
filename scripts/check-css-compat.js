@@ -19,10 +19,12 @@ const SAFE = {
     !/\bclip\b/u.test(value) && value.trim().split(/\s+/u).length === 1,
   /*
    * Note 3 is that old iOS supports only `auto` and `manipulation`. Desktop
-   * Safari is flagged only because it has no touch input (note 5).
+   * Safari is flagged only because it has no touch input (note 5), whatever the
+   * value.
    */
-  "css-touch-action": ({ value }) =>
-    ["auto", "manipulation"].includes(value.trim()),
+  "css-touch-action": ({ value }, { missing, partial }) =>
+    ["auto", "manipulation"].includes(value.trim()) ||
+    (partial === undefined && /^Safari \([^)]*\)$/u.test(missing ?? "")),
   /*
    * Doiuse attributes touch-action to Pointer Events too, whose partial-support
    * notes (releasePointerCapture, the buttons value) concern the script API.
@@ -66,7 +68,7 @@ const problems = (
             if (
               Object.hasOwn(SAFE, feature) &&
               usage.type === "decl" &&
-              SAFE[feature](usage)
+              SAFE[feature](usage, featureData)
             ) {
               return;
             }

@@ -16,4 +16,13 @@
   box-shadow: 0 0 3.125em rgb(0, 0, 0, 75%);
   opacity: 0;
   transition-property: left, opacity;
+
+  /*
+   * A horizontal drag is a swipe, so the browser mustn't take it for a pan,
+   * which it does even when there is nothing to pan, and then cancels the
+   * pointer. Pinch-zooming stays with the browser, except in one that doesn't
+   * know pinch-zoom (Firefox < 85), where it is given up for swipes.
+   */
+  touch-action: pan-y;
+  touch-action: pinch-zoom;
 }

@@ -259,15 +259,25 @@ test("keeps navigating on a second swipe on the outgoing image", async ({
   await settle();
   await page.evaluate(() => {
     const image = document.getElementById("ilb-image");
+    // Synthetic pointers aren't on the screen, and capturing one throws
+    if (image !== null) {
+      image.setPointerCapture = (): void => undefined;
+    }
     for (let i = 0; i < 2; i++) {
       for (const [type, x] of [
-        ["touchstart", 300],
-        ["touchmove", 100],
-        ["touchend", 100],
+        ["pointerdown", 300],
+        ["pointermove", 100],
+        ["pointerup", 100],
       ] as const) {
-        const event = new Event(type, { bubbles: true, cancelable: true });
-        Object.defineProperty(event, "touches", { value: [{ pageX: x }] });
-        image?.dispatchEvent(event);
+        image?.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            isPrimary: true,
+            pointerId: 1,
+            pointerType: "touch",
+          }),
+        );
       }
     }
   });
