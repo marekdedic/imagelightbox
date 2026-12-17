@@ -388,6 +388,38 @@ test("keeps ids and set names with special characters in the URL", async ({
   await expectImage(page, "images/demo2.jpg");
 });
 
+test.describe("a gallery without a set name", () => {
+  test("opens from a link without a set", async ({ page }) => {
+    await page.goto("/fixtures.html?imageLightboxIndex=2");
+    await expectImage(page, "images/demo3.jpg");
+  });
+
+  test("changes the image on an entry without a set", async ({ page }) => {
+    await page.goto("/fixtures.html");
+    await page.getByTestId("history-unnamed").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await popTo(page, "/fixtures.html?imageLightboxIndex=2");
+    await expectImage(page, "images/demo3.jpg");
+  });
+
+  test("doesn't open from a link with a malformed set", async ({ page }) => {
+    await page.goto("/fixtures.html?imageLightboxIndex=2&imageLightboxSet=50%");
+    await settle();
+    await expect(page.locator("#ilb-container")).toBeHidden();
+  });
+
+  test("closes on an entry with a malformed set", async ({ page }) => {
+    await page.goto("/fixtures.html");
+    await page.getByTestId("history-unnamed").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await popTo(
+      page,
+      "/fixtures.html?imageLightboxIndex=2&imageLightboxSet=50%",
+    );
+    await expect(page.locator("#ilb-container")).toBeHidden();
+  });
+});
+
 test.describe("going back to the entry a permalink was opened from", () => {
   test("from another image", async ({ page }) => {
     await page.goto("/?imageLightboxIndex=0&imageLightboxSet=history");

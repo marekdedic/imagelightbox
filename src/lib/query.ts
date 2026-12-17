@@ -17,12 +17,15 @@ export function addQueryField(
   return newQuery;
 }
 
-export function getQueryField(key: string): string | undefined {
+export function getQueryField(
+  key: string,
+  missingValue?: string,
+): string | undefined {
   const keyValuePair = new RegExp(`[?&]${key}(=([^&#]*)|&|#|$)`, "u").exec(
     document.location.search,
   );
   if (keyValuePair?.[2] === undefined) {
-    return undefined;
+    return missingValue;
   }
   try {
     return decodeURIComponent(keyValuePair[2].replace(/\+/gu, " "));

@@ -161,6 +161,14 @@ for (const list of ["shared-history-plain", "shared-history-ids"]) {
 }
 
 new ImageLightbox(
+  document.querySelectorAll('[data-testid="history-unnamed"] a'),
+  {
+    history: true,
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
+new ImageLightbox(
   document.querySelectorAll('[data-testid="history-encoding"] a'),
   {
     history: true,
