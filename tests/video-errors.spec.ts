@@ -225,3 +225,42 @@ test("doesn't load the href of a video link as an image", async ({ page }) => {
   );
   expect(await errors(page)).toStrictEqual([]);
 });
+
+test("sets up a gallery with a video with malformed options", async ({
+  page,
+}) => {
+  const requested: Array<string> = [];
+  page.on("request", (request) => {
+    requested.push(request.url());
+  });
+  const pageErrors: Array<Error> = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error);
+  });
+  await page.goto("/fixtures.html");
+  await page.getByTestId("malformed-video").locator("a").first().click();
+  await expect(page.locator("img#ilb-image")).toBeVisible();
+  expect(pageErrors).toStrictEqual([]);
+  // What was applied before the options turned out malformed isn't loaded
+  expect(requested.filter((url) => /partial|bad-key/u.test(url))).toStrictEqual(
+    [],
+  );
+});
+
+for (const [index, kind] of [
+  [1, "invalid JSON"],
+  [2, "options that aren't an object"],
+  [3, "an attribute of the wrong type"],
+  [4, "a source with an invalid attribute name"],
+  [5, "no source"],
+  [6, "an empty list of sources"],
+] as const) {
+  test(`reports a video with ${kind}`, async ({ page }) => {
+    await page.goto("/fixtures.html");
+    await page.getByTestId("malformed-video").locator("a").nth(index).click();
+    await expect
+      .poll(async () => errors(page))
+      .toStrictEqual([`VIDEO false malformed-video/${index.toString()}`]);
+    await expectFailedVideo(page);
+  });
+}
