@@ -66,3 +66,30 @@ test("splits a click on a sliding image by where it comes to rest", async ({
   await page.mouse.click(box.x + box.width / 3 + 30, box.y + box.height / 2);
   await expectImage(page, "images/demo3.jpg");
 });
+
+test("keeps a caption set while the previous one fades out", async ({
+  page,
+}) => {
+  const loaded = page.evaluate(
+    async () =>
+      new Promise<void>((resolve) => {
+        document.addEventListener(
+          "ilb:loaded",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      }),
+  );
+  await page.getByTestId("slow-caption").getByRole("link").first().click();
+  // The first image has set its empty caption, which is now fading out
+  await loaded;
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("A caption")).toHaveId("ilb-caption");
+  // Past the fade-out of the first image's empty caption
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+  await expect(page.getByText("A caption")).toHaveId("ilb-caption");
+});

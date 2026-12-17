@@ -183,6 +183,12 @@ new ImageLightbox(
   { animationSpeed: 1000 },
 );
 
+// Kept slow under test too, so that the caption can be set again before the previous one has faded out
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="slow-caption"]'),
+  { animationSpeed: 1000, caption: true },
+);
+
 // Each link names the gallery call its listener makes when it is opened or navigated to
 const reentrantGalleries = {
   reentrant: new ImageLightbox(
