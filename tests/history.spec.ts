@@ -442,6 +442,27 @@ test.describe("keeps the rest of the URL", () => {
     await expect(page.locator("#ilb-container")).toBeHidden();
     await expect(page).toHaveURL("/?foo=1#gallery");
   });
+
+  test("when closing a permalink with the lightbox fields first", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/?imageLightboxIndex=0&imageLightboxSet=history&foo=a%20b&bar",
+    );
+    await expectImage(page, "images/demo1.jpg");
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await expect(page).toHaveURL("/?foo=a%20b&bar");
+  });
+
+  test("when there is no query", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("history").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await expect(page).toHaveURL("/");
+  });
 });
 
 test("opens on a page with a <base> of another origin", async ({ page }) => {

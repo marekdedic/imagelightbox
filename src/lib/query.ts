@@ -33,12 +33,11 @@ export function getQueryField(key: string): string | undefined {
 }
 
 export function removeQueryField(query: string, key: string): string {
-  let newQuery = query;
-  if (newQuery) {
-    const keyRegex1 = new RegExp(`\\?${key}=[^&]*`, "u");
-    const keyRegex2 = new RegExp(`&${key}=[^&]*`, "u");
-    newQuery = newQuery.replace(keyRegex1, "?");
-    newQuery = newQuery.replace(keyRegex2, "");
-  }
-  return newQuery;
+  // Not URLSearchParams, which would re-encode the fields of the page as well
+  const newQuery = query
+    .slice(1)
+    .split("&")
+    .filter((field) => field.split("=")[0] !== key)
+    .join("&");
+  return newQuery === "" ? "" : `?${newQuery}`;
 }
