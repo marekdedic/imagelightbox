@@ -128,6 +128,15 @@ test("keeps the forward history when an ilb:start listener closes a gallery open
   expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
 });
 
+test("keeps the URL fragment when an ilb:start listener closes the gallery", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html?foo=1#gallery");
+  await page.getByTestId("reentrant-history").getByRole("link").nth(0).click();
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page).toHaveURL("/fixtures.html?foo=1#gallery");
+});
+
 test("leaves no history entry for a skipped image", async ({ page }) => {
   await page.getByTestId("reentrant-history").getByRole("link").nth(2).click();
   await expectImage(page, "images/demo3.jpg");
