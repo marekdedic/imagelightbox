@@ -93,3 +93,30 @@ test("keeps a caption set while the previous one fades out", async ({
   });
   await expect(page.getByText("A caption")).toHaveId("ilb-caption");
 });
+
+for (const [gallery, description] of [
+  ["slow-transition", "while it fades out"],
+  // Any gallery that closes at once under test
+  ["no-keyboard", "once it is closed"],
+]) {
+  test(`keeps a lightbox closed straight after opening faded out ${description}`, async ({
+    page,
+  }) => {
+    // In one go, so that the lightbox is closed before it starts fading in
+    await page.evaluate((name) => {
+      document
+        .querySelector<HTMLAnchorElement>(`a[data-imagelightbox="${name}"]`)
+        ?.click();
+      document.getElementById("ilb-container")?.click();
+    }, gallery);
+    // Past the start of the fade-in
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+    expect(
+      await page
+        .locator("#ilb-container")
+        .evaluate((container) => container.style.opacity),
+    ).toBe("0");
+  });
+}
