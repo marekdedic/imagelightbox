@@ -79,6 +79,8 @@ addFullscreenChangeListener((): void => {
 });
 
 let wrappedOnclick: ((e: Event) => void) | null = null;
+// A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
+let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
 
 export function addContainerToDOM(
   animationSpeed: number,
@@ -102,7 +104,7 @@ export function addContainerToDOM(
     container.addEventListener("click", wrappedOnclick);
   }
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
-  setTimeout(() => {
+  fadeIn = setTimeout(() => {
     container.style.opacity = "1";
   }, 50);
 }
@@ -149,5 +151,6 @@ export function setContainerReleaseCallback(
 }
 
 export function transitionOutContainer(): void {
+  clearTimeout(fadeIn);
   container.style.opacity = "0";
 }
