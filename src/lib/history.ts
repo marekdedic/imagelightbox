@@ -30,7 +30,7 @@ export function openHistory(
   images: Array<HTMLAnchorElement>,
   open: (index: number, skipHistory?: boolean) => void,
 ): void {
-  if (getQueryField("imageLightboxSet") !== set) {
+  if (getSetField() !== set) {
     return;
   }
   const id = getQueryField("imageLightboxIndex");
@@ -47,6 +47,11 @@ export function registerHistoryGallery(gallery: HistoryGallery): void {
   galleries.push(gallery);
 }
 
+// A link without the field belongs to a gallery without a set name, a malformed one to none
+function getSetField(): string | undefined {
+  return getQueryField("imageLightboxSet", "");
+}
+
 // A bare parseInt would read an id that merely starts with digits ("3rd") as an index
 function parseIndex(id: string): number | null {
   return /^\d+$/u.test(id) ? parseInt(id, 10) : null;
@@ -60,7 +65,7 @@ function popHistory(): void {
   );
   const resolved = resolveTarget(
     getQueryField("imageLightboxIndex"),
-    getQueryField("imageLightboxSet"),
+    getSetField(),
     openGallery,
   );
 
