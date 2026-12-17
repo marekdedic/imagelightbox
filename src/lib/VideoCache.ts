@@ -1,5 +1,3 @@
-import type { VideoOptions } from "./interfaces/VideoOptions";
-
 import { PreloadedVideo } from "./PreloadedVideo";
 
 export interface VideoCache {
@@ -17,10 +15,7 @@ export function VideoCache(): VideoCache {
       if (videoOptions === undefined) {
         continue;
       }
-      videos.set(
-        image,
-        PreloadedVideo(JSON.parse(videoOptions) as VideoOptions),
-      );
+      videos.set(image, PreloadedVideo(videoOptions));
     }
   }
 

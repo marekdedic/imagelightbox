@@ -4,14 +4,14 @@ import type { VideoOptions } from "./interfaces/VideoOptions";
 import { Settlement } from "./Settlement";
 
 /**
- * The video counts as loaded once its metadata has loaded.
+ * The video counts as loaded once its metadata has loaded, and as failed straight away if its options are malformed or name no source.
  */
 export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
   shouldAutoplay(): boolean;
 }
 
-export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
+export function PreloadedVideo(videoOptions: string): PreloadedVideo {
   const videoElement = document.createElement("video");
   videoElement.setAttribute("id", "ilb-image");
   videoElement.preload = "metadata";
@@ -20,32 +20,46 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
   let lastSource: HTMLSourceElement | null = null;
   let autoplay = false;
 
-  for (const [key, value] of Object.entries(videoOptions)) {
-    switch (key) {
-      case "autoplay":
-        // The value comes from untyped JSON, so an explicit negative must be honoured
-        autoplay = value !== false && value !== "false" && value !== "";
-        break;
-      case "controls":
-      case "loop":
-      case "muted":
-      case "poster":
-      case "preload":
-      case "src":
-        videoElement.setAttribute(key, (value as number | string).toString());
-        break;
-      default:
+  // The options come from untyped JSON, so anything in them may be of the wrong type and throw
+  function applyOptions(options: VideoOptions): void {
+    for (const [key, value] of Object.entries(options)) {
+      switch (key) {
+        case "autoplay":
+          // The value comes from untyped JSON, so an explicit negative must be honoured
+          autoplay = value !== false && value !== "false" && value !== "";
+          break;
+        case "controls":
+        case "loop":
+        case "muted":
+        case "poster":
+        case "preload":
+        case "src":
+          videoElement.setAttribute(key, (value as number | string).toString());
+          break;
+        default:
+      }
+    }
+    if (options.sources) {
+      for (const source of options.sources) {
+        const sourceElement = document.createElement("source");
+        for (const [key, value] of Object.entries(source)) {
+          sourceElement.setAttribute(key, value as string);
+        }
+        videoElement.appendChild(sourceElement);
+        lastSource = sourceElement;
+      }
     }
   }
-  if (videoOptions.sources) {
-    for (const source of videoOptions.sources) {
-      const sourceElement = document.createElement("source");
-      for (const [key, value] of Object.entries(source)) {
-        sourceElement.setAttribute(key, value as string);
-      }
-      videoElement.appendChild(sourceElement);
-      lastSource = sourceElement;
+
+  try {
+    applyOptions(JSON.parse(videoOptions) as VideoOptions);
+  } catch {
+    // Dropped before the browser starts loading them, which it does only once the current task has finished
+    videoElement.removeAttribute("src");
+    for (const child of Array.from(videoElement.children)) {
+      child.remove();
     }
+    lastSource = null;
   }
 
   // Also after a failure: Chromium loads a failed video again when it is moved into the lightbox, and it is then shown after all
@@ -64,6 +78,14 @@ export function PreloadedVideo(videoOptions: VideoOptions): PreloadedVideo {
     },
     true,
   );
+
+  // A video without a source never fires an error
+  if (
+    !videoElement.hasAttribute("src") &&
+    videoElement.querySelector("source") === null
+  ) {
+    settlement.settle(false);
+  }
 
   function element(): HTMLVideoElement {
     return videoElement;

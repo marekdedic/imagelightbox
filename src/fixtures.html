@@ -88,6 +88,19 @@
 </section>
 
 <section>
+    <h2>Malformed video options</h2>
+    <ul data-testid="malformed-video">
+        <li><a href="images/demo1.jpg" data-imagelightbox="malformed-video"><img src="images/thumb1.jpg"></a></li>
+        <li><a data-ilb2-video='{controls:1}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='null' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='{"src":"images/video.m4v?partial", "loop":null}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='{"sources":[{"bad key":"images/video.m4v?bad-key"}]}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='{}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='{"sources":[]}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
     <h2>Image whose narrow srcset candidate fails</h2>
     <ul data-testid="srcset-fallback">
         <li><a href="images/demo3.jpg" data-ilb2-srcset="images/demo1.jpg?narrow 500w, images/demo2.jpg?wide 2000w" data-ilb2-sizes="100vw" data-imagelightbox="srcset-fallback"><img src="images/thumb1.jpg"></a></li>
