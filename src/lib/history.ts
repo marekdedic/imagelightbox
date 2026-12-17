@@ -181,7 +181,8 @@ export function pushToHistory(
 }
 
 function writeHistory(query: string, replace: boolean): void {
-  const url = document.location.pathname + query;
+  const url = new URL(document.URL);
+  url.search = query;
   if (replace) {
     window.history.replaceState(null, "", url);
   } else {

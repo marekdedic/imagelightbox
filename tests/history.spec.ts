@@ -409,3 +409,68 @@ test.describe("going back to the entry a permalink was opened from", () => {
     await expect(page.locator("#ilb-container")).toBeVisible();
   });
 });
+
+test.describe("keeps the rest of the URL", () => {
+  test("when opening, changing and closing", async ({ page }) => {
+    await page.goto("/?foo=a%20b#gallery");
+    await page.getByTestId("history").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page).toHaveURL(
+      "/?foo=a%20b&imageLightboxIndex=0&imageLightboxSet=history#gallery",
+    );
+    await page.locator("#ilb-arrow-right").click();
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page).toHaveURL(
+      "/?foo=a%20b&imageLightboxIndex=1&imageLightboxSet=history#gallery",
+    );
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await expect(page).toHaveURL("/?foo=a%20b#gallery");
+    await page.goBack();
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page).toHaveURL(
+      "/?foo=a%20b&imageLightboxIndex=1&imageLightboxSet=history#gallery",
+    );
+  });
+
+  test("when closing a permalink", async ({ page }) => {
+    await page.goto(
+      "/?foo=1&imageLightboxIndex=0&imageLightboxSet=history#gallery",
+    );
+    await expectImage(page, "images/demo1.jpg");
+    await page.locator("#ilb-container").dispatchEvent("click");
+    await expect(page.locator("#ilb-container")).toBeHidden();
+    await expect(page).toHaveURL("/?foo=1#gallery");
+  });
+});
+
+test("opens on a page with a <base> of another origin", async ({ page }) => {
+  await page.route("https://example.com/**", async (route) => route.abort());
+  await page.goto("/");
+  await page.evaluate(() => {
+    const base = document.createElement("base");
+    base.href = "https://example.com/";
+    document.head.prepend(base);
+  });
+  await page.getByTestId("history").getByRole("link").first().click();
+  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page).toHaveURL(
+    "/?imageLightboxIndex=0&imageLightboxSet=history",
+  );
+});
+
+test("opens and closes on a page with credentials in its URL", async ({
+  page,
+}) => {
+  await page.goto("http://user:password@127.0.0.1:5173/?foo=1#gallery");
+  await page.getByTestId("history").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  expect(await page.evaluate(() => document.URL)).toBe(
+    "http://user:password@127.0.0.1:5173/?foo=1&imageLightboxIndex=0&imageLightboxSet=history#gallery",
+  );
+  await page.locator("#ilb-container").dispatchEvent("click");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  expect(await page.evaluate(() => document.URL)).toBe(
+    "http://user:password@127.0.0.1:5173/?foo=1#gallery",
+  );
+});
