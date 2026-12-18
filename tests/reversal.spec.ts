@@ -24,14 +24,16 @@ async function openAndMark(page: Page, index: number): Promise<void> {
 }
 
 /*
- * Presses the keys in order, each the given time after the previous one, or in
- * the same task as it for a time of 0, and
- * samples the marked element every frame from the last key on. Done in the
- * page, so that the timing doesn't depend on the round trips of the test.
+ * Presses the keys in order, each the given time after the previous one, in
+ * the same task as it for a time of 0, or once the marked element is partway
+ * out, and samples the marked element every frame from the last key on. Done
+ * in the page, so that the timing doesn't depend on the round trips of the
+ * test. A loaded browser may start a transition late, hence waiting for the
+ * element rather than for a time to be partway out.
  */
 async function pressAndSample(
   page: Page,
-  keys: Array<[string, number]>,
+  keys: Array<[string, "partway" | number]>,
   duration: number,
 ): Promise<Array<Sample>> {
   return page.evaluate(
@@ -41,7 +43,23 @@ async function pressAndSample(
         throw new Error("No element is marked");
       }
       for (const [key, delay] of steps) {
-        if (delay > 0) {
+        if (delay === "partway") {
+          // eslint-disable-next-line no-await-in-loop -- The keys are pressed one after another
+          await new Promise<void>((resolve) => {
+            const check = (): void => {
+              // Also once it is gone, which a browser too loaded to render it before its view is removed leaves to the assertions
+              if (
+                !element.isConnected ||
+                parseFloat(getComputedStyle(element).opacity) < 0.7
+              ) {
+                resolve();
+              } else {
+                requestAnimationFrame(check);
+              }
+            };
+            check();
+          });
+        } else if (delay > 0) {
           // eslint-disable-next-line no-await-in-loop -- The keys are pressed one after another
           await new Promise((resolve) => {
             setTimeout(resolve, delay);
@@ -86,7 +104,7 @@ for (const [name, index] of [
       page,
       [
         ["ArrowRight", 0],
-        ["ArrowLeft", 400],
+        ["ArrowLeft", "partway"],
       ],
       1300,
     );
@@ -98,13 +116,11 @@ for (const [name, index] of [
     expect(Math.min(...samples.map((s) => s.opacity))).toBeGreaterThan(
       Math.max(0.05, samples[0].opacity - 0.2),
     );
-    expect(samples[samples.length - 1]).toStrictEqual({
-      connected: true,
-      left: 0,
-      opacity: 1,
-    });
+    // Waited for, as a loaded browser may not have finished by the end of the samples
     await expect(page.locator("#ilb-image")).toHaveCount(1);
     await expect(page.locator("#ilb-image")).toHaveAttribute("data-marked");
+    await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
+    await expect(page.locator("#ilb-image")).toHaveCSS("left", "0px");
   });
 }
 
@@ -117,7 +133,7 @@ test("leaves a fading video alone when a view of it is left before it is shown",
     [
       ["ArrowRight", 0],
       // Both in the same task, so that the second view of the video is left before it is added
-      ["ArrowLeft", 400],
+      ["ArrowLeft", "partway"],
       ["ArrowRight", 0],
     ],
     1000,
@@ -162,7 +178,7 @@ test("closes while an item is coming back", async ({ page }) => {
     page,
     [
       ["ArrowRight", 0],
-      ["ArrowLeft", 400],
+      ["ArrowLeft", "partway"],
     ],
     200,
   );

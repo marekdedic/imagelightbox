@@ -1,26 +1,11 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
-import type { VideoCache } from "./VideoCache";
+import type { MediaCache } from "./MediaCache";
 
 import { getContainer } from "./container";
 import "./ImageView.css";
-import { LoadingImage } from "./LoadingImage";
 import { TransitionDirection } from "./TransitionDirection";
-
-/*
- * Marks the container while the page is zoomed in (see ImageView.css). Not the scale, which is below 1 at rest on a page without a device-width viewport: only once zoomed in is the visual viewport narrower than the layout one. Without visualViewport (Firefox < 91), a drag on a zoomed-in image is still a swipe.
- */
-function updateZoomed(): void {
-  const viewport = window.visualViewport;
-  getContainer().classList.toggle(
-    "ilb-zoomed",
-    // Undefined rather than null where unsupported, unlike what its type says
-    (viewport?.width ?? Infinity) < document.documentElement.clientWidth - 1,
-  );
-}
-
-window.visualViewport?.addEventListener("resize", updateZoomed);
-updateZoomed();
+import "./zoom";
 
 export interface ImageView {
   addToDOM(
@@ -53,7 +38,7 @@ type Listener = [EventTarget, string, EventListener];
 export function ImageView(
   image: HTMLAnchorElement,
   options: ILBOptions,
-  videoCache: VideoCache,
+  mediaCache: MediaCache,
   previousImage: () => void,
   nextImage: () => void,
   closeLightbox: () => void,
@@ -73,14 +58,11 @@ export function ImageView(
   const interactionListeners: Array<Listener> = [];
   // Called on dispose, so that a late load or error no longer drives the lightbox
   let cancelLoading: (() => void) | undefined = undefined;
-  const preloadedVideo = videoCache.get(image);
-  const isVideo = preloadedVideo !== undefined;
   /*
-   * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and a video has only the one element anyway.
+   * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and the cache hands out only the one element anyway.
    */
   const takenOver = predecessor?.isShown() === true ? predecessor : undefined;
-  const media: Media =
-    takenOver?.media() ?? preloadedVideo ?? LoadingImage(image);
+  const media: Media = takenOver?.media() ?? mediaCache.get(image);
   const imageElement = media.element();
   // The element is only moved into it in addToDOM, as it may still be shown by the predecessor until then
   const containerElement = document.createElement("div");
@@ -194,11 +176,8 @@ export function ImageView(
 
   function onready(callback: () => void): void {
     // A view is only transitioned in once its media has loaded
-    if (preloadedVideo?.shouldAutoplay() === true) {
-      void preloadedVideo.element().play();
-    }
-    // Touches on the native controls reach the video itself, so a drag along its seek bar would be taken for a swipe
-    if (preloadedVideo?.element().controls !== true) {
+    media.shown();
+    if (media.swipeable()) {
       addSwipeHandlers();
     }
     callback();
@@ -210,8 +189,7 @@ export function ImageView(
   ): void {
     listen(imageElement, "click", (e) => {
       e.stopPropagation();
-      // A click on the video or its controls mustn't close the lightbox
-      if (isVideo) {
+      if (!media.navigatesOnClick()) {
         return;
       }
       if (options.quitOnImgClick) {
@@ -264,7 +242,7 @@ export function ImageView(
 
   function startLoading(onload: () => void, onerror: () => void): void {
     /*
-     * Deferred, so that the caller has taken this view on before it hears back, even from a video that has already settled. A failure is reported only by a view that is still current: every view of a video shares its element, so a disposed one would report it again, and the error of an item the lightbox has moved past would come while another item, possibly of another gallery, is shown.
+     * Deferred, so that the caller has taken this view on before it hears back, even from a video that has already settled. A failure is reported only by a view that is still current: every view of a link shares its element while the cache keeps it, so a disposed one would report it again, and the error of an item the lightbox has moved past would come while another item, possibly of another gallery, is shown.
      */
     // Set straight away, so that a failure overtaken by a load before it is handled isn't reported
     let hasLoaded = false;

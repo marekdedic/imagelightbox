@@ -27,13 +27,13 @@ import {
   addKeyboardNavigation,
   removeKeyboardNavigation,
 } from "./keyboard-navigation";
+import { MediaCache } from "./MediaCache";
 import {
   addNavigationItems,
   addNavigationToDOM,
   changeNavigationCurrent,
 } from "./navigation";
 import { TransitionDirection } from "./TransitionDirection";
-import { VideoCache } from "./VideoCache";
 
 export interface State {
   addImages(images: Array<HTMLAnchorElement>): void;
@@ -56,8 +56,8 @@ export function State(
   // The clickable images in the lightbox
   const targetImages: Array<HTMLAnchorElement> = [];
 
-  // Cached preloaded videos
-  const videoCache: VideoCache = VideoCache();
+  // The preloaded videos and the most recently shown images
+  const mediaCache: MediaCache = MediaCache(options.cachedImages);
 
   // The index of the currently open image, or null if the lightbox is closed
   let currentImage: number | null = null;
@@ -157,26 +157,9 @@ export function State(
         );
       }
       transitionInNewImage();
-      // A video is preloaded by the cache, and its href isn't an image
-      if (
-        options.preloadNext &&
-        currentImage + 1 < targetImages.length &&
-        videoCache.get(targetImages[currentImage + 1]) === undefined
-      ) {
-        const nextImage = targetImages[currentImage + 1];
-        const nextImageElement = document.createElement("img");
-        nextImageElement.setAttribute(
-          "src",
-          nextImage.getAttribute("href") ?? "",
-        );
-        nextImageElement.setAttribute(
-          "srcset",
-          nextImage.dataset["ilb2Srcset"] ?? "",
-        );
-        nextImageElement.setAttribute(
-          "sizes",
-          nextImage.dataset["ilb2Sizes"] ?? "",
-        );
+      // Into the cache, where its view finds it, if the cap leaves room for it. A video is preloaded by the cache anyway.
+      if (options.preloadNext && currentImage + 1 < targetImages.length) {
+        mediaCache.get(targetImages[currentImage + 1]);
       }
       getContainer().dispatchEvent(new Event("ilb:loaded", { bubbles: true }));
     });
@@ -189,7 +172,7 @@ export function State(
     const newImageView = ImageView(
       targetImages[newIndex],
       options,
-      videoCache,
+      mediaCache,
       previous,
       next,
       close,
@@ -368,7 +351,7 @@ export function State(
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
-    videoCache.add(validImages);
+    mediaCache.add(validImages);
     targetImages.push(...validImages);
     for (const image of validImages) {
       image.addEventListener("click", (e) => {

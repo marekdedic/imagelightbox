@@ -177,6 +177,23 @@ new ImageLightbox(
   },
 );
 
+// Without preloadNext, so that only showing an image puts it in the cache
+for (const [gallery, cachedImages] of [
+  ["cached-images", 2],
+  ["uncached-images", 0],
+  ["negative-cache", -1],
+] as const) {
+  new ImageLightbox(
+    document.querySelectorAll(`a[data-imagelightbox="${gallery}"]`),
+    {
+      cachedImages,
+      preloadNext: false,
+      quitOnEnd: false,
+      ...(isTest && { animationSpeed: 0 }),
+    },
+  );
+}
+
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="single-item"]'),
   {

@@ -36,6 +36,7 @@ export class ImageLightbox {
       animationSpeed: 250,
       arrows: true,
       button: true,
+      cachedImages: 25,
       caption: false,
       enableKeyboard: true,
       fullscreen: true,

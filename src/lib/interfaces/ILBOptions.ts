@@ -4,6 +4,7 @@ export interface ILBOptions {
   animationSpeed: number;
   arrows: boolean;
   button: boolean;
+  cachedImages: number;
   caption: boolean;
   enableKeyboard: boolean;
   fullscreen: boolean;
