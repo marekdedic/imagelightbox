@@ -22,7 +22,7 @@ import {
   pushToHistory,
   registerHistoryGallery,
 } from "./history";
-import { ImageView } from "./ImageView";
+import { Item, type ItemEvents } from "./Item";
 import {
   addKeyboardNavigation,
   removeKeyboardNavigation,
@@ -62,11 +62,8 @@ export function State(
   // The index of the currently open image, or null if the lightbox is closed
   let currentImage: number | null = null;
 
-  // The currently displayed image view
-  let currentImageView: ImageView | null = null;
-
-  // The views still transitioning out that were shown, by their link, so that a view of the same link can take one over
-  const outgoingViews = new Map<HTMLAnchorElement, ImageView>();
+  // One for each of the targetImages, at the same index
+  const items: Array<Item> = [];
 
   // Closing again or changing the image during the transition would affect the next gallery opened right after it
   let closing = false;
@@ -89,23 +86,9 @@ export function State(
   }
 
   /**
-   * The lightbox transition functions.
+   * The lightbox transitions.
    *
-   * The most important part of the State is managing the transition lifecycle. When transitioning between images, the lifecycle takes the following steps:
-   *
-   * For transitioning out an old image:
-   *
-   * 1. Dispose of the old image view, so that a late load or error of it no longer affects the lightbox
-   * 2. Start visually transitioning the old image out (slide + fade out)
-   * 3. When the image is visually gone, actually remove it from the DOM
-   *
-   * For transitioning in a new image:
-   *
-   * 1. Start loading the new image in the background (startLoadingNewImage)
-   * 2. When the new image is loaded, add it to the DOM, but keep it invisible (addNewImage)
-   * 3. After adding the image to the DOM, transition it into place - slide + fade in (transitionInNewImage)
-   *
-   * A new image whose link is still transitioning out takes that old image view over in step 2: the old view is removed at once, and its element transitions back into place from where it was.
+   * Every image has an Item for as long as the gallery exists, which does its own transitions. Changing the image makes the current item leave and the new one enter: it loads, is added to the DOM and transitions in. An item entering while it is still leaving turns back from where it is. Only the current item tells the gallery about its loading, failing and having transitioned in (itemEvents).
    */
 
   function dispatchNavigationEvent(index: number, type: string): void {
@@ -115,79 +98,46 @@ export function State(
     dispatching--;
   }
 
-  function removeOldImage(
-    transitionDirection: TransitionDirection,
-    callback?: () => void,
-  ): void {
-    if (currentImage === null || currentImageView === null) {
-      return;
-    }
-    const oldImage = targetImages[currentImage];
-    const oldImageView = currentImageView;
-    oldImageView.dispose();
-    // One that was never shown can't be taken over, and mustn't hide an older view of the same link that can
-    if (oldImageView.isShown()) {
-      outgoingViews.set(oldImage, oldImageView);
-    }
-    oldImageView.transitionOut(transitionDirection, () => {
-      if (outgoingViews.get(oldImage) === oldImageView) {
-        outgoingViews.delete(oldImage);
-      }
-      oldImageView.removeFromDOM();
-      callback?.();
-    });
-  }
-
-  function transitionInNewImage(): void {
-    currentImageView?.transitionIn(removeActivityIndicatorFromDOM);
-  }
-
-  function addNewImage(transitionDirection: TransitionDirection): void {
-    currentImageView?.addToDOM(transitionDirection, () => {
-      if (currentImage === null) {
-        return;
-      }
-      const image = targetImages[currentImage];
-      if (options.caption) {
-        setCaption(
-          image.dataset["ilb2Caption"] ??
-            image.getElementsByTagName("img").item(0)?.alt ??
-            "",
-          options.animationSpeed,
-        );
-      }
-      transitionInNewImage();
-      // Into the cache, where its view finds it, if the cap leaves room for it. A video is preloaded by the cache anyway.
-      if (options.preloadNext && currentImage + 1 < targetImages.length) {
-        mediaCache.get(targetImages[currentImage + 1]);
-      }
-      getContainer().dispatchEvent(new Event("ilb:loaded", { bubbles: true }));
-    });
-  }
-
-  function startLoadingNewImage(
-    newIndex: number,
-    transitionDirection: TransitionDirection,
-  ): void {
-    const newImageView = ImageView(
-      targetImages[newIndex],
-      options,
-      mediaCache,
-      previous,
-      next,
-      close,
-      outgoingViews.get(targetImages[newIndex]),
-    );
-    currentImage = newIndex;
-    currentImageView = newImageView;
-    newImageView.startLoading(
-      () => {
-        addNewImage(transitionDirection);
+  function itemEvents(image: HTMLAnchorElement): ItemEvents {
+    return {
+      close: (): void => {
+        close();
       },
-      () => {
+      failed: (target): void => {
         removeActivityIndicatorFromDOM();
+        getContainer().dispatchEvent(
+          new CustomEvent("ilb:error", {
+            bubbles: true,
+            detail: { anchor: image, target },
+          }),
+        );
       },
-    );
+      loaded: (): void => {
+        if (options.caption) {
+          setCaption(
+            image.dataset["ilb2Caption"] ??
+              image.getElementsByTagName("img").item(0)?.alt ??
+              "",
+            options.animationSpeed,
+          );
+        }
+        const index = targetImages.indexOf(image);
+        // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway.
+        if (options.preloadNext && index + 1 < targetImages.length) {
+          mediaCache.get(targetImages[index + 1]);
+        }
+        getContainer().dispatchEvent(
+          new Event("ilb:loaded", { bubbles: true }),
+        );
+      },
+      next: (): void => {
+        next();
+      },
+      previous: (): void => {
+        previous();
+      },
+      shown: removeActivityIndicatorFromDOM,
+    };
   }
 
   // Public functions wrapping the state transition functions
@@ -211,14 +161,18 @@ export function State(
     getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
 
     transitionOutContainer();
-    removeOldImage(TransitionDirection.None, () => {
+    items[currentImage].leave(TransitionDirection.None);
+    setTimeout(() => {
+      // Emptying the container takes the items that are still leaving out of it too
+      for (const item of items) {
+        item.hide();
+      }
       currentImage = null;
-      currentImageView = null;
       closing = false;
       removeArrowListeners();
       removeCloseButtonListener();
       removeContainerFromDOM();
-    });
+    }, options.animationSpeed);
   }
 
   function change(
@@ -239,8 +193,9 @@ export function State(
     }
     changeNavigationCurrent(index);
 
-    removeOldImage(transitionDirection);
-    startLoadingNewImage(index, transitionDirection);
+    items[currentImage].leave(transitionDirection);
+    currentImage = index;
+    items[index].enter(transitionDirection);
   }
 
   function previous(): void {
@@ -314,9 +269,10 @@ export function State(
       pushToHistory(index, set(), images());
     }
 
-    startLoadingNewImage(index, TransitionDirection.None);
+    currentImage = index;
+    items[index].enter(TransitionDirection.None);
 
-    // Navigation needs to know current image, so it needs to be added after startLoadingNewImage
+    // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
       addNavigationToDOM(
         images(),
@@ -353,6 +309,11 @@ export function State(
       );
     mediaCache.add(validImages);
     targetImages.push(...validImages);
+    items.push(
+      ...validImages.map((image) =>
+        Item(image, mediaCache, options, itemEvents(image)),
+      ),
+    );
     for (const image of validImages) {
       image.addEventListener("click", (e) => {
         e.preventDefault();

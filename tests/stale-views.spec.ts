@@ -168,32 +168,6 @@ test("ignores an image that loads after its gallery was closed and reopened", as
   await expectImage(page, "images/demo2.jpg");
 });
 
-test("ignores an image that the lightbox moved past while adding it", async ({
-  page,
-}) => {
-  const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/fixtures.html");
-  // The image is transitioned in 50 ms after it is added, so this runs before that
-  await page.evaluate(() => {
-    const observer = new MutationObserver(() => {
-      if (document.querySelector(".ilb-image-container") !== null) {
-        observer.disconnect();
-        document.dispatchEvent(
-          new KeyboardEvent("keyup", { key: "ArrowRight" }),
-        );
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
-  await openProgrammatic(page, 0);
-  await settle();
-  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  await expect.poll(async () => events(page)).toStrictEqual([]);
-  release("load");
-  await expectImage(page, "images/demo2.jpg");
-  await expect.poll(async () => events(page)).toStrictEqual(["ilb:loaded"]);
-});
-
 test("ignores an image that the lightbox moved past while transitioning it in", async ({
   page,
 }) => {

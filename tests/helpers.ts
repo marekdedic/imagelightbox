@@ -17,7 +17,8 @@ export async function clickThroughModal(
 /**
  * The lightbox keeps the outgoing image in the DOM until its transition
  * finishes, so `#ilb-image` briefly matches two elements. The incoming image is
- * appended last, which makes `.last()` the reliable way to look at it.
+ * appended last, which makes `.last()` the way to look at it, except for an
+ * image turning back while it is still leaving, which keeps its place.
  */
 export function currentImage(page: Page): Locator {
   return page.locator("#ilb-image").last();
