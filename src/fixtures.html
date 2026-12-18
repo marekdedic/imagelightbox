@@ -184,6 +184,28 @@
 </section>
 
 <section>
+    <h2>Two images kept loaded</h2>
+    <ul data-testid="cached-images">
+        <li><a href="images/demo1.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb1.jpg"></a></li>
+        <li><a href="images/demo2.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb2.jpg"></a></li>
+        <li><a href="images/demo3.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb3.jpg"></a></li>
+        <li><a href="images/demo4.jpg?retried" data-imagelightbox="cached-images"><img src="images/thumb4.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>No images kept loaded</h2>
+    <ul data-testid="uncached-images">
+        <li><a href="images/demo1.jpg" data-imagelightbox="uncached-images"><img src="images/thumb1.jpg"></a></li>
+        <li><a href="images/demo2.jpg" data-imagelightbox="uncached-images"><img src="images/thumb2.jpg"></a></li>
+    </ul>
+    <ul data-testid="negative-cache">
+        <li><a href="images/demo1.jpg" data-imagelightbox="negative-cache"><img src="images/thumb1.jpg"></a></li>
+        <li><a href="images/demo2.jpg" data-imagelightbox="negative-cache"><img src="images/thumb2.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
     <h2>A single item that doesn't quit on end</h2>
     <ul data-testid="single-item">
         <li><a href="images/demo1.jpg" data-imagelightbox="single-item"><img src="images/thumb1.jpg"></a></li>

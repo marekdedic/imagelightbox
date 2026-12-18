@@ -74,6 +74,7 @@ The available options are:
 | `animationSpeed` | `number`  | `250`         | The duration (in milliseconds) of all animations |
 | `arrows`         | `boolean` | `true`        | Whether to show navigation arrows |
 | `button`         | `boolean` | `true`        | Whether to show a close button |
+| `cachedImages`   | `number`  | `25`          | How many of the most recently shown images to keep loaded, so that they are shown again without loading. `0` loads an image again each time it is shown. Videos are always kept. |
 | `caption`        | `boolean` | `false`       | Whether to show image captions, if they are available |
 | `enableKeyboard` | `boolean` | `true`        | Whether to enable keyboard navigation (previous/next with arrows, Escape to exit) |
 | `history`        | `boolean` | `false`       | Whether to save the current lightbox state to the browser history and add perma-linkable URLs |

@@ -1,10 +1,9 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
-import type { VideoCache } from "./VideoCache";
+import type { MediaCache } from "./MediaCache";
 
 import { getContainer } from "./container";
 import "./ImageView.css";
-import { LoadingImage } from "./LoadingImage";
 import { TransitionDirection } from "./TransitionDirection";
 import "./zoom";
 
@@ -39,7 +38,7 @@ type Listener = [EventTarget, string, EventListener];
 export function ImageView(
   image: HTMLAnchorElement,
   options: ILBOptions,
-  videoCache: VideoCache,
+  mediaCache: MediaCache,
   previousImage: () => void,
   nextImage: () => void,
   closeLightbox: () => void,
@@ -60,11 +59,10 @@ export function ImageView(
   // Called on dispose, so that a late load or error no longer drives the lightbox
   let cancelLoading: (() => void) | undefined = undefined;
   /*
-   * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and a video has only the one element anyway.
+   * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and the cache hands out only the one element anyway.
    */
   const takenOver = predecessor?.isShown() === true ? predecessor : undefined;
-  const media: Media =
-    takenOver?.media() ?? videoCache.get(image) ?? LoadingImage(image);
+  const media: Media = takenOver?.media() ?? mediaCache.get(image);
   const imageElement = media.element();
   // The element is only moved into it in addToDOM, as it may still be shown by the predecessor until then
   const containerElement = document.createElement("div");
@@ -244,7 +242,7 @@ export function ImageView(
 
   function startLoading(onload: () => void, onerror: () => void): void {
     /*
-     * Deferred, so that the caller has taken this view on before it hears back, even from a video that has already settled. A failure is reported only by a view that is still current: every view of a video shares its element, so a disposed one would report it again, and the error of an item the lightbox has moved past would come while another item, possibly of another gallery, is shown.
+     * Deferred, so that the caller has taken this view on before it hears back, even from a video that has already settled. A failure is reported only by a view that is still current: every view of a link shares its element while the cache keeps it, so a disposed one would report it again, and the error of an item the lightbox has moved past would come while another item, possibly of another gallery, is shown.
      */
     // Set straight away, so that a failure overtaken by a load before it is handled isn't reported
     let hasLoaded = false;
