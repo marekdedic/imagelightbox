@@ -31,6 +31,11 @@ export interface ImageView {
    * Detaches the view from the lightbox: its pending callbacks are dropped, except for those of transitionOut, and it no longer hears of its media loading or failing. Its click and swipe handlers stay until removeFromDOM, but a swipe on it only navigates, if it started after dispose, and leaves its position to transitionOut.
    */
   dispose(): void;
+  /**
+   * Whether the view's element is in the lightbox: from addToDOM until removeFromDOM, which may come early for a view another view of the same link has taken over.
+   */
+  isShown(): boolean;
+  media(): Media;
   removeFromDOM(): void;
   /**
    * Calls onload at most once, and onerror at most once before it: an image that has failed may still load another srcset candidate. Neither is called synchronously, not even for a video that has already loaded or failed, nor after dispose.
@@ -52,6 +57,8 @@ export function ImageView(
   previousImage: () => void,
   nextImage: () => void,
   closeLightbox: () => void,
+  // A view of the same link that is still transitioning out
+  predecessor: ImageView | undefined,
 ): ImageView {
   let swipePointer: number | undefined = undefined;
   // A swipe on an outgoing view still moves on, but not one whose view the gallery moved on from mid-drag
@@ -59,19 +66,25 @@ export function ImageView(
   let swipeStart = 0;
   let swipeDiff = 0;
   let disposed = false;
+  let shown = false;
   /*
-   * The incoming image is on top as soon as it is added, and the outgoing one may already be gone by then, so the click handler is attached in addToDOM: a quick second click must navigate rather than reach the container, which would close the lightbox. On a shared video, the swipe handlers can't overlap with those of the next view of it, which are only added after a longer delay.
+   * The incoming image is on top as soon as it is added, and the outgoing one may already be gone by then, so the click handler is attached in addToDOM: a quick second click must navigate rather than reach the container, which would close the lightbox. A view that takes over the element removes those of its predecessor first.
    */
   const interactionListeners: Array<Listener> = [];
   // Called on dispose, so that a late load or error no longer drives the lightbox
   let cancelLoading: (() => void) | undefined = undefined;
   const preloadedVideo = videoCache.get(image);
   const isVideo = preloadedVideo !== undefined;
-  const media: Media = preloadedVideo ?? LoadingImage(image);
+  /*
+   * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and a video has only the one element anyway.
+   */
+  const takenOver = predecessor?.isShown() === true ? predecessor : undefined;
+  const media: Media =
+    takenOver?.media() ?? preloadedVideo ?? LoadingImage(image);
   const imageElement = media.element();
+  // The element is only moved into it in addToDOM, as it may still be shown by the predecessor until then
   const containerElement = document.createElement("div");
   containerElement.classList.add("ilb-image-container");
-  containerElement.appendChild(imageElement);
 
   function reportError(): void {
     getContainer().dispatchEvent(
@@ -216,10 +229,30 @@ export function ImageView(
         nextImage();
       }
     });
+    let takeOverFrom: { left: string; opacity: string } | undefined = undefined;
+    if (takenOver?.isShown() === true) {
+      // Read before the element is moved, which ends its transition
+      const style = getComputedStyle(imageElement);
+      takeOverFrom = { left: style.left, opacity: style.opacity };
+      takenOver.removeFromDOM();
+    }
+    containerElement.appendChild(imageElement);
     getContainer().appendChild(containerElement);
+    shown = true;
     const maxSize = Math.abs(100 - options.gutter);
     imageElement.style.maxHeight = `${maxSize.toString()}%`;
     imageElement.style.maxWidth = `${maxSize.toString()}%`;
+    if (takeOverFrom !== undefined) {
+      imageElement.style.transition = "none";
+      imageElement.style.left = takeOverFrom.left;
+      imageElement.style.opacity = takeOverFrom.opacity;
+      // Flushed, so that transitionIn starts from there rather than from where the predecessor was heading
+      imageElement.getBoundingClientRect();
+      imageElement.style.transition = `all ease ${options.animationSpeed.toString()}ms`;
+      // Without the delay of a view coming in from the side, which would hold the element still mid-transition
+      callback();
+      return;
+    }
     imageElement.style.left = `${(-100 * transitionDirection).toString()}px`;
     imageElement.style.transition = `all ease ${options.animationSpeed.toString()}ms`;
     setTimeout(() => {
@@ -268,6 +301,13 @@ export function ImageView(
     transitionDirection: TransitionDirection,
     callback: () => void,
   ): void {
+    // A view that was never shown leaves the element alone, as the predecessor it would have taken it over from may still be showing it
+    if (!shown) {
+      setTimeout(() => {
+        callback();
+      }, options.animationSpeed);
+      return;
+    }
     // A drag in progress transitions only the opacity, and its touchend no longer restores the rest once the view is disposed of
     imageElement.style.transitionProperty = "left, opacity";
     if (transitionDirection !== TransitionDirection.None) {
@@ -291,11 +331,14 @@ export function ImageView(
     }
     interactionListeners.length = 0;
     containerElement.remove();
+    shown = false;
   }
 
   return {
     addToDOM,
     dispose,
+    isShown: () => shown,
+    media: () => media,
     removeFromDOM,
     startLoading,
     transitionIn,

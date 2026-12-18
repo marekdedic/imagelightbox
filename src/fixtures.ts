@@ -191,6 +191,12 @@ new ImageLightbox(
   { animationSpeed: 1000 },
 );
 
+// Kept slow under test too, so that an item can be shown again while it is still fading out
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="slow-reversal"]'),
+  { animationSpeed: 1000, quitOnEnd: false },
+);
+
 // Kept slow under test too, so that the caption can be set again before the previous one has faded out
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="slow-caption"]'),

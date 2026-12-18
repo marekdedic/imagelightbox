@@ -65,6 +65,9 @@ export function State(
   // The currently displayed image view
   let currentImageView: ImageView | null = null;
 
+  // The views still transitioning out that were shown, by their link, so that a view of the same link can take one over
+  const outgoingViews = new Map<HTMLAnchorElement, ImageView>();
+
   // Closing again or changing the image during the transition would affect the next gallery opened right after it
   let closing = false;
 
@@ -101,6 +104,8 @@ export function State(
    * 1. Start loading the new image in the background (startLoadingNewImage)
    * 2. When the new image is loaded, add it to the DOM, but keep it invisible (addNewImage)
    * 3. After adding the image to the DOM, transition it into place - slide + fade in (transitionInNewImage)
+   *
+   * A new image whose link is still transitioning out takes that old image view over in step 2: the old view is removed at once, and its element transitions back into place from where it was.
    */
 
   function dispatchNavigationEvent(index: number, type: string): void {
@@ -114,12 +119,20 @@ export function State(
     transitionDirection: TransitionDirection,
     callback?: () => void,
   ): void {
-    if (currentImageView === null) {
+    if (currentImage === null || currentImageView === null) {
       return;
     }
+    const oldImage = targetImages[currentImage];
     const oldImageView = currentImageView;
     oldImageView.dispose();
+    // One that was never shown can't be taken over, and mustn't hide an older view of the same link that can
+    if (oldImageView.isShown()) {
+      outgoingViews.set(oldImage, oldImageView);
+    }
     oldImageView.transitionOut(transitionDirection, () => {
+      if (outgoingViews.get(oldImage) === oldImageView) {
+        outgoingViews.delete(oldImage);
+      }
       oldImageView.removeFromDOM();
       callback?.();
     });
@@ -180,6 +193,7 @@ export function State(
       previous,
       next,
       close,
+      outgoingViews.get(targetImages[newIndex]),
     );
     currentImage = newIndex;
     currentImageView = newImageView;
