@@ -8,7 +8,6 @@ import { Settlement } from "./Settlement";
  */
 export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
-  shouldAutoplay(): boolean;
 }
 
 export function PreloadedVideo(videoOptions: string): PreloadedVideo {
@@ -91,13 +90,17 @@ export function PreloadedVideo(videoOptions: string): PreloadedVideo {
     return videoElement;
   }
 
-  function shouldAutoplay(): boolean {
-    return autoplay;
+  function shown(): void {
+    if (autoplay) {
+      void videoElement.play();
+    }
   }
 
   return {
     element,
+    navigatesOnClick: () => false,
     onSettled: (callback) => settlement.onSettled(callback),
-    shouldAutoplay,
+    shown,
+    swipeable: () => !videoElement.controls,
   };
 }

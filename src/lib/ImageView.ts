@@ -59,14 +59,12 @@ export function ImageView(
   const interactionListeners: Array<Listener> = [];
   // Called on dispose, so that a late load or error no longer drives the lightbox
   let cancelLoading: (() => void) | undefined = undefined;
-  const preloadedVideo = videoCache.get(image);
-  const isVideo = preloadedVideo !== undefined;
   /*
    * A view of the same link that is still shown is taken over rather than shown alongside: its element comes back from where it is in its transition out instead of a copy of it fading in, and a video has only the one element anyway.
    */
   const takenOver = predecessor?.isShown() === true ? predecessor : undefined;
   const media: Media =
-    takenOver?.media() ?? preloadedVideo ?? LoadingImage(image);
+    takenOver?.media() ?? videoCache.get(image) ?? LoadingImage(image);
   const imageElement = media.element();
   // The element is only moved into it in addToDOM, as it may still be shown by the predecessor until then
   const containerElement = document.createElement("div");
@@ -180,11 +178,8 @@ export function ImageView(
 
   function onready(callback: () => void): void {
     // A view is only transitioned in once its media has loaded
-    if (preloadedVideo?.shouldAutoplay() === true) {
-      void preloadedVideo.element().play();
-    }
-    // Touches on the native controls reach the video itself, so a drag along its seek bar would be taken for a swipe
-    if (preloadedVideo?.element().controls !== true) {
+    media.shown();
+    if (media.swipeable()) {
       addSwipeHandlers();
     }
     callback();
@@ -196,8 +191,7 @@ export function ImageView(
   ): void {
     listen(imageElement, "click", (e) => {
       e.stopPropagation();
-      // A click on the video or its controls mustn't close the lightbox
-      if (isVideo) {
+      if (!media.navigatesOnClick()) {
         return;
       }
       if (options.quitOnImgClick) {

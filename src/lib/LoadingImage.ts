@@ -27,6 +27,11 @@ export function LoadingImage(image: HTMLAnchorElement): LoadingImage {
 
   return {
     element,
+    navigatesOnClick: () => true,
     onSettled: (callback) => settlement.onSettled(callback),
+    shown: (): void => {
+      // Nothing to start
+    },
+    swipeable: () => true,
   };
 }
