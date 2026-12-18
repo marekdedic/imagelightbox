@@ -259,6 +259,10 @@ export function State(
       }
       newIndex = targetImages.length - 1;
     }
+    // A gallery of one item has nowhere to go
+    if (newIndex === currentImage) {
+      return;
+    }
     change(newIndex, TransitionDirection.Left);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
     dispatchNavigationEvent(newIndex, "ilb:previous");
@@ -276,6 +280,10 @@ export function State(
         return;
       }
       newIndex = 0;
+    }
+    // A gallery of one item has nowhere to go
+    if (newIndex === currentImage) {
+      return;
     }
     change(newIndex, TransitionDirection.Right);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
