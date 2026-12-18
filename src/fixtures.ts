@@ -177,10 +177,24 @@ new ImageLightbox(
   },
 );
 
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="single-item"]'),
+  {
+    quitOnEnd: false,
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
 // Kept slow under test too, so that a click can land mid-transition
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="slow-transition"]'),
   { animationSpeed: 1000 },
+);
+
+// Kept slow under test too, so that an item can be shown again while it is still fading out
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="slow-reversal"]'),
+  { animationSpeed: 1000, quitOnEnd: false },
 );
 
 // Kept slow under test too, so that the caption can be set again before the previous one has faded out

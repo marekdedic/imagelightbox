@@ -53,6 +53,35 @@ test("quits at both ends of the gallery when quitOnEnd is enabled", async ({
   await expect(page.locator("#ilb-image")).toBeHidden();
 });
 
+test("stays on the only item of a gallery when quitOnEnd is disabled", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fired: Array<string> = [];
+    (window as unknown as { ilbEvents: Array<string> }).ilbEvents = fired;
+    for (const type of ["ilb:loaded", "ilb:next", "ilb:previous"]) {
+      document.addEventListener(type, () => {
+        fired.push(type);
+      });
+    }
+  });
+  await page.goto("/fixtures.html");
+  await page.getByTestId("single-item").getByRole("link").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.locator("#ilb-image").evaluate((image) => {
+    image.dataset["marked"] = "";
+  });
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await settle();
+  await expect(page.locator("#ilb-image")).toHaveAttribute("data-marked");
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { ilbEvents: Array<string> }).ilbEvents,
+    ),
+  ).toStrictEqual(["ilb:loaded"]);
+});
+
 test("quits instead of navigating when quitOnImgClick is enabled", async ({
   page,
 }) => {
