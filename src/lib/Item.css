@@ -27,6 +27,11 @@
   touch-action: pinch-zoom;
 }
 
+/* An item turning back while leaving is in the older container, so the leaving one goes below rather than the entering one above */
+#ilb-image.ilb-leaving {
+  z-index: 9999;
+}
+
 /* Once zoomed in, a drag pans the page, wherever it starts */
 .ilb-zoomed #ilb-image {
   touch-action: manipulation;
