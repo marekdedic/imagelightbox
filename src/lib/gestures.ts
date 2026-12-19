@@ -2,17 +2,23 @@ import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
 
 export interface GestureHooks {
-  close(): void;
   /**
    * Whether the item is transitioning out. A swipe that started before it began to leave no longer navigates, and its position belongs to the transition.
    */
   leaving(): boolean;
-  next(): void;
-  previous(): void;
   /**
    * Whether a swipe may start: from when the item has transitioned in until it is hidden.
    */
   swipeArmed(): boolean;
+}
+
+/**
+ * What a click or a swipe does.
+ */
+export interface Navigation {
+  close(): void;
+  next(): void;
+  previous(): void;
 }
 
 type Listener = [EventTarget, string, EventListener];
@@ -23,6 +29,7 @@ type Listener = [EventTarget, string, EventListener];
 export function attachGestures(
   media: Media,
   options: ILBOptions,
+  navigation: Navigation,
   hooks: GestureHooks,
 ): () => void {
   const imageElement = media.element();
@@ -113,10 +120,10 @@ export function attachGestures(
         return;
       }
       if (swipeDiff > 50) {
-        hooks.previous();
+        navigation.previous();
       }
       if (swipeDiff < -50) {
-        hooks.next();
+        navigation.next();
       }
       // A swipe that navigated or closed the lightbox has made this item leave, which continues from where the finger left it
       if (!hooks.leaving()) {
@@ -139,7 +146,7 @@ export function attachGestures(
       return;
     }
     if (options.quitOnImgClick) {
-      hooks.close();
+      navigation.close();
       return;
     }
     // From where the image comes to rest, as the incoming one takes clicks while it slides in. The outgoing one may be of another size, so a click near the boundary can still go the other way than its visible image suggests.
@@ -148,9 +155,9 @@ export function attachGestures(
       ((e as MouseEvent).pageX - (imageElement.offsetLeft - slideOffset)) /
       (imageElement as HTMLImageElement).width;
     if (xPosRelativeToImage <= 1 / 3) {
-      hooks.previous();
+      navigation.previous();
     } else {
-      hooks.next();
+      navigation.next();
     }
   });
   addSwipeHandlers();

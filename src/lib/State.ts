@@ -100,9 +100,7 @@ export function State(
 
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
-      close: (): void => {
-        close();
-      },
+      close,
       failed: (target): void => {
         removeActivityIndicatorFromDOM();
         getContainer().dispatchEvent(
@@ -130,12 +128,8 @@ export function State(
           new Event("ilb:loaded", { bubbles: true }),
         );
       },
-      next: (): void => {
-        next();
-      },
-      previous: (): void => {
-        previous();
-      },
+      next,
+      previous,
       shown: removeActivityIndicatorFromDOM,
     };
   }
