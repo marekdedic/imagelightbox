@@ -8,6 +8,10 @@ import { Settlement } from "./Settlement";
  */
 export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
+  /**
+   * Loads the metadata of a video with preload none, which the browser otherwise wouldn't fetch until it is played. Until then, a missing video can't be told from one that is there.
+   */
+  request(): void;
 }
 
 export function PreloadedVideo(videoOptions: string): PreloadedVideo {
@@ -90,6 +94,15 @@ export function PreloadedVideo(videoOptions: string): PreloadedVideo {
     return videoElement;
   }
 
+  function request(): void {
+    if (videoElement.preload === "none") {
+      videoElement.preload = "metadata";
+      if (videoElement.readyState === HTMLMediaElement.HAVE_NOTHING) {
+        videoElement.load();
+      }
+    }
+  }
+
   function shown(): void {
     if (autoplay) {
       void videoElement.play();
@@ -100,6 +113,7 @@ export function PreloadedVideo(videoOptions: string): PreloadedVideo {
     element,
     navigatesOnClick: () => false,
     onSettled: (callback) => settlement.onSettled(callback),
+    request,
     shown,
     swipeable: () => !videoElement.controls,
   };

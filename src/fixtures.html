@@ -64,6 +64,15 @@
 </section>
 
 <section>
+    <h2>Videos with preload none</h2>
+    <ul data-testid="preload-none-video">
+        <li><a href="images/demo1.jpg?preload-none" data-imagelightbox="preload-none-video"><img src="images/thumb1.jpg"></a></li>
+        <li><a data-ilb2-video='{"controls":"controls", "preload":"none", "src":"images/video.m4v?preload-none"}' data-imagelightbox="preload-none-video"><img src="images/video-thumb.jpg"></a></li>
+        <li><a data-ilb2-video='{"controls":"controls", "preload":"none", "src":"images/video.m4v?preload-none-missing"}' data-imagelightbox="preload-none-video"><img src="images/video-thumb.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
     <h2>Video with a fallback source</h2>
     <ul data-testid="fallback-source-video">
         <li><a data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v?broken", "type":"video/mp4"}, {"src":"images/video.m4v?fallback", "type":"video/mp4"}]}' data-imagelightbox="fallback-source-video"><img src="images/video-thumb.jpg"></a></li>

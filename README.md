@@ -138,6 +138,8 @@ Videos can be displayed in lightbox by including a `data-ilb2-video` attribute i
 </a>
 ```
 
+The metadata of every video in a gallery is loaded as soon as the gallery is created. To avoid that, give a video `"preload": "none"`: its metadata is then loaded only once it is opened, or once it is next and `preloadNext` is on.
+
 ## Custom events
 
 The lightbox dispatches custom events upon opening, closing, image loading, and when either the next or previous image is requested (beware that these are not dispatched when the image is changed in other ways, such as the navigation panel).
