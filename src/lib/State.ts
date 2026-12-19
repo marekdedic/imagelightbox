@@ -4,9 +4,9 @@ import {
   addActivityIndicatorToDOM,
   removeActivityIndicatorFromDOM,
 } from "./activity-indicator";
-import { addArrowsToDOM, removeArrowListeners } from "./arrows";
+import { addArrowsToDOM } from "./arrows";
 import { setCaption } from "./caption";
-import { addCloseButtonToDOM, removeCloseButtonListener } from "./close-button";
+import { addCloseButtonToDOM } from "./close-button";
 import {
   addContainerToDOM,
   darkenOverlay,
@@ -41,9 +41,8 @@ export interface State {
   images(): Array<HTMLAnchorElement>;
   next(): void;
   open(index: number, skipHistory?: boolean): void;
-  openWithImage(image: HTMLAnchorElement): void;
   previous(): void;
-  set(): string | undefined;
+  set(): string;
 }
 
 export function State(
@@ -100,9 +99,7 @@ export function State(
 
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
-      close: (): void => {
-        close();
-      },
+      close,
       failed: (target): void => {
         removeActivityIndicatorFromDOM();
         getContainer().dispatchEvent(
@@ -130,12 +127,8 @@ export function State(
           new Event("ilb:loaded", { bubbles: true }),
         );
       },
-      next: (): void => {
-        next();
-      },
-      previous: (): void => {
-        previous();
-      },
+      next,
+      previous,
       shown: removeActivityIndicatorFromDOM,
     };
   }
@@ -169,8 +162,6 @@ export function State(
       }
       currentImage = null;
       closing = false;
-      removeArrowListeners();
-      removeCloseButtonListener();
       removeContainerFromDOM();
     }, options.animationSpeed);
   }
@@ -198,52 +189,41 @@ export function State(
     items[index].enter(transitionDirection);
   }
 
-  function previous(): void {
+  function step(
+    direction: TransitionDirection.Left | TransitionDirection.Right,
+  ): void {
     if (currentImage === null || closing) {
       return;
     }
 
-    let newIndex = currentImage - 1;
-    if (currentImage === 0) {
+    const forward = direction === TransitionDirection.Right;
+    let newIndex = currentImage + (forward ? 1 : -1);
+    if (newIndex < 0 || newIndex >= targetImages.length) {
       if (options.quitOnEnd) {
         close();
         return;
       }
-      newIndex = targetImages.length - 1;
+      newIndex = forward ? 0 : targetImages.length - 1;
     }
     // A gallery of one item has nowhere to go
     if (newIndex === currentImage) {
       return;
     }
-    change(newIndex, TransitionDirection.Left);
+    change(newIndex, direction);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
-    dispatchNavigationEvent(newIndex, "ilb:previous");
+    dispatchNavigationEvent(newIndex, forward ? "ilb:next" : "ilb:previous");
+  }
+
+  function previous(): void {
+    step(TransitionDirection.Left);
   }
 
   function next(): void {
-    if (currentImage === null || closing) {
-      return;
-    }
-
-    let newIndex = currentImage + 1;
-    if (currentImage === targetImages.length - 1) {
-      if (options.quitOnEnd) {
-        close();
-        return;
-      }
-      newIndex = 0;
-    }
-    // A gallery of one item has nowhere to go
-    if (newIndex === currentImage) {
-      return;
-    }
-    change(newIndex, TransitionDirection.Right);
-    // After the change, so that a listener moving the gallery on isn't overwritten by it
-    dispatchNavigationEvent(newIndex, "ilb:next");
+    step(TransitionDirection.Right);
   }
 
   function open(index: number, skipHistory = false): void {
-    // An invalid index would throw only after the shared container is taken
+    // An invalid index, also of an image not in the gallery, would throw only after the shared container is taken
     if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
     }
@@ -275,7 +255,7 @@ export function State(
     // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
       addNavigationToDOM(
-        images(),
+        targetImages.length,
         () => currentImage,
         change,
         options.animationSpeed,
@@ -284,14 +264,6 @@ export function State(
 
     // Last, so that a listener sees the gallery open and nothing here undoes what it does
     dispatchNavigationEvent(index, "ilb:start");
-  }
-
-  function openWithImage(image: HTMLAnchorElement): void {
-    const index = targetImages.indexOf(image);
-    if (index < 0) {
-      return;
-    }
-    open(index);
   }
 
   function addImages(newImages: Array<HTMLAnchorElement>): void {
@@ -318,7 +290,7 @@ export function State(
       image.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        openWithImage(image);
+        open(targetImages.indexOf(image));
       });
     }
     /*
@@ -327,12 +299,7 @@ export function State(
      * addNavigationToDOM when the gallery is opened.
      */
     if (options.navigation && currentImage !== null) {
-      addNavigationItems(
-        validImages,
-        () => currentImage,
-        change,
-        options.animationSpeed,
-      );
+      addNavigationItems(validImages.length);
     }
   }
 
@@ -358,7 +325,6 @@ export function State(
     images,
     next,
     open,
-    openWithImage,
     previous,
     set,
   };

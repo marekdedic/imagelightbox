@@ -9,28 +9,14 @@ const rightArrow = document.createElement("div");
 rightArrow.classList.add("ilb-button", "ilb-arrow");
 rightArrow.setAttribute("id", "ilb-arrow-right");
 
-let wrappedLeft: ((e: Event) => void) | null = null;
-let wrappedRight: ((e: Event) => void) | null = null;
-
 export function addArrowsToDOM(onleft: () => void, onright: () => void): void {
-  wrappedLeft = (e): void => {
+  leftArrow.onclick = (e): void => {
     e.stopPropagation();
     onleft();
   };
-  wrappedRight = (e): void => {
+  rightArrow.onclick = (e): void => {
     e.stopPropagation();
     onright();
   };
-  leftArrow.addEventListener("click", wrappedLeft);
-  rightArrow.addEventListener("click", wrappedRight);
   getContainer().append(leftArrow, rightArrow);
-}
-
-export function removeArrowListeners(): void {
-  if (wrappedLeft !== null) {
-    leftArrow.removeEventListener("click", wrappedLeft);
-  }
-  if (wrappedRight !== null) {
-    rightArrow.removeEventListener("click", wrappedRight);
-  }
 }

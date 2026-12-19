@@ -6,19 +6,10 @@ const closeButton = document.createElement("button");
 closeButton.classList.add("ilb-button");
 closeButton.setAttribute("id", "ilb-close-button");
 
-let wrappedClose: ((e: Event) => void) | null = null;
-
 export function addCloseButtonToDOM(onclick: () => void): void {
-  wrappedClose = (e): void => {
+  closeButton.onclick = (e): void => {
     e.stopPropagation();
     onclick();
   };
-  closeButton.addEventListener("click", wrappedClose);
   getContainer().appendChild(closeButton);
-}
-
-export function removeCloseButtonListener(): void {
-  if (wrappedClose !== null) {
-    closeButton.removeEventListener("click", wrappedClose);
-  }
 }

@@ -5,7 +5,7 @@ import type { TransitionDirection } from "./TransitionDirection";
 
 import { getContainer } from "./container";
 import "./Item.css";
-import { attachGestures } from "./gestures";
+import { attachGestures, type Navigation } from "./gestures";
 import { animateTo, placeAt } from "./transition";
 import "./zoom";
 
@@ -32,14 +32,11 @@ export interface Item {
 /**
  * What an item tells its gallery. Only the current item does, so none of them needs to check that it is.
  */
-export interface ItemEvents {
-  close(): void;
+export interface ItemEvents extends Navigation {
   // Before ilb:error, as a listener may move the lightbox on, and what this takes down then belongs to the next item
   failed(target: HTMLImageElement | HTMLVideoElement): void;
   // Each time it starts to enter, also when it turns back while leaving
   loaded(): void;
-  next(): void;
-  previous(): void;
   shown(): void;
 }
 
@@ -93,17 +90,8 @@ export function Item(
     containerElement.appendChild(element);
     getContainer().appendChild(containerElement);
     placeAt(element, -100 * direction, 0);
-    detachGestures = attachGestures(shown, options, {
-      close: () => {
-        events.close();
-      },
+    detachGestures = attachGestures(shown, options, events, {
       leaving: () => phase === ItemPhase.Leaving,
-      next: () => {
-        events.next();
-      },
-      previous: () => {
-        events.previous();
-      },
       swipeArmed: () => swipeArmed,
     });
     transitionIn(element);
