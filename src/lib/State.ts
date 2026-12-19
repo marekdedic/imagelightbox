@@ -41,7 +41,6 @@ export interface State {
   images(): Array<HTMLAnchorElement>;
   next(): void;
   open(index: number, skipHistory?: boolean): void;
-  openWithImage(image: HTMLAnchorElement): void;
   previous(): void;
   set(): string | undefined;
 }
@@ -226,7 +225,7 @@ export function State(
   }
 
   function open(index: number, skipHistory = false): void {
-    // An invalid index would throw only after the shared container is taken
+    // An invalid index, also of an image not in the gallery, would throw only after the shared container is taken
     if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
     }
@@ -269,14 +268,6 @@ export function State(
     dispatchNavigationEvent(index, "ilb:start");
   }
 
-  function openWithImage(image: HTMLAnchorElement): void {
-    const index = targetImages.indexOf(image);
-    if (index < 0) {
-      return;
-    }
-    open(index);
-  }
-
   function addImages(newImages: Array<HTMLAnchorElement>): void {
     const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
     const validImages = newImages
@@ -301,7 +292,7 @@ export function State(
       image.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        openWithImage(image);
+        open(targetImages.indexOf(image));
       });
     }
     /*
@@ -341,7 +332,6 @@ export function State(
     images,
     next,
     open,
-    openWithImage,
     previous,
     set,
   };

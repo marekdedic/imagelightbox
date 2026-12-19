@@ -81,11 +81,7 @@ export class ImageLightbox {
   }
 
   public open(image?: HTMLAnchorElement): void {
-    if (image === undefined) {
-      this.s.open(0);
-    } else {
-      this.s.openWithImage(image);
-    }
+    this.s.open(image === undefined ? 0 : this.s.images().indexOf(image));
   }
 
   public openHistory(): void {
