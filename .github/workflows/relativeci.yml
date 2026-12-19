@@ -9,6 +9,11 @@ name: RelativeCI
 
 jobs:
   process-stats:
+    # CI runs for both the push and the pull request of a PR branch
+    if: >-
+      github.event.workflow_run.event == 'pull_request' ||
+      github.event.workflow_run.head_branch ==
+      github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - name: Send jquery bundle stats and build information to RelativeCI
