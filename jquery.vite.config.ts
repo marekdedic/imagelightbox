@@ -20,6 +20,8 @@ export default defineConfig({
         globals: {
           jquery: "jQuery",
         },
+        // Vite leaves the ESM build unminified for bundlers, but it is also loaded straight from CDNs
+        minify: true,
       },
     },
     sourcemap: true,
