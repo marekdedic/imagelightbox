@@ -114,12 +114,30 @@ test("reports a video whose sources fail to load", async ({ page }) => {
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false video/1"]);
   await expectFailedVideo(page);
-  // Each time the video is opened. The failed video isn't requested again, unlike an image
+  // Each time the video is opened, as it is requested again
   await page.getByTestId("video").locator("a").nth(1).click();
   await expect
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false video/1", "VIDEO false video/1"]);
   await expectFailedVideo(page);
+});
+
+test("loads a failed video again when it is opened again", async ({ page }) => {
+  let failing = true;
+  await page.route(
+    (url) => url.pathname.endsWith("/images/video.m4v") && url.search === "",
+    async (route) => {
+      await (failing ? route.abort() : route.continue());
+    },
+  );
+  const preloadFailed = page.waitForEvent("requestfailed");
+  await page.goto("/");
+  await preloadFailed;
+  failing = false;
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await settle();
+  expect(await errors(page)).toStrictEqual([]);
 });
 
 // A listener may move the lightbox on, so it must not hear of the error before the lightbox has taken the video on

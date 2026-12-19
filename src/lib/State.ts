@@ -119,7 +119,7 @@ export function State(
           );
         }
         const index = targetImages.indexOf(image);
-        // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway.
+        // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
         if (options.preloadNext && index + 1 < targetImages.length) {
           mediaCache.get(targetImages[index + 1]);
         }

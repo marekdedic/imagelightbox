@@ -9,22 +9,44 @@ export interface MediaCache {
    */
   add(links: Array<HTMLAnchorElement>): void;
   /**
-   * The media of the link: a video, or the image if it is still kept, otherwise a new one. The image is kept as the most recently used one, and the least recently used ones beyond the cap are dropped.
+   * The media of the link if it is still kept, otherwise a new one. An image is kept as the most recently used one, and the least recently used ones beyond the cap are dropped. A video is kept regardless of the cap.
    */
   get(link: HTMLAnchorElement): Media;
 }
 
 export function MediaCache(cachedImages: number): MediaCache {
   // Keyed by the link rather than an id written onto it, because the same link can be given to several galleries, each with its own cache
-  const videos = new Map<HTMLAnchorElement, PreloadedVideo>();
+  const videoOptions = new Map<HTMLAnchorElement, string>();
+  const videos = new Map<HTMLAnchorElement, Media>();
   // In order of use, the least recently used first
   const images = new Map<HTMLAnchorElement, Media>();
 
+  // A failed image or video is created again the next time it is asked for, rather than kept failed. A view showing it still hears if it loads after all.
+  function dropOnFailure(
+    cache: Map<HTMLAnchorElement, Media>,
+    link: HTMLAnchorElement,
+    media: Media,
+  ): void {
+    media.onSettled((loaded) => {
+      if (!loaded && cache.get(link) === media) {
+        cache.delete(link);
+      }
+    });
+  }
+
+  function createVideo(link: HTMLAnchorElement, options: string): Media {
+    const video = PreloadedVideo(options);
+    videos.set(link, video);
+    dropOnFailure(videos, link, video);
+    return video;
+  }
+
   function add(links: Array<HTMLAnchorElement>): void {
     for (const link of links) {
-      const videoOptions = link.dataset["ilb2Video"];
-      if (videoOptions !== undefined) {
-        videos.set(link, PreloadedVideo(videoOptions));
+      const options = link.dataset["ilb2Video"];
+      if (options !== undefined) {
+        videoOptions.set(link, options);
+        createVideo(link, options);
       }
     }
   }
@@ -42,9 +64,9 @@ export function MediaCache(cachedImages: number): MediaCache {
   }
 
   function get(link: HTMLAnchorElement): Media {
-    const video = videos.get(link);
-    if (video !== undefined) {
-      return video;
+    const options = videoOptions.get(link);
+    if (options !== undefined) {
+      return videos.get(link) ?? createVideo(link, options);
     }
     const cached = images.get(link);
     if (cached !== undefined) {
@@ -52,13 +74,8 @@ export function MediaCache(cachedImages: number): MediaCache {
       return cached;
     }
     const image = LoadingImage(link);
-    // A failed image is tried again the next time it is asked for, rather than kept failed. A view showing it still hears if it loads after all.
-    image.onSettled((loaded) => {
-      if (!loaded && images.get(link) === image) {
-        images.delete(link);
-      }
-    });
     keepImage(link, image);
+    dropOnFailure(images, link, image);
     return image;
   }
 
