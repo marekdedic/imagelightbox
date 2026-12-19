@@ -30,7 +30,6 @@ export class ImageLightbox {
       | NodeListOf<HTMLAnchorElement>,
     options?: Partial<ILBOptions>,
   ) {
-    // eslint-disable-next-line prefer-object-spread -- At the ES2017 target, a spread needs a helper of over a kilobyte
     const opts: ILBOptions = Object.assign(
       {
         activity: true,

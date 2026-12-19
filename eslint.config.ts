@@ -244,6 +244,25 @@ export default defineConfig(
     },
   },
   {
+    files: ["src/lib/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          message:
+            "Object spread compiles to a large helper at the ES2017 target, use Object.assign() instead.",
+          selector: "ObjectExpression > SpreadElement",
+        },
+        {
+          message:
+            "Object rest compiles to a large helper at the ES2017 target.",
+          selector: "ObjectPattern > RestElement",
+        },
+      ],
+      "prefer-object-spread": "off",
+    },
+  },
+  {
     files: ["*.config.js", "*.config.ts"],
     languageOptions: {
       globals: {
