@@ -49,6 +49,54 @@ test("preloads video metadata before the video is opened", async ({ page }) => {
   );
 });
 
+// The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
+async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
+  const preloaded = page.waitForResponse((response) =>
+    response.url().endsWith("m4v?src"),
+  );
+  await page.goto("/fixtures.html");
+  await preloaded;
+}
+
+test("doesn't load a video with preload none before it is opened", async ({
+  browserName,
+  page,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- A browser limitation, not a failure of the lightbox
+  test.skip(
+    browserName === "webkit",
+    "Playwright's WebKit sends an empty request even for a video with preload none outside of the lightbox",
+  );
+  const requested: Array<string> = [];
+  page.on("request", (request) => {
+    requested.push(request.url());
+  });
+  await gotoAfterVideosPreloaded(page);
+  expect(
+    requested.filter((url) => url.includes("m4v?preload-none")),
+  ).toStrictEqual([]);
+});
+
+test("shows a video with preload none once it is opened", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("preload-none-video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(page.locator("video#ilb-image")).toHaveAttribute(
+    "preload",
+    "metadata",
+  );
+});
+
+test("loads a video with preload none when it is next", async ({ page }) => {
+  await gotoAfterVideosPreloaded(page);
+  const videoRequested = page.waitForRequest((request) =>
+    request.url().endsWith("m4v?preload-none"),
+  );
+  await page.getByTestId("preload-none-video").locator("a").first().click();
+  await expectImage(page, "images/demo1.jpg?preload-none");
+  await videoRequested;
+});
+
 test("can navigate between images and videos", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("video").locator("a").first().click();

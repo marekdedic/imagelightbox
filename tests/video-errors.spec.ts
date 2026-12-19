@@ -217,6 +217,18 @@ test("reports a video given by src that fails to load", async ({ page }) => {
   await expectFailedVideo(page);
 });
 
+test("reports a video with preload none that fails to load", async ({
+  page,
+}) => {
+  await blockVideo(page, "?preload-none-missing");
+  await page.goto("/fixtures.html");
+  await page.getByTestId("preload-none-video").locator("a").nth(2).click();
+  await expect
+    .poll(async () => errors(page))
+    .toStrictEqual(["VIDEO false preload-none-video/2"]);
+  await expectFailedVideo(page);
+});
+
 test("shows a video whose first source fails", async ({ page }) => {
   await blockVideo(page, "?broken");
   await page.goto("/fixtures.html");

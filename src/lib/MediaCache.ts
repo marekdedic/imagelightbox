@@ -5,11 +5,11 @@ import { PreloadedVideo } from "./PreloadedVideo";
 
 export interface MediaCache {
   /**
-   * Creates the videos of the links straight away, so that they preload.
+   * Creates the videos of the links straight away, so that they preload, unless they have preload none.
    */
   add(links: Array<HTMLAnchorElement>): void;
   /**
-   * The media of the link if it is still kept, otherwise a new one. An image is kept as the most recently used one, and the least recently used ones beyond the cap are dropped. A video is kept regardless of the cap.
+   * The media of the link if it is still kept, otherwise a new one. An image is kept as the most recently used one, and the least recently used ones beyond the cap are dropped. A video is kept regardless of the cap, and loads its metadata from now on even with preload none.
    */
   get(link: HTMLAnchorElement): Media;
 }
@@ -17,15 +17,15 @@ export interface MediaCache {
 export function MediaCache(cachedImages: number): MediaCache {
   // Keyed by the link rather than an id written onto it, because the same link can be given to several galleries, each with its own cache
   const videoOptions = new Map<HTMLAnchorElement, string>();
-  const videos = new Map<HTMLAnchorElement, Media>();
+  const videos = new Map<HTMLAnchorElement, PreloadedVideo>();
   // In order of use, the least recently used first
   const images = new Map<HTMLAnchorElement, Media>();
 
   // A failed image or video is created again the next time it is asked for, rather than kept failed. A view showing it still hears if it loads after all.
-  function dropOnFailure(
-    cache: Map<HTMLAnchorElement, Media>,
+  function dropOnFailure<T extends Media>(
+    cache: Map<HTMLAnchorElement, T>,
     link: HTMLAnchorElement,
-    media: Media,
+    media: T,
   ): void {
     media.onSettled((loaded) => {
       if (!loaded && cache.get(link) === media) {
@@ -34,7 +34,10 @@ export function MediaCache(cachedImages: number): MediaCache {
     });
   }
 
-  function createVideo(link: HTMLAnchorElement, options: string): Media {
+  function createVideo(
+    link: HTMLAnchorElement,
+    options: string,
+  ): PreloadedVideo {
     const video = PreloadedVideo(options);
     videos.set(link, video);
     dropOnFailure(videos, link, video);
@@ -66,7 +69,9 @@ export function MediaCache(cachedImages: number): MediaCache {
   function get(link: HTMLAnchorElement): Media {
     const options = videoOptions.get(link);
     if (options !== undefined) {
-      return videos.get(link) ?? createVideo(link, options);
+      const video = videos.get(link) ?? createVideo(link, options);
+      video.request();
+      return video;
     }
     const cached = images.get(link);
     if (cached !== undefined) {
