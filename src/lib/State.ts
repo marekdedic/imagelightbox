@@ -255,7 +255,7 @@ export function State(
     // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
       addNavigationToDOM(
-        images(),
+        targetImages.length,
         () => currentImage,
         change,
         options.animationSpeed,
@@ -299,12 +299,7 @@ export function State(
      * addNavigationToDOM when the gallery is opened.
      */
     if (options.navigation && currentImage !== null) {
-      addNavigationItems(
-        validImages,
-        () => currentImage,
-        change,
-        options.animationSpeed,
-      );
+      addNavigationItems(validImages.length);
     }
   }
 

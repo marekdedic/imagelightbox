@@ -8,48 +8,45 @@ navigation.addEventListener("click", (e) => {
   e.stopPropagation();
 });
 
-export function addNavigationItems(
-  images: Array<HTMLAnchorElement>,
-  currentIndexFn: () => number | null,
-  change: (index: number, transitionDirection: TransitionDirection) => void,
-  animationSpeed: number,
-): void {
-  // eslint-disable-next-line @typescript-eslint/prefer-for-of -- The result won't be used anyway
-  for (let i = 0; i < images.length; i++) {
+// Of the open gallery, set when its navigation is built
+let getCurrent: () => number | null = () => null;
+let changeTo: (
+  index: number,
+  transitionDirection: TransitionDirection,
+) => void = () => undefined;
+let buttonSpeed = 0;
+
+export function addNavigationItems(count: number): void {
+  for (let i = 0; i < count; i++) {
+    // The buttons are only ever appended, so each keeps its index
+    const index = navigation.children.length;
     const button = document.createElement("button");
-    button.style.transition = `background-color ${animationSpeed.toString()}ms ease`;
-    const buttonClick = (): void => {
-      const currentIndex = currentIndexFn();
-      if (
-        button.classList.contains("ilb-navigation-active") ||
-        currentIndex === null ||
-        button.parentNode === null
-      ) {
+    button.style.transition = `background-color ${buttonSpeed.toString()}ms ease`;
+    button.addEventListener("click", () => {
+      const current = getCurrent();
+      if (current === null || index === current) {
         return;
       }
-      const buttonIndex = Array.prototype.indexOf.call(
-        button.parentNode.childNodes,
-        button,
+      changeTo(
+        index,
+        index < current ? TransitionDirection.Left : TransitionDirection.Right,
       );
-      const loadDirection =
-        buttonIndex < currentIndex
-          ? TransitionDirection.Left
-          : TransitionDirection.Right;
-      change(buttonIndex, loadDirection);
-    };
-    button.addEventListener("click", buttonClick);
+    });
     navigation.appendChild(button);
   }
 }
 
 export function addNavigationToDOM(
-  images: Array<HTMLAnchorElement>,
+  count: number,
   currentIndexFn: () => number | null,
   change: (index: number, transitionDirection: TransitionDirection) => void,
   animationSpeed: number,
 ): void {
+  getCurrent = currentIndexFn;
+  changeTo = change;
+  buttonSpeed = animationSpeed;
   navigation.textContent = "";
-  addNavigationItems(images, currentIndexFn, change, animationSpeed);
+  addNavigationItems(count);
   const currentIndex = currentIndexFn();
   if (currentIndex !== null) {
     changeNavigationCurrent(currentIndex);
