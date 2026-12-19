@@ -198,48 +198,37 @@ export function State(
     items[index].enter(transitionDirection);
   }
 
-  function previous(): void {
+  function step(
+    direction: TransitionDirection.Left | TransitionDirection.Right,
+  ): void {
     if (currentImage === null || closing) {
       return;
     }
 
-    let newIndex = currentImage - 1;
-    if (currentImage === 0) {
+    const forward = direction === TransitionDirection.Right;
+    let newIndex = currentImage + (forward ? 1 : -1);
+    if (newIndex < 0 || newIndex >= targetImages.length) {
       if (options.quitOnEnd) {
         close();
         return;
       }
-      newIndex = targetImages.length - 1;
+      newIndex = forward ? 0 : targetImages.length - 1;
     }
     // A gallery of one item has nowhere to go
     if (newIndex === currentImage) {
       return;
     }
-    change(newIndex, TransitionDirection.Left);
+    change(newIndex, direction);
     // After the change, so that a listener moving the gallery on isn't overwritten by it
-    dispatchNavigationEvent(newIndex, "ilb:previous");
+    dispatchNavigationEvent(newIndex, forward ? "ilb:next" : "ilb:previous");
+  }
+
+  function previous(): void {
+    step(TransitionDirection.Left);
   }
 
   function next(): void {
-    if (currentImage === null || closing) {
-      return;
-    }
-
-    let newIndex = currentImage + 1;
-    if (currentImage === targetImages.length - 1) {
-      if (options.quitOnEnd) {
-        close();
-        return;
-      }
-      newIndex = 0;
-    }
-    // A gallery of one item has nowhere to go
-    if (newIndex === currentImage) {
-      return;
-    }
-    change(newIndex, TransitionDirection.Right);
-    // After the change, so that a listener moving the gallery on isn't overwritten by it
-    dispatchNavigationEvent(newIndex, "ilb:next");
+    step(TransitionDirection.Right);
   }
 
   function open(index: number, skipHistory = false): void {
