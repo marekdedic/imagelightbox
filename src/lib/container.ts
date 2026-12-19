@@ -78,7 +78,6 @@ addFullscreenChangeListener((): void => {
   }
 });
 
-let wrappedOnclick: ((e: Event) => void) | null = null;
 // A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
 let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
 
@@ -96,13 +95,12 @@ export function addContainerToDOM(
   } else {
     container.classList.add("ilb-fallback-open");
   }
-  if (attachOnclick) {
-    wrappedOnclick = (e): void => {
-      e.stopPropagation();
-      close();
-    };
-    container.addEventListener("click", wrappedOnclick);
-  }
+  container.onclick = attachOnclick
+    ? (e): void => {
+        e.stopPropagation();
+        close();
+      }
+    : null;
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
   fadeIn = setTimeout(() => {
     container.style.opacity = "1";
@@ -126,9 +124,6 @@ export function isContainerInUse(): boolean {
 }
 
 export function removeContainerFromDOM(): void {
-  if (wrappedOnclick !== null) {
-    container.removeEventListener("click", wrappedOnclick);
-  }
   if (modal) {
     container.close();
   } else {

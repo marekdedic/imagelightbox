@@ -4,9 +4,9 @@ import {
   addActivityIndicatorToDOM,
   removeActivityIndicatorFromDOM,
 } from "./activity-indicator";
-import { addArrowsToDOM, removeArrowListeners } from "./arrows";
+import { addArrowsToDOM } from "./arrows";
 import { setCaption } from "./caption";
-import { addCloseButtonToDOM, removeCloseButtonListener } from "./close-button";
+import { addCloseButtonToDOM } from "./close-button";
 import {
   addContainerToDOM,
   darkenOverlay,
@@ -162,8 +162,6 @@ export function State(
       }
       currentImage = null;
       closing = false;
-      removeArrowListeners();
-      removeCloseButtonListener();
       removeContainerFromDOM();
     }, options.animationSpeed);
   }
