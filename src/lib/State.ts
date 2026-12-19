@@ -42,7 +42,7 @@ export interface State {
   next(): void;
   open(index: number, skipHistory?: boolean): void;
   previous(): void;
-  set(): string | undefined;
+  set(): string;
 }
 
 export function State(

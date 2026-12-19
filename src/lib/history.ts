@@ -26,7 +26,7 @@ export interface HistoryGallery {
 const galleries: Array<HistoryGallery> = [];
 
 export function openHistory(
-  set: string | undefined,
+  set: string,
   images: Array<HTMLAnchorElement>,
   open: (index: number, skipHistory?: boolean) => void,
 ): void {
@@ -169,19 +169,16 @@ export function pushQuitToHistory(replace = false): void {
 
 export function pushToHistory(
   index: number,
-  set: string | undefined,
+  set: string,
   images: Array<HTMLAnchorElement>,
   replace = false,
 ): void {
   const newIndex = images[index].dataset["ilb2Id"] ?? index.toString();
-  let newQuery = addQueryField(
-    document.location.search,
-    "imageLightboxIndex",
-    newIndex,
+  const newQuery = addQueryField(
+    addQueryField(document.location.search, "imageLightboxIndex", newIndex),
+    "imageLightboxSet",
+    set,
   );
-  if (set !== undefined) {
-    newQuery = addQueryField(newQuery, "imageLightboxSet", set);
-  }
   writeHistory(newQuery, replace);
 }
 
