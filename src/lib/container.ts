@@ -107,6 +107,11 @@ export function addContainerToDOM(
   }, 50);
 }
 
+// Does nothing if the container is free or its gallery is already closing
+export function closeContainerGallery(): void {
+  closeLightbox?.();
+}
+
 export function darkenOverlay(): void {
   container.classList.add("ilb-overlay");
 }

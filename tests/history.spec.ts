@@ -236,16 +236,44 @@ test("follows the URL of a history entry of another script", async ({
   await expect(page.locator("#ilb-container")).toBeVisible();
 });
 
-test("doesn't open over a gallery without history", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
-  await expectImage(page, "images/demo1.jpg");
-  await popTo(page, "/?imageLightboxIndex=1&imageLightboxSet=history");
-  await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-container").dispatchEvent("click");
-  await expect(page.locator("#ilb-container")).toBeHidden();
-  await settle();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+test.describe("a gallery without history", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("basic").getByRole("link").first().click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("is closed by an entry that names an image", async ({ page }) => {
+    await popTo(page, "/?imageLightboxIndex=1&imageLightboxSet=history");
+    await expectImage(page, "images/demo2.jpg");
+    await settle();
+    await expect(page.locator("#ilb-container")).toBeVisible();
+    await expect(page.locator("#ilb-image")).toHaveCount(1);
+  });
+
+  test("is waited for by an entry reached while it is closing", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.getElementById("ilb-container")?.click();
+      window.history.replaceState(
+        null,
+        "",
+        "/?imageLightboxIndex=1&imageLightboxSet=history",
+      );
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await expectImage(page, "images/demo2.jpg");
+    await settle();
+    await expect(page.locator("#ilb-container")).toBeVisible();
+  });
+
+  test("stays open on an entry without an image", async ({ page }) => {
+    await popTo(page, "/");
+    await settle();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.locator("#ilb-container")).toBeVisible();
+  });
 });
 
 test("closing again doesn't close the gallery opened from the history", async ({

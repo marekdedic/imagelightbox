@@ -1,4 +1,8 @@
-import { setContainerReleaseCallback } from "./container";
+import {
+  closeContainerGallery,
+  isContainerInUse,
+  setContainerReleaseCallback,
+} from "./container";
 import { addQueryField, getQueryField, removeQueryField } from "./query";
 import { TransitionDirection } from "./TransitionDirection";
 
@@ -95,14 +99,15 @@ function popHistory(): void {
     return;
   }
   /*
-   * Only a gallery handled here is waited for - one opened without history
-   * keeps the container until the user closes it, so the entry is dropped as
-   * any other open would be.
+   * A gallery without history writes no entries, so an entry that names an
+   * image closes it as well, to keep what is shown in step with the URL.
+   * Whichever gallery holds the container may also be one still closing.
    */
-  if (galleries.some((gallery) => gallery.currentImage() !== null)) {
+  if (isContainerInUse()) {
     setContainerReleaseCallback(() => {
       resolved.target.open(resolved.index, true);
     });
+    closeContainerGallery();
   } else {
     resolved.target.open(resolved.index, true);
   }
