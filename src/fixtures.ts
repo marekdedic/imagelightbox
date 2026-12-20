@@ -154,8 +154,8 @@ new ImageLightbox(
   },
 );
 
-// Each gallery only knows the history entries of its own images
-for (const list of ["shared-history-plain", "shared-history-ids"]) {
+// A misconfiguration, which only gets a warning
+for (const list of ["duplicate-history-1", "duplicate-history-2"]) {
   new ImageLightbox(document.querySelectorAll(`[data-testid="${list}"] a`), {
     history: true,
     ...(isTest && { animationSpeed: 0 }),

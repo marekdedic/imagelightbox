@@ -44,6 +44,12 @@ export function openHistory(
 }
 
 export function registerHistoryGallery(gallery: HistoryGallery): void {
+  if (galleries.some((other) => other.set() === gallery.set())) {
+    // eslint-disable-next-line no-console -- The page is misconfigured, which only its author can fix
+    console.warn(
+      `imagelightbox: Several galleries with history share the set name "${gallery.set()}", so their history entries can't be told apart. Give each of them its own data-imagelightbox value.`,
+    );
+  }
   galleries.push(gallery);
 }
 
@@ -107,13 +113,18 @@ function resolveIndex(
   id: string,
 ): number | null {
   const index = images.findIndex((image) => image.dataset["ilb2Id"] === id);
-  return index >= 0 ? index : parseIndex(id);
+  if (index >= 0) {
+    return index;
+  }
+  const parsed = parseIndex(id);
+  return parsed !== null && parsed < images.length ? parsed : null;
 }
 
 /*
- * Several galleries may share a set name, each knowing only the ids of its own
- * images. An exact id wins over an index. For an exact id, the open gallery is
- * tried first, so that the entry changes its image instead of closing it.
+ * A set name belongs to one gallery (registerHistoryGallery warns otherwise).
+ * If several share one anyway, the open one wins if it has the image, so that
+ * the entry changes its image instead of closing it. Otherwise the first one
+ * created that has the image wins, as it does when the page is loaded.
  */
 function resolveTarget(
   id: string | undefined,
@@ -123,37 +134,19 @@ function resolveTarget(
   if (id === undefined) {
     return null;
   }
-  const candidates = galleries
-    .filter((gallery) => gallery.set() === set)
-    .sort((a, b) => Number(b === openGallery) - Number(a === openGallery));
+  const candidates =
+    openGallery === undefined
+      ? galleries
+      : [openGallery, ...galleries.filter((other) => other !== openGallery)];
   for (const target of candidates) {
-    const index = target
-      .images()
-      .findIndex((image) => image.dataset["ilb2Id"] === id);
-    if (index >= 0) {
-      return { index, target };
+    if (target.set() === set) {
+      const index = resolveIndex(target.images(), id);
+      if (index !== null) {
+        return { index, target };
+      }
     }
   }
-  const index = parseIndex(id);
-  if (index === null) {
-    return null;
-  }
-  const inRange = candidates.filter(
-    (gallery) => index < gallery.images().length,
-  );
-  if (inRange.length === 0) {
-    return null;
-  }
-  /*
-   * The lightbox pushes an image with an id by its id, so an index more likely
-   * belongs to an image without one. An index of an image with an id is still
-   * accepted - a link may predate the id.
-   */
-  const target =
-    inRange.find(
-      (gallery) => gallery.images()[index].dataset["ilb2Id"] === undefined,
-    ) ?? inRange[0];
-  return { index, target };
+  return null;
 }
 
 window.addEventListener("popstate", popHistory);

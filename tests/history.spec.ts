@@ -268,39 +268,36 @@ test("closing again doesn't close the gallery opened from the history", async ({
   await expect(page.locator("#ilb-container")).toBeVisible();
 });
 
-test.describe("galleries sharing a set name", () => {
-  test("goes back to an entry of the gallery that knows its id", async ({
-    page,
-  }) => {
-    await page.goto("/fixtures.html");
-    await page
-      .getByTestId("shared-history-ids")
-      .getByRole("link")
-      .first()
-      .click();
-    await expectImage(page, "images/demo3.jpg");
-    await page.locator("#ilb-container").dispatchEvent("click");
-    await expect(page.locator("#ilb-container")).toBeHidden();
-    await page.goBack();
-    await expectImage(page, "images/demo3.jpg");
+test("warns about galleries sharing a set name", async ({ page }) => {
+  const warnings: Array<string> = [];
+  page.on("console", (message) => {
+    if (message.type() === "warning") {
+      warnings.push(message.text());
+    }
   });
+  await page.goto("/fixtures.html");
+  expect(warnings).toContainEqual(
+    expect.stringContaining('share the set name "duplicate-history"'),
+  );
+});
 
-  test("switches from the open gallery to the one that knows the id", async ({
+test("keeps the open one of galleries sharing a set name on an entry it has", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page
+    .getByTestId("duplicate-history-2")
+    .getByRole("link")
+    .first()
+    .click();
+  await expectImage(page, "images/demo2.jpg");
+  await popTo(
     page,
-  }) => {
-    await page.goto("/fixtures.html");
-    await page
-      .getByTestId("shared-history-plain")
-      .getByRole("link")
-      .first()
-      .click();
-    await expectImage(page, "images/demo1.jpg");
-    await popTo(
-      page,
-      "/fixtures.html?imageLightboxIndex=shared3&imageLightboxSet=shared-history",
-    );
-    await expectImage(page, "images/demo3.jpg");
-  });
+    "/fixtures.html?imageLightboxIndex=0&imageLightboxSet=duplicate-history",
+  );
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.locator("#ilb-container")).toBeVisible();
 });
 
 test("doesn't change the image of a gallery that is closing", async ({
@@ -323,31 +320,6 @@ test("doesn't change the image of a gallery that is closing", async ({
   await settle();
   await expect(page).toHaveURL(/imageLightboxIndex=img2&/u);
   expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
-});
-
-test("goes back to an index entry of a gallery sharing its set name with the open one", async ({
-  page,
-}) => {
-  await page.goto("/fixtures.html");
-  await page
-    .getByTestId("shared-history-plain")
-    .getByRole("link")
-    .nth(1)
-    .click();
-  await expectImage(page, "images/demo2.jpg");
-  await page.locator("#ilb-container").dispatchEvent("click");
-  await expect(page.locator("#ilb-container")).toBeHidden();
-  await page
-    .getByTestId("shared-history-ids")
-    .getByRole("link")
-    .first()
-    .click();
-  await expectImage(page, "images/demo3.jpg");
-  await page.evaluate(() => {
-    window.history.go(-2);
-  });
-  await expect(page).toHaveURL(/imageLightboxIndex=1&/u);
-  await expectImage(page, "images/demo2.jpg");
 });
 
 test("goes to an index entry of an image with an id", async ({ page }) => {
