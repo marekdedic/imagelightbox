@@ -153,3 +153,19 @@ test("lets the page override the arrows' styles", async ({ page }) => {
   }));
   expect(arrowTop).toBeCloseTo(containerHeight * 0.8, 0);
 });
+
+test("fills exactly the viewport", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("caption").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const viewport = { height: page.viewportSize()?.height, x: 0, y: 0 };
+  expect(await page.locator("#ilb-container").boundingBox()).toStrictEqual({
+    ...viewport,
+    width: page.viewportSize()?.width,
+  });
+  // The caption sits at the bottom edge, so it is the first to be pushed out of view
+  const caption = await page.locator("#ilb-caption").boundingBox();
+  expect((caption?.y ?? Infinity) + (caption?.height ?? 0)).toBe(
+    viewport.height,
+  );
+});
