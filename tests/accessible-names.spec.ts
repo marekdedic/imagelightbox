@@ -1,0 +1,67 @@
+import { expect, test } from "playwright-test-coverage";
+
+import { currentImage, expectImage } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript({
+    path: "tests/init.ts",
+  });
+});
+
+test("names the buttons by default", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("navigation").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const container = page.locator("#ilb-container");
+  await expect(container.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(
+    container.getByRole("button", { name: "Toggle fullscreen" }),
+  ).toBeVisible();
+  await expect(
+    container.getByRole("button", { exact: true, name: "Image 1" }),
+  ).toBeVisible();
+  await expect(
+    container.getByRole("button", { exact: true, name: "Image 3" }),
+  ).toBeVisible();
+});
+
+test("names the buttons with the labels option, keeping the defaults of the labels left out", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("custom-labels").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const container = page.locator("#ilb-container");
+  await expect(container.getByRole("button", { name: "Zavřít" })).toBeVisible();
+  await expect(
+    container.getByRole("button", { name: "Toggle fullscreen" }),
+  ).toBeVisible();
+  await expect(
+    container.getByRole("button", { exact: true, name: "Obrázek 2" }),
+  ).toBeVisible();
+});
+
+test("takes the alt text from the thumbnail first", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("alt-text").getByRole("link").nth(0).click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(currentImage(page)).toHaveAttribute("alt", "A thumbnail alt");
+});
+
+test("takes the alt text from the caption when the thumbnail has none", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("alt-text").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(currentImage(page)).toHaveAttribute("alt", "A caption");
+});
+
+test("leaves the alt text empty when there is nothing to take it from", async ({
+  page,
+}) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("alt-text").getByRole("link").nth(2).click();
+  await expectImage(page, "images/demo3.jpg");
+  await expect(currentImage(page)).toHaveAttribute("alt", "");
+});

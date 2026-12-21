@@ -78,6 +78,7 @@ The available options are:
 | `caption`        | `boolean` | `false`       | Whether to show image captions, if they are available |
 | `enableKeyboard` | `boolean` | `true`        | Whether to enable keyboard navigation (previous/next with arrows, Escape to exit) |
 | `history`        | `boolean` | `false`       | Whether to save the current lightbox state to the browser history and add perma-linkable URLs |
+| `labels`         | `Partial<ILBLabels>` | see below | The accessible names of the lightbox controls, read by screen readers |
 | `fullscreen`     | `boolean` | `true`        | Whether to show a button that switches the page to fullscreen |
 | `gutter`         | `number`  | `10`          | The minimum amount of free space (in % relative to the window size) to always keep around the image |
 | `navigation`     | `boolean` | `false`       | Whether to show a navigation (panel with clickable dots for each image) |
@@ -86,6 +87,14 @@ The available options are:
 | `quitOnEnd`      | `boolean` | `true`        | Whether to close the lightbox when navigation past the last image. Alternatively, the lightbox just loops to the first image. |
 | `quitOnImgClick` | `boolean` | `false`       | Whether to close the lightbox when the image is clicked or tapped. Alternatively, the previous/next image is shown based on the position of the click. |
 | `quitOnDocClick` | `boolean` | `true`        | Whether to close the lightbox when clicking outside of the image. |
+
+The `labels` option takes an object with any of the following keys. The ones left out keep their default value. In TypeScript, its type is exported as `ILBLabels`.
+
+| Label        | Type                              | Default value            | Description |
+| ------------ | --------------------------------- | ------------------------ | --- |
+| `close`      | `string`                          | `"Close"`                | The close button |
+| `fullscreen` | `string`                          | `"Toggle fullscreen"`    | The fullscreen button |
+| `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
 
 ## Opening the lightbox with a JavaScript call
 
@@ -123,6 +132,8 @@ To use captions, add an "ilb2-caption" data-attribute to the element, or as a fa
     <img src="thumbnail.jpg" alt="Fallback caption" />
 </a>
 ```
+
+The image in the lightbox gets the `alt` attribute of the thumbnail image as its alternative text for screen readers, or as a fallback value, the "ilb2-caption" data-attribute. This is independent of the `caption` option.
 
 ## Fullscreen
 

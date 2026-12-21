@@ -15,12 +15,14 @@ let changeTo: (
   transitionDirection: TransitionDirection,
 ) => void = () => undefined;
 let buttonSpeed = 0;
+let buttonLabel: (imageNumber: number) => string = () => "";
 
 export function addNavigationItems(count: number): void {
   for (let i = 0; i < count; i++) {
     // The buttons are only ever appended, so each keeps its index
     const index = navigation.children.length;
     const button = document.createElement("button");
+    button.setAttribute("aria-label", buttonLabel(index + 1));
     button.style.transition = `background-color ${buttonSpeed.toString()}ms ease`;
     button.addEventListener("click", () => {
       const current = getCurrent();
@@ -41,10 +43,12 @@ export function addNavigationToDOM(
   currentIndexFn: () => number | null,
   change: (index: number, transitionDirection: TransitionDirection) => void,
   animationSpeed: number,
+  label: (imageNumber: number) => string,
 ): void {
   getCurrent = currentIndexFn;
   changeTo = change;
   buttonSpeed = animationSpeed;
+  buttonLabel = label;
   navigation.textContent = "";
   addNavigationItems(count);
   const currentIndex = currentIndexFn();

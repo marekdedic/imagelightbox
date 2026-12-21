@@ -256,3 +256,25 @@ for (const [type, key] of [
     }
   });
 }
+
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="alt-text"]'),
+  {
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="custom-labels"]'),
+  {
+    // The fullscreen label is left as undefined, which plain JavaScript can pass, to keep its default
+    // @ts-expect-error -- Not allowed by the types, but it may come from JavaScript
+    labels: {
+      close: "Zavřít",
+      fullscreen: undefined,
+      navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
+    },
+    navigation: true,
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);

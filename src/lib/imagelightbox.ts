@@ -1,4 +1,8 @@
-import type { ILBOptions } from "./interfaces/ILBOptions";
+import type {
+  ILBLabels,
+  ILBOptions,
+  ResolvedOptions,
+} from "./interfaces/ILBOptions";
 
 import { openHistory } from "./history";
 import { State } from "./State";
@@ -18,7 +22,7 @@ declare global {
   }
 }
 
-export type { ILBOptions };
+export type { ILBLabels, ILBOptions };
 
 export class ImageLightbox {
   private readonly s: State;
@@ -30,7 +34,7 @@ export class ImageLightbox {
       | NodeListOf<HTMLAnchorElement>,
     options?: Partial<ILBOptions>,
   ) {
-    const opts: ILBOptions = Object.assign(
+    const opts: ResolvedOptions = Object.assign(
       {
         activity: true,
         allowedTypes: "",
@@ -51,6 +55,18 @@ export class ImageLightbox {
         quitOnImgClick: false,
       },
       options,
+      {
+        // Merged on their own, so that setting one of them keeps the defaults of the others
+        labels: Object.assign(
+          {
+            close: "Close",
+            fullscreen: "Toggle fullscreen",
+            navigation: (imageNumber: number): string =>
+              `Image ${imageNumber.toString()}`,
+          },
+          definedLabels(options?.labels),
+        ),
+      },
     );
     this.s = State(
       opts,
@@ -97,4 +113,23 @@ export class ImageLightbox {
   public previous(): void {
     this.s.previous();
   }
+}
+
+/*
+ * Object.assign would copy a label set to undefined, which plain JavaScript
+ * can pass, over its default.
+ */
+function definedLabels(
+  labels: Partial<ILBLabels> | undefined,
+): Partial<ILBLabels> {
+  const defined: Partial<ILBLabels> = {};
+  if (labels === undefined) {
+    return defined;
+  }
+  for (const key of Object.keys(labels) as Array<keyof ILBLabels>) {
+    if (labels[key] !== undefined) {
+      Object.assign(defined, { [key]: labels[key] });
+    }
+  }
+  return defined;
 }
