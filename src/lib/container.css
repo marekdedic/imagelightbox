@@ -39,3 +39,8 @@
 .ilb-fallback-open {
   display: block;
 }
+
+/* It takes the focus only to hand it on to its buttons, it isn't a control itself */
+.ilb-fallback:focus {
+  outline: none;
+}
