@@ -93,6 +93,7 @@ The `labels` option takes an object with any of the following keys. The ones lef
 | Label        | Type                              | Default value            | Description |
 | ------------ | --------------------------------- | ------------------------ | --- |
 | `close`      | `string`                          | `"Close"`                | The close button |
+| `dialog`     | `string`                          | `"Image gallery"`        | The lightbox itself. Its caption, if shown, is its description. |
 | `fullscreen` | `string`                          | `"Toggle fullscreen"`    | The fullscreen button |
 | `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
 | `next`       | `string`                          | `"Next image"`           | The right arrow |

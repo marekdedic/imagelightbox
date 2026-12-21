@@ -271,6 +271,7 @@ new ImageLightbox(
     // @ts-expect-error -- Not allowed by the types, but it may come from JavaScript
     labels: {
       close: "Zavřít",
+      dialog: "Galerie",
       fullscreen: undefined,
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
       next: "Další",

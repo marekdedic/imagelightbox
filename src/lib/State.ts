@@ -227,7 +227,12 @@ export function State(
     if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
     }
-    addContainerToDOM(options.animationSpeed, options.quitOnDocClick, close);
+    addContainerToDOM(
+      options.animationSpeed,
+      options.quitOnDocClick,
+      close,
+      options.labels.dialog,
+    );
     if (options.activity) {
       addActivityIndicatorToDOM();
     }

@@ -60,6 +60,7 @@ export class ImageLightbox {
         labels: Object.assign(
           {
             close: "Close",
+            dialog: "Image gallery",
             fullscreen: "Toggle fullscreen",
             navigation: (imageNumber: number): string =>
               `Image ${imageNumber.toString()}`,
