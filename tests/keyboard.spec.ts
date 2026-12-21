@@ -199,7 +199,7 @@ test("reaches the controls in order with tab, and activates them", async ({
   await page.goto("/");
   await page.getByTestId("navigation").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
-  const container = page.locator("#ilb-container");
+  const container = page.getByRole("dialog");
   await page.keyboard.press("Tab");
   await expect(container.getByRole("button", { name: "Close" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -235,6 +235,6 @@ test("returns the focus to the link on closing", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(link).toBeFocused();
 });

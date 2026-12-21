@@ -128,7 +128,7 @@ test("ignores an image of a closed gallery that fails while another one is open"
   await page.goto("/fixtures.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByTestId("no-keyboard").getByRole("link").first().click();
   const failed = page.waitForEvent("requestfailed", (request) =>
     request.url().endsWith("images/demo3.jpg"),
@@ -153,7 +153,7 @@ test("ignores an image that loads after its gallery was closed and reopened", as
   await page.goto("/fixtures.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -220,7 +220,7 @@ test("keeps navigating on a second click on the outgoing image", async ({
   });
   await expectImage(page, "images/demo3.jpg");
   await settle();
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(await events(page)).not.toContain("ilb:quit");
 });
 
@@ -257,7 +257,7 @@ test("keeps navigating on a second swipe on the outgoing image", async ({
   });
   await expectImage(page, "images/demo3.jpg");
   await settle();
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(await events(page)).not.toContain("ilb:quit");
 });
 

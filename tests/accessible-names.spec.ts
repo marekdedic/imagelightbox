@@ -14,7 +14,7 @@ test("names the buttons by default", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("navigation").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  const container = page.locator("#ilb-container");
+  const container = page.getByRole("dialog");
   await expect(container.getByRole("button", { name: "Close" })).toBeVisible();
   await expect(
     container.getByRole("button", { name: "Previous image" }),
@@ -44,7 +44,7 @@ test("names the buttons with the labels option, keeping the defaults of the labe
   await page.goto("/fixtures.html");
   await page.getByTestId("custom-labels").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  const container = page.locator("#ilb-container");
+  const container = page.getByRole("dialog");
   await expect(container.getByRole("button", { name: "Zavřít" })).toBeVisible();
   await expect(container.getByRole("button", { name: "Další" })).toBeVisible();
   await expect(
@@ -119,7 +119,7 @@ test("marks the current navigation dot", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("navigation").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  const container = page.locator("#ilb-container");
+  const container = page.getByRole("dialog");
   const first = container.getByRole("button", { exact: true, name: "Image 1" });
   const second = container.getByRole("button", {
     exact: true,
@@ -282,7 +282,7 @@ test("doesn't announce loading while the lightbox closes", async ({ page }) => {
   });
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   expect(
     await page.evaluate(
       () => (window as unknown as { statusTexts: Array<string> }).statusTexts,

@@ -183,7 +183,7 @@ test("closes while an item is coming back", async ({ page }) => {
     200,
   );
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.locator("#ilb-image")).toHaveCount(0);
   await page.getByTestId("slow-reversal").locator("a").nth(1).click();
   await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");

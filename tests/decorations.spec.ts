@@ -23,9 +23,9 @@ test("shows the overlay", async ({ page }) => {
   await page.getByTestId("basic").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator("#ilb-container")).toBeVisible();
-  await expect(page.locator("#ilb-container")).toHaveClass("ilb-overlay");
-  await page.locator("#ilb-container").dispatchEvent("click");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveClass("ilb-overlay");
+  await page.getByRole("dialog").dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
 });
 
@@ -159,7 +159,7 @@ test("fills exactly the viewport", async ({ page }) => {
   await page.getByTestId("caption").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   const viewport = { height: page.viewportSize()?.height, x: 0, y: 0 };
-  expect(await page.locator("#ilb-container").boundingBox()).toStrictEqual({
+  expect(await page.getByRole("dialog").boundingBox()).toStrictEqual({
     ...viewport,
     width: page.viewportSize()?.width,
   });

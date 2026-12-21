@@ -256,7 +256,7 @@ test("survives the browser throwing from the fullscreen API", async ({
   await page.locator("#ilb-fullscreen-button").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("keeps the lightbox over the page in real fullscreen", async ({
@@ -280,7 +280,7 @@ test("leaves real fullscreen when the lightbox closes", async ({ page }) => {
   await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
   // Escape is left to the browser in real fullscreen, so the close button is used instead
   await page.locator("#ilb-close-button").click();
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
 });
 
@@ -293,7 +293,7 @@ test("leaves fullscreen granted after the lightbox closed", async ({
   await fakeFullscreenAPI(page, { deferred: true });
   await page.locator("#ilb-fullscreen-button").click();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
   expect(await fullscreenCalls(page)).toStrictEqual(["request:HTML"]);
   await grantFullscreen(page);
   await expect
@@ -388,7 +388,7 @@ test("waits for the legacy API to grant fullscreen", async ({ page }) => {
     .poll(async () => await fullscreenCalls(page))
     .toStrictEqual(["request:HTML", "exit"]);
   await page.clock.resume();
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("enters fullscreen again after its fullscreen over another element was left", async ({
@@ -430,7 +430,7 @@ test("leaves real fullscreen when closed while a video is fullscreen", async ({
   await page.evaluate(() => {
     document.getElementById("ilb-close-button")?.click();
   });
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect.poll(async () => await realFullscreenElement(page)).toBeNull();
 });
 
@@ -464,7 +464,7 @@ test("ignores clicks while the previous fullscreen is being left", async ({
   await fakeFullscreenAPI(page, { deferredExit: true });
   await page.locator("#ilb-fullscreen-button").click();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).not.toHaveAttribute("open");
+  await expect(page.getByRole("dialog")).toBeHidden();
   // Reopened while the page is still leaving the previous fullscreen
   await page.getByTestId("basic").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();

@@ -17,7 +17,7 @@ test("omits all decorations when they are disabled", async ({ page }) => {
   await expect(page.locator("#ilb-arrow-right")).toHaveCount(0);
   await expect(page.locator("#ilb-close-button")).toHaveCount(0);
   await expect(page.locator("#ilb-fullscreen-button")).toHaveCount(0);
-  await expect(page.locator("#ilb-container")).not.toHaveClass("ilb-overlay");
+  await expect(page.getByRole("dialog")).not.toHaveClass("ilb-overlay");
 });
 
 test("stays open on document click when quitOnDocClick is disabled", async ({
@@ -26,7 +26,7 @@ test("stays open on document click when quitOnDocClick is disabled", async ({
   await page.goto("/");
   await page.getByTestId("minimal").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-container").dispatchEvent("click");
+  await page.getByRole("dialog").dispatchEvent("click");
   await expectImage(page, "images/demo1.jpg");
   // Keyboard navigation still works, so the lightbox is genuinely still open
   await page.keyboard.press("ArrowRight");

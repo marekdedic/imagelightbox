@@ -41,7 +41,7 @@ test("navigates on a click while the image is transitioning in on open", async (
   await expect(page.locator("#ilb-image")).toBeAttached();
   await clickRightOfCentre(page);
   await expectImage(page, "images/demo2.jpg");
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("navigates twice on a quick double click", async ({ page }) => {
@@ -51,7 +51,7 @@ test("navigates twice on a quick double click", async ({ page }) => {
   await expect(page.locator("#ilb-image")).toHaveCount(2);
   await clickRightOfCentre(page);
   await expectImage(page, "images/demo3.jpg");
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("splits a click on a sliding image by where it comes to rest", async ({
@@ -115,7 +115,7 @@ for (const [gallery, description] of [
     });
     expect(
       await page
-        .locator("#ilb-container")
+        .getByRole("dialog", { includeHidden: true })
         .evaluate((container) => container.style.opacity),
     ).toBe("0");
   });
@@ -128,15 +128,12 @@ test("doesn't animate when the user prefers reduced motion", async ({
   await page.getByTestId("slow-transition").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   await expect(currentImage(page)).toHaveCSS("transition-duration", "0s, 0s");
-  await expect(page.locator("#ilb-container")).toHaveCSS(
-    "transition-duration",
-    "0s",
-  );
+  await expect(page.getByRole("dialog")).toHaveCSS("transition-duration", "0s");
   await page.keyboard.press("ArrowRight");
   // At once, not after the second the gallery is set to
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden({ timeout: 500 });
+  await expect(page.getByRole("dialog")).toBeHidden({ timeout: 500 });
 });
 
 test("animates again once the user no longer prefers reduced motion", async ({
@@ -146,7 +143,7 @@ test("animates again once the user no longer prefers reduced motion", async ({
   await page.getByTestId("slow-transition").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByTestId("slow-transition").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");

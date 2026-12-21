@@ -62,7 +62,7 @@ async function expectFailedVideo(page: Page): Promise<void> {
   await expect(page.locator("#ilb-image")).toHaveCount(0);
   // The lightbox is still usable afterwards
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
 }
 
 async function failVideo(page: Page): Promise<void> {
@@ -153,7 +153,7 @@ test("reports an already failed video only once it is the current item", async (
     .poll(async () => events(page))
     .toStrictEqual(["ilb:start", "ilb:error"]);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByTestId("video").locator("a").first().click();
   await expect(page.locator("img#ilb-image")).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -176,7 +176,7 @@ test("reports a video that fails while opened twice only once", async ({
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByTestId("video").locator("a").nth(1).click();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByTestId("video").locator("a").nth(1).click();
   await failVideo(page);
   await expect

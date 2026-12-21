@@ -51,7 +51,7 @@ test("ignores navigating and closing while closed", async ({ page }) => {
   await press(page, "programmatic_close");
   await settle();
   await expect(page.locator("#ilb-image")).toHaveCount(0);
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await press(page, "programmatic_open");
   await expectImage(page, "images/demo1.jpg");
 });

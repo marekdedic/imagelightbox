@@ -89,6 +89,6 @@ test("stays open when tapping the fullscreen button", async ({ page }) => {
 
 test("closes when tapping the background", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-container").tap({ position: { x: 1, y: 1 } });
+  await page.getByRole("dialog").tap({ position: { x: 1, y: 1 } });
   await expect(page.locator("#ilb-image")).toBeHidden();
 });

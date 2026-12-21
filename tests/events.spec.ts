@@ -100,7 +100,7 @@ test("fires an error event for an image that fails to load", async ({
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   // The lightbox is still usable afterwards
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("identifies the failed image and its link in the error event", async ({
