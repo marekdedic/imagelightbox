@@ -53,7 +53,7 @@ test("moves one image forward when tapping the image", async ({ page }) => {
 
 test("changes the image when tapping a navigation item", async ({ page }) => {
   await open(page, "navigation");
-  await page.locator(".ilb-navigation button").nth(2).tap();
+  await page.getByRole("button", { exact: true, name: "Image 3" }).tap();
   await settle();
   await expectImage(page, "images/demo3.jpg");
 });

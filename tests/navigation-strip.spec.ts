@@ -10,8 +10,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+function item(page: Page, imageNumber: number): Locator {
+  return page.getByRole("button", {
+    exact: true,
+    name: `Image ${imageNumber.toString()}`,
+  });
+}
+
 function items(page: Page): Locator {
-  return page.locator(".ilb-navigation button");
+  return page.getByRole("button", { name: /^Image \d+$/u });
 }
 
 test("can be controlled with the navigation", async ({ page }) => {
@@ -19,15 +26,15 @@ test("can be controlled with the navigation", async ({ page }) => {
   await page.getByTestId("navigation-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await expect(items(page).first()).toBeVisible();
-  await expect(items(page).nth(1)).toBeVisible();
-  await expect(items(page).nth(2)).toBeVisible();
-  await items(page).nth(2).click();
+  await expect(item(page, 1)).toBeVisible();
+  await expect(item(page, 2)).toBeVisible();
+  await expect(item(page, 3)).toBeVisible();
+  await item(page, 3).click();
   await expectImage(page, "images/demo3.jpg");
-  await items(page).nth(1).click();
+  await item(page, 2).click();
   await expectImage(page, "images/demo2.jpg");
   // Clicking the already active item changes nothing
-  await items(page).nth(1).click();
+  await item(page, 2).click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo2.jpg");
 });
@@ -44,8 +51,8 @@ test("keeps the navigation strip intact across reopening", async ({ page }) => {
   await page.getByTestId("navigation-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(items(page)).toHaveCount(3);
-  await expect(items(page).nth(1)).toHaveClass(/ilb-navigation-active/u);
-  await items(page).nth(2).click();
+  await expect(item(page, 2)).toHaveClass(/ilb-navigation-active/u);
+  await item(page, 3).click();
   await expectImage(page, "images/demo3.jpg");
 });
 
@@ -76,7 +83,7 @@ test("shows a navigation item for an image added while closed", async ({
   await page.getByTestId("dynamic-navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
-  await items(page).nth(2).click();
+  await item(page, 3).click();
   await expectImage(page, "images/demo3.jpg");
 });
 
@@ -91,7 +98,7 @@ test("updates the navigation strip for an image added while open", async ({
   await expect(items(page)).toHaveCount(3);
   await settle();
   // The newly added item has to actually navigate to the new image
-  await items(page).nth(2).click();
+  await item(page, 3).click();
   await expectImage(page, "images/demo3.jpg");
-  await expect(items(page).nth(2)).toHaveClass(/ilb-navigation-active/u);
+  await expect(item(page, 3)).toHaveClass(/ilb-navigation-active/u);
 });
