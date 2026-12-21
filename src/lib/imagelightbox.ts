@@ -63,6 +63,8 @@ export class ImageLightbox {
             fullscreen: "Toggle fullscreen",
             navigation: (imageNumber: number): string =>
               `Image ${imageNumber.toString()}`,
+            next: "Next image",
+            previous: "Previous image",
           },
           definedLabels(options?.labels),
         ),

@@ -95,6 +95,8 @@ The `labels` option takes an object with any of the following keys. The ones lef
 | `close`      | `string`                          | `"Close"`                | The close button |
 | `fullscreen` | `string`                          | `"Toggle fullscreen"`    | The fullscreen button |
 | `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
+| `next`       | `string`                          | `"Next image"`           | The right arrow |
+| `previous`   | `string`                          | `"Previous image"`       | The left arrow |
 
 ## Opening the lightbox with a JavaScript call
 

@@ -192,3 +192,26 @@ test("ignores an escape keyup after the window lost focus", async ({
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
 });
+
+test("reaches the controls in order with tab, and activates them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  const container = page.locator("#ilb-container");
+  await page.keyboard.press("Tab");
+  await expect(container.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    container.getByRole("button", { name: "Previous image" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Tab");
+  await expect(
+    container.getByRole("button", { name: "Next image" }),
+  ).toBeFocused();
+  await page.keyboard.press(" ");
+  await expectImage(page, "images/demo2.jpg");
+});

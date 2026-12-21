@@ -273,6 +273,7 @@ new ImageLightbox(
       close: "Zavřít",
       fullscreen: undefined,
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
+      next: "Další",
     },
     navigation: true,
     ...(isTest && { animationSpeed: 0 }),
