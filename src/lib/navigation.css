@@ -10,6 +10,8 @@
 }
 
 .ilb-navigation button {
+  all: unset;
+  box-sizing: border-box;
   width: 1rem;
   height: 1rem;
   border: 1px solid #fff;

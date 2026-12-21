@@ -12,24 +12,36 @@ const DIST = "dist";
  */
 const SAFE = {
   /*
+   * Only as `:focus:not(:focus-visible)`, which a browser without
+   * :focus-visible drops, falling back to the plain :focus rule.
+   */
+  "css-focus-visible": ({ selector, type }) =>
+    type === "rule" &&
+    selector
+      .split(",")
+      .every((part) => /:focus:not\(:focus-visible\)$/u.test(part.trim())),
+  /*
    * Notes 1 and 2 are the two-value `overflow` shorthand and the `clip` value.
    * Only single-value overflow declarations ship.
    */
-  "css-overflow": ({ value }) =>
-    !/\bclip\b/u.test(value) && value.trim().split(/\s+/u).length === 1,
+  "css-overflow": ({ type, value }) =>
+    type === "decl" &&
+    !/\bclip\b/u.test(value) &&
+    value.trim().split(/\s+/u).length === 1,
   /*
    * Note 3 is that old iOS supports only `auto` and `manipulation`. Desktop
    * Safari is flagged only because it has no touch input (note 5), whatever the
    * value.
    */
-  "css-touch-action": ({ value }, { missing, partial }) =>
-    ["auto", "manipulation"].includes(value.trim()) ||
-    (partial === undefined && /^Safari \([^)]*\)$/u.test(missing ?? "")),
+  "css-touch-action": ({ type, value }, { missing, partial }) =>
+    type === "decl" &&
+    (["auto", "manipulation"].includes(value.trim()) ||
+      (partial === undefined && /^Safari \([^)]*\)$/u.test(missing ?? ""))),
   /*
    * Doiuse attributes touch-action to Pointer Events too, whose partial-support
    * notes (releasePointerCapture, the buttons value) concern the script API.
    */
-  pointer: ({ prop }) => prop === "touch-action",
+  pointer: ({ prop, type }) => type === "decl" && prop === "touch-action",
 };
 
 /**
@@ -67,7 +79,6 @@ const problems = (
           onFeatureUsage: ({ feature, featureData, usage }) => {
             if (
               Object.hasOwn(SAFE, feature) &&
-              usage.type === "decl" &&
               SAFE[feature](usage, featureData)
             ) {
               return;

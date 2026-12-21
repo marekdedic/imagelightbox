@@ -1,7 +1,16 @@
+/*
+ * The page's own styles for <button> would otherwise leak into the lightbox
+ * (see #382), so everything is reset first. The styles of each button override
+ * this at the same specificity, so that the page can override them in turn,
+ * which works only as long as this comes before them (see container.ts).
+ */
 .ilb-button {
-  border: none;
+  all: unset;
+  box-sizing: border-box;
   cursor: pointer;
+  display: block;
   font-size: 1rem;
+  text-align: center;
   width: 4rem;
   height: 4rem;
   background-color: rgb(130, 130, 130, 80%);
@@ -12,4 +21,19 @@
 
 .ilb-button:hover {
   background-color: rgb(0, 0, 0, 75%);
+}
+
+/* Dark and light, so that it shows over any image */
+.ilb-button:focus,
+.ilb-navigation button:focus {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #000;
+}
+
+/* A browser without :focus-visible drops this rule, and shows the outline on every focus */
+.ilb-button:focus:not(:focus-visible),
+.ilb-navigation button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }

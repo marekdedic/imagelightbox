@@ -15,6 +15,12 @@ test("names the buttons by default", async ({ page }) => {
   const container = page.locator("#ilb-container");
   await expect(container.getByRole("button", { name: "Close" })).toBeVisible();
   await expect(
+    container.getByRole("button", { name: "Previous image" }),
+  ).toBeVisible();
+  await expect(
+    container.getByRole("button", { name: "Next image" }),
+  ).toBeVisible();
+  await expect(
     container.getByRole("button", { name: "Toggle fullscreen" }),
   ).toBeVisible();
   await expect(
@@ -33,6 +39,10 @@ test("names the buttons with the labels option, keeping the defaults of the labe
   await expectImage(page, "images/demo1.jpg");
   const container = page.locator("#ilb-container");
   await expect(container.getByRole("button", { name: "Zavřít" })).toBeVisible();
+  await expect(container.getByRole("button", { name: "Další" })).toBeVisible();
+  await expect(
+    container.getByRole("button", { name: "Previous image" }),
+  ).toBeVisible();
   await expect(
     container.getByRole("button", { name: "Toggle fullscreen" }),
   ).toBeVisible();

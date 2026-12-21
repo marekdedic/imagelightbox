@@ -78,3 +78,78 @@ test("clears the caption when there is nothing to fall back on", async ({
   // The second link has neither a caption attribute nor an image to take an alt from
   await expect(page.locator("#ilb-caption")).toBeHidden();
 });
+
+test("keeps the page's button styles out of the lightbox", async ({ page }) => {
+  await page.goto("/");
+  await page.addStyleTag({
+    content:
+      "button { padding: 3rem; margin: 3rem; border: 5px solid red; font-size: 3rem; text-transform: uppercase; box-shadow: 0 0 10px red; }",
+  });
+  await page.getByTestId("navigation").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const styles = await page.evaluate(() =>
+    [
+      "#ilb-arrow-left",
+      "#ilb-close-button",
+      "#ilb-fullscreen-button",
+      ".ilb-navigation button",
+    ].map((selector) => {
+      const element = document.querySelector(selector);
+      if (element === null) {
+        return { selector };
+      }
+      const computed = getComputedStyle(element);
+      return {
+        boxShadow: computed.boxShadow,
+        padding: computed.padding,
+        selector,
+        textTransform: computed.textTransform,
+      };
+    }),
+  );
+  for (const style of styles) {
+    expect(style).toStrictEqual({
+      boxShadow: "none",
+      padding: "0px",
+      selector: style.selector,
+      textTransform: "none",
+    });
+  }
+  await expect(page.locator("#ilb-arrow-left")).toHaveCSS(
+    "border-style",
+    "none",
+  );
+  await expect(page.locator("#ilb-arrow-left")).toHaveCSS("width", "64px");
+});
+
+test("keeps the buttons' own styles over the reset", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // The reset coming after the arrows' styles would leave them unpositioned
+  await expect(page.locator("#ilb-arrow-left")).toHaveCSS(
+    "position",
+    "absolute",
+  );
+  await expect(page.locator("#ilb-close-button")).toHaveCSS(
+    "position",
+    "absolute",
+  );
+});
+
+test("lets the page override the arrows' styles", async ({ page }) => {
+  await page.goto("/");
+  await page.addStyleTag({ content: ".ilb-arrow { top: 80%; }" });
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const { arrowTop, containerHeight } = await page.evaluate(() => ({
+    arrowTop: parseFloat(
+      getComputedStyle(document.getElementById("ilb-arrow-left") as Element)
+        .top,
+    ),
+    // Which the arrows are positioned in
+    containerHeight:
+      document.getElementById("ilb-container")?.clientHeight ?? 0,
+  }));
+  expect(arrowTop).toBeCloseTo(containerHeight * 0.8, 0);
+});

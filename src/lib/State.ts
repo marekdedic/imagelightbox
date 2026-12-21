@@ -232,11 +232,17 @@ export function State(
       addActivityIndicatorToDOM();
     }
     addKeyboardNavigation(options, close, previous, next);
-    if (options.arrows) {
-      addArrowsToDOM(previous, next);
-    }
+    // In the order of the tab sequence
     if (options.button) {
       addCloseButtonToDOM(close, options.labels.close);
+    }
+    if (options.arrows) {
+      addArrowsToDOM(
+        previous,
+        next,
+        options.labels.previous,
+        options.labels.next,
+      );
     }
     if (options.fullscreen && fullscreenEnabled) {
       addFullscreenButtonToDOM(options.labels.fullscreen);

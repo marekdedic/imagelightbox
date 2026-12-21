@@ -22,6 +22,7 @@ export function addNavigationItems(count: number): void {
     // The buttons are only ever appended, so each keeps its index
     const index = navigation.children.length;
     const button = document.createElement("button");
+    button.setAttribute("type", "button");
     button.setAttribute("aria-label", buttonLabel(index + 1));
     button.style.transition = `background-color ${buttonSpeed.toString()}ms ease`;
     button.addEventListener("click", () => {
