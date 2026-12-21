@@ -4,6 +4,7 @@ import { toggleFullscreen } from "./fullscreen";
 import "./fullscreen-button.css";
 
 const fullscreenButton = document.createElement("button");
+fullscreenButton.setAttribute("type", "button");
 fullscreenButton.classList.add("ilb-button");
 fullscreenButton.setAttribute("id", "ilb-fullscreen-button");
 fullscreenButton.innerHTML = "&#x26F6;";

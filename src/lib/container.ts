@@ -1,3 +1,10 @@
+/*
+ * The container is loaded before any decoration (the entry point imports the
+ * history first, which imports the container), so the button reset imported
+ * here comes before the styles of every button. The decorations spec checks
+ * that it does.
+ */
+import "./button.css";
 import "./container.css";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 

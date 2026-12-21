@@ -3,6 +3,7 @@ import "./close-button.css";
 import { getContainer } from "./container";
 
 const closeButton = document.createElement("button");
+closeButton.setAttribute("type", "button");
 closeButton.classList.add("ilb-button");
 closeButton.setAttribute("id", "ilb-close-button");
 
