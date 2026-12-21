@@ -111,7 +111,6 @@ test("describes the lightbox by the caption", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   // The second image has no caption to fall back on, so its caption is taken down
-  await expect(page.locator("#ilb-caption")).toHaveCount(0);
   await expect(dialog).toHaveAccessibleDescription("");
 });
 

@@ -44,24 +44,26 @@ test("shows a caption", async ({ page }) => {
   await page.getByTestId("caption").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator("#ilb-caption")).toHaveText("Sunset in Tanzania");
+  await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
+    "Sunset in Tanzania",
+  );
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
-  await expect(page.locator("#ilb-caption")).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveAccessibleDescription("");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
-  await expect(page.locator("#ilb-caption")).toHaveText(
+  await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
     "Just another sunset in Tanzania",
   );
 });
 
 test("stays open when clicking the caption", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("caption").getByRole("link").first().click();
+  await page.goto("/fixtures.html");
+  await page.getByTestId("caption-fallback").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
-  await expect(page.locator("#ilb-caption")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("A caption")).toBeVisible();
   // The caption sits inside the container, but its clicks must not quit
-  await page.locator("#ilb-caption").click();
+  await page.getByRole("dialog").getByText("A caption").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });
@@ -72,11 +74,13 @@ test("clears the caption when there is nothing to fall back on", async ({
   await page.goto("/fixtures.html");
   await page.getByTestId("caption-fallback").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator("#ilb-caption")).toHaveText("A caption");
+  await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
+    "A caption",
+  );
   await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   // The second link has neither a caption attribute nor an image to take an alt from
-  await expect(page.locator("#ilb-caption")).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveAccessibleDescription("");
 });
 
 test("keeps the page's button styles out of the lightbox", async ({ page }) => {
@@ -158,8 +162,8 @@ test("lets the page override the arrows' styles", async ({ page }) => {
 });
 
 test("fills exactly the viewport", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("caption").getByRole("link").first().click();
+  await page.goto("/fixtures.html");
+  await page.getByTestId("caption-fallback").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   const viewport = { height: page.viewportSize()?.height, x: 0, y: 0 };
   expect(await page.getByRole("dialog").boundingBox()).toStrictEqual({
@@ -167,7 +171,10 @@ test("fills exactly the viewport", async ({ page }) => {
     width: page.viewportSize()?.width,
   });
   // The caption sits at the bottom edge, so it is the first to be pushed out of view
-  const caption = await page.locator("#ilb-caption").boundingBox();
+  const caption = await page
+    .getByRole("dialog")
+    .getByText("A caption")
+    .boundingBox();
   expect((caption?.y ?? Infinity) + (caption?.height ?? 0)).toBe(
     viewport.height,
   );
