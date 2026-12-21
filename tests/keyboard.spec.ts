@@ -105,9 +105,12 @@ test("still navigates with the arrows when the keyboard is disabled", async ({
   await page.getByTestId("no-keyboard").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   // Only the keyboard is disabled, the rest of the navigation still works
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
-  await page.locator("#ilb-close-button").dispatchEvent("click");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close" })
+    .dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
   await page.getByTestId("no-keyboard").getByRole("link").nth(2).click();
   await expectImage(page, "images/demo3.jpg");

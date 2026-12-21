@@ -13,7 +13,7 @@ test("has a working history", async ({ page }) => {
   await page.getByTestId("history").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.getByRole("dialog").dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
@@ -113,7 +113,7 @@ test("closes when going back to a history entry without an index", async ({
   await page.evaluate(() => {
     window.history.pushState(null, "", "/?imageLightboxSet=history");
   });
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.goBack();
   await expect(page.locator("#ilb-image")).toBeHidden();
@@ -123,7 +123,7 @@ test("can go forwards through the history", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("history").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.goBack();
   await expectImage(page, "images/demo1.jpg");
@@ -136,7 +136,7 @@ test("has a working history with IDs", async ({ page }) => {
   await page.getByTestId("history-ids").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.getByRole("dialog").dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
@@ -229,7 +229,7 @@ test("follows the URL of a history entry of another script", async ({
   await page.evaluate(() => {
     window.history.pushState({ foo: "bar" }, "");
   });
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.goBack();
   await expectImage(page, "images/demo1.jpg");
@@ -382,7 +382,7 @@ test("keeps ids and set names with special characters in the URL", async ({
   await expectImage(page, "images/demo1.jpg");
   await page.reload();
   await expectImage(page, "images/demo1.jpg");
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   await page.reload();
   await expectImage(page, "images/demo2.jpg");
@@ -424,7 +424,7 @@ test.describe("going back to the entry a permalink was opened from", () => {
   test("from another image", async ({ page }) => {
     await page.goto("/?imageLightboxIndex=0&imageLightboxSet=history");
     await expectImage(page, "images/demo1.jpg");
-    await page.locator("#ilb-arrow-right").click();
+    await page.getByRole("button", { name: "Next image" }).click();
     await expectImage(page, "images/demo2.jpg");
     await page.goBack();
     await expectImage(page, "images/demo1.jpg");
@@ -450,7 +450,7 @@ test.describe("keeps the rest of the URL", () => {
     await expect(page).toHaveURL(
       "/?foo=a%20b&imageLightboxIndex=0&imageLightboxSet=history#gallery",
     );
-    await page.locator("#ilb-arrow-right").click();
+    await page.getByRole("button", { name: "Next image" }).click();
     await expectImage(page, "images/demo2.jpg");
     await expect(page).toHaveURL(
       "/?foo=a%20b&imageLightboxIndex=1&imageLightboxSet=history#gallery",

@@ -13,10 +13,14 @@ test("omits all decorations when they are disabled", async ({ page }) => {
   await page.getByTestId("minimal").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expect(page.locator("#ilb-activity-indicator")).toHaveCount(0);
-  await expect(page.locator("#ilb-arrow-left")).toHaveCount(0);
-  await expect(page.locator("#ilb-arrow-right")).toHaveCount(0);
-  await expect(page.locator("#ilb-close-button")).toHaveCount(0);
-  await expect(page.locator("#ilb-fullscreen-button")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Previous image" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next image" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Toggle fullscreen" }),
+  ).toHaveCount(0);
   await expect(page.getByRole("dialog")).not.toHaveClass("ilb-overlay");
 });
 

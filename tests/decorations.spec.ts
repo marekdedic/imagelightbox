@@ -34,8 +34,8 @@ test("can be closed with the close button", async ({ page }) => {
   await page.getByTestId("basic").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator("#ilb-close-button")).toBeVisible();
-  await page.locator("#ilb-close-button").dispatchEvent("click");
+  await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).dispatchEvent("click");
   await expect(page.locator("#ilb-image")).toBeHidden();
 });
 
@@ -73,7 +73,7 @@ test("clears the caption when there is nothing to fall back on", async ({
   await page.getByTestId("caption-fallback").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.locator("#ilb-caption")).toHaveText("A caption");
-  await page.locator("#ilb-arrow-right").click();
+  await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
   // The second link has neither a caption attribute nor an image to take an alt from
   await expect(page.locator("#ilb-caption")).toBeHidden();
@@ -115,11 +115,14 @@ test("keeps the page's button styles out of the lightbox", async ({ page }) => {
       textTransform: "none",
     });
   }
-  await expect(page.locator("#ilb-arrow-left")).toHaveCSS(
+  await expect(page.getByRole("button", { name: "Previous image" })).toHaveCSS(
     "border-style",
     "none",
   );
-  await expect(page.locator("#ilb-arrow-left")).toHaveCSS("width", "64px");
+  await expect(page.getByRole("button", { name: "Previous image" })).toHaveCSS(
+    "width",
+    "64px",
+  );
 });
 
 test("keeps the buttons' own styles over the reset", async ({ page }) => {
@@ -127,11 +130,11 @@ test("keeps the buttons' own styles over the reset", async ({ page }) => {
   await page.getByTestId("basic").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
   // The reset coming after the arrows' styles would leave them unpositioned
-  await expect(page.locator("#ilb-arrow-left")).toHaveCSS(
+  await expect(page.getByRole("button", { name: "Previous image" })).toHaveCSS(
     "position",
     "absolute",
   );
-  await expect(page.locator("#ilb-close-button")).toHaveCSS(
+  await expect(page.getByRole("button", { name: "Close" })).toHaveCSS(
     "position",
     "absolute",
   );

@@ -27,14 +27,14 @@ test("moves one image forward when tapping the right arrow", async ({
   page,
 }) => {
   await open(page, "basic");
-  await page.locator("#ilb-arrow-right").tap();
+  await page.getByRole("button", { name: "Next image" }).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
 
 test("moves one image back when tapping the left arrow", async ({ page }) => {
   await open(page, "basic", 2);
-  await page.locator("#ilb-arrow-left").tap();
+  await page.getByRole("button", { name: "Previous image" }).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
@@ -82,7 +82,7 @@ test("stays open when tapping the caption", async ({ page }) => {
 
 test("stays open when tapping the fullscreen button", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-fullscreen-button").tap();
+  await page.getByRole("button", { name: "Toggle fullscreen" }).tap();
   await settle();
   await expect(page.locator("#ilb-image")).toBeVisible();
 });
