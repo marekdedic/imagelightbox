@@ -104,3 +104,21 @@ test("describes the lightbox by the caption", async ({ page }) => {
   await expect(page.locator("#ilb-caption")).toHaveCount(0);
   await expect(dialog).toHaveAccessibleDescription("");
 });
+
+test("marks the current navigation dot", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("navigation").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const container = page.locator("#ilb-container");
+  const first = container.getByRole("button", { exact: true, name: "Image 1" });
+  const second = container.getByRole("button", {
+    exact: true,
+    name: "Image 2",
+  });
+  await expect(first).toHaveAttribute("aria-current", "true");
+  await expect(second).not.toHaveAttribute("aria-current");
+  await second.click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(first).not.toHaveAttribute("aria-current");
+  await expect(second).toHaveAttribute("aria-current", "true");
+});

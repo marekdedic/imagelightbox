@@ -62,8 +62,9 @@ export function addNavigationToDOM(
 export function changeNavigationCurrent(currentIndex: number): void {
   for (let i = 0; i < navigation.children.length; i++) {
     navigation.children.item(i)?.classList.remove("ilb-navigation-active");
+    navigation.children.item(i)?.removeAttribute("aria-current");
   }
-  navigation.children
-    .item(currentIndex)
-    ?.classList.add("ilb-navigation-active");
+  const current = navigation.children.item(currentIndex);
+  current?.classList.add("ilb-navigation-active");
+  current?.setAttribute("aria-current", "true");
 }
