@@ -100,7 +100,7 @@ async function holdVideo(page: Page): Promise<void> {
 
 test("doesn't report an error for a video that loads", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
@@ -109,13 +109,13 @@ test("doesn't report an error for a video that loads", async ({ page }) => {
 test("reports a video whose sources fail to load", async ({ page }) => {
   await blockVideo(page, "");
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false video/1"]);
   await expectFailedVideo(page);
   // Each time the video is opened, as it is requested again
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false video/1", "VIDEO false video/1"]);
@@ -134,7 +134,7 @@ test("loads a failed video again when it is opened again", async ({ page }) => {
   await page.goto("/");
   await preloadFailed;
   failing = false;
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
@@ -148,13 +148,13 @@ test("reports an already failed video only once it is the current item", async (
   const preloadFailed = page.waitForEvent("requestfailed");
   await page.goto("/");
   await preloadFailed;
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect
     .poll(async () => events(page))
     .toStrictEqual(["ilb:start", "ilb:error"]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("video").locator("a").first().click();
+  await page.getByTestId("video-1").click();
   await expect(page.locator("img#ilb-image")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect
@@ -174,10 +174,10 @@ test("reports a video that fails while opened twice only once", async ({
   await holdVideo(page);
   // The held video would hold up the load event
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await failVideo(page);
   await expect
     .poll(async () => errors(page))
@@ -199,7 +199,7 @@ test("keeps the indicator of the item an error listener moves on to", async ({
     });
   });
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect
     .poll(async () => events(page))
     .toStrictEqual(["ilb:start", "ilb:error", "ilb:next"]);
@@ -210,7 +210,7 @@ test("keeps the indicator of the item an error listener moves on to", async ({
 test("reports a video given by src that fails to load", async ({ page }) => {
   await blockVideo(page, "?src");
   await page.goto("/fixtures.html");
-  await page.getByTestId("src-video").locator("a").click();
+  await page.getByTestId("src-video-1").click();
   await expect
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false src-video/0"]);
@@ -222,7 +222,7 @@ test("reports a video with preload none that fails to load", async ({
 }) => {
   await blockVideo(page, "?preload-none-missing");
   await page.goto("/fixtures.html");
-  await page.getByTestId("preload-none-video").locator("a").nth(2).click();
+  await page.getByTestId("preload-none-video-3").click();
   await expect
     .poll(async () => errors(page))
     .toStrictEqual(["VIDEO false preload-none-video/2"]);
@@ -232,7 +232,7 @@ test("reports a video with preload none that fails to load", async ({
 test("shows a video whose first source fails", async ({ page }) => {
   await blockVideo(page, "?broken");
   await page.goto("/fixtures.html");
-  await page.getByTestId("fallback-source-video").locator("a").click();
+  await page.getByTestId("fallback-source-video-1").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
@@ -245,7 +245,7 @@ test("doesn't load the href of a video link as an image", async ({ page }) => {
   });
   await page.goto("/fixtures.html");
   // The video is next, so it would be preloaded as an image
-  await page.getByTestId("video-with-href").locator("a").first().click();
+  await page.getByTestId("video-with-href-1").click();
   await expect(page.locator("img#ilb-image")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("video#ilb-image")).toBeVisible();
@@ -268,7 +268,7 @@ test("sets up a gallery with a video with malformed options", async ({
     pageErrors.push(error);
   });
   await page.goto("/fixtures.html");
-  await page.getByTestId("malformed-video").locator("a").first().click();
+  await page.getByTestId("malformed-video-1").click();
   await expect(page.locator("img#ilb-image")).toBeVisible();
   expect(pageErrors).toStrictEqual([]);
   // What was applied before the options turned out malformed isn't loaded
@@ -287,7 +287,7 @@ for (const [index, kind] of [
 ] as const) {
   test(`reports a video with ${kind}`, async ({ page }) => {
     await page.goto("/fixtures.html");
-    await page.getByTestId("malformed-video").locator("a").nth(index).click();
+    await page.getByTestId(`malformed-video-${(index + 1).toString()}`).click();
     await expect
       .poll(async () => errors(page))
       .toStrictEqual([`VIDEO false malformed-video/${index.toString()}`]);

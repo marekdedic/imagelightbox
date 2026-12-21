@@ -16,7 +16,7 @@ function items(page: Page): Locator {
 
 test("can be controlled with the navigation", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("navigation").getByRole("link").first().click();
+  await page.getByTestId("navigation-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page).first()).toBeVisible();
@@ -34,14 +34,14 @@ test("can be controlled with the navigation", async ({ page }) => {
 
 test("keeps the navigation strip intact across reopening", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("navigation").getByRole("link").first().click();
+  await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
   await page.keyboard.press("Escape");
   await expect(page.locator("#ilb-image")).toBeHidden();
   await expect(items(page)).toHaveCount(0);
   // Reopening must neither lose the items nor duplicate them
-  await page.getByTestId("navigation").getByRole("link").nth(1).click();
+  await page.getByTestId("navigation-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(items(page)).toHaveCount(3);
   await expect(items(page).nth(1)).toHaveClass(/ilb-navigation-active/u);
@@ -53,7 +53,7 @@ test("doesn't show navigation items from an unrelated gallery", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("navigation").getByRole("link").first().click();
+  await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
   /*
@@ -73,11 +73,7 @@ test("shows a navigation item for an image added while closed", async ({
   await page
     .getByRole("button", { name: "Add image to the navigation gallery" })
     .click();
-  await page
-    .getByTestId("dynamic-navigation")
-    .getByRole("link")
-    .first()
-    .click();
+  await page.getByTestId("dynamic-navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
   await items(page).nth(2).click();
@@ -88,11 +84,7 @@ test("updates the navigation strip for an image added while open", async ({
   page,
 }) => {
   await page.goto("/fixtures.html");
-  await page
-    .getByTestId("dynamic-navigation")
-    .getByRole("link")
-    .first()
-    .click();
+  await page.getByTestId("dynamic-navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(2);
   await clickThroughModal(page, ".add_image_navigation");

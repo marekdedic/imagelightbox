@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test("omits all decorations when they are disabled", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("minimal").getByRole("link").first().click();
+  await page.getByTestId("minimal-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expect(page.locator("#ilb-activity-indicator")).toHaveCount(0);
   await expect(
@@ -28,7 +28,7 @@ test("stays open on document click when quitOnDocClick is disabled", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("minimal").getByRole("link").first().click();
+  await page.getByTestId("minimal-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.getByRole("dialog").dispatchEvent("click");
   await expectImage(page, "images/demo1.jpg");
@@ -41,7 +41,7 @@ test("quits at both ends of the gallery when quitOnEnd is enabled", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("ArrowRight");
@@ -50,7 +50,7 @@ test("quits at both ends of the gallery when quitOnEnd is enabled", async ({
   await expectImage(page, "images/demo3.jpg");
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#ilb-image")).toBeHidden();
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("ArrowLeft");
@@ -90,7 +90,7 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("quit").getByRole("link").nth(1).click();
+  await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
   // Without quitOnImgClick, a click on the right third would go to the next image
@@ -100,7 +100,7 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
 
 test("ignores images not matching allowedTypes", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByTestId("allowedtypes").getByRole("link").first();
+  const link = page.getByTestId("allowedtypes-1");
   await expect(link).toHaveAttribute("href", "images/demo1.jpg");
   await link.click();
   // The link was never registered, so the browser just follows it
@@ -110,12 +110,11 @@ test("ignores images not matching allowedTypes", async ({ page }) => {
 
 test("requires a dot before an allowedTypes extension", async ({ page }) => {
   await page.goto("/fixtures.html");
-  const links = page.getByTestId("allowedtypes-extension").getByRole("link");
-  await links.first().click();
+  await page.getByTestId("allowedtypes-extension-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
   await expect(page.locator("#ilb-image")).toHaveCount(0);
-  await links.nth(1).click();
+  await page.getByTestId("allowedtypes-extension-2").click();
   await expect(page).toHaveURL(/images\/notjpg$/u);
   await expect(page.locator("#ilb-image")).toHaveCount(0);
 });

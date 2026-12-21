@@ -75,7 +75,7 @@ async function imageCentre(page: Page): Promise<[number, number]> {
 
 async function openMiddleImage(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("quit").getByRole("link").nth(1).click();
+  await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
 }
@@ -154,7 +154,7 @@ test("swipes again once zoomed back out", async ({ page }) => {
    * a page without a device-width viewport, the docs page among them.
    */
   await page.goto("/fixtures.html");
-  await page.getByTestId("no-keyboard").getByRole("link").nth(1).click();
+  await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
   const initialScale = await viewportScale(page);

@@ -143,7 +143,7 @@ test("makes the page fullscreen and back with the fullscreen button", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Toggle fullscreen" }),
@@ -166,7 +166,7 @@ test("keeps the lightbox open when clicking the fullscreen button", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page);
   // The button click must not bubble up to the quitOnDocClick handler
@@ -182,7 +182,7 @@ test("removes the fullscreen button when the lightbox closes", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(
     page.getByRole("button", { name: "Toggle fullscreen" }),
   ).toBeVisible();
@@ -194,7 +194,7 @@ test("removes the fullscreen button when the lightbox closes", async ({
 
 test("leaves fullscreen when the lightbox closes", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page);
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -212,7 +212,7 @@ test("doesn't leave a fullscreen it didn't enter when the lightbox closes", asyn
 }) => {
   await page.goto("/");
   await fakeFullscreenAPI(page, { initial: "html" });
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
@@ -226,7 +226,7 @@ test("does nothing when the page is already fullscreen on its own", async ({
 }) => {
   await page.goto("/");
   await fakeFullscreenAPI(page, { initial: "html" });
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await page.keyboard.press("Escape");
@@ -241,7 +241,7 @@ test("makes the page fullscreen over another fullscreen element", async ({
 }) => {
   await page.goto("/");
   await fakeFullscreenAPI(page, { initial: "body" });
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await expect
@@ -257,7 +257,7 @@ test("survives the browser throwing from the fullscreen API", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.evaluate(() => {
     // The legacy API throws synchronously instead of returning a rejected promise
@@ -275,7 +275,7 @@ test("keeps the lightbox over the page in real fullscreen", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
@@ -288,7 +288,7 @@ test("keeps the lightbox over the page in real fullscreen", async ({
 
 test("leaves real fullscreen when the lightbox closes", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await expect.poll(async () => await realFullscreenElement(page)).toBe("HTML");
@@ -302,7 +302,7 @@ test("leaves fullscreen granted after the lightbox closed", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true });
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -317,7 +317,7 @@ test("leaves fullscreen granted after the lightbox closed", async ({
 
 test("ignores clicks while waiting for fullscreen", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true });
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -334,7 +334,7 @@ test("keeps the focus on the fullscreen button in real fullscreen", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).focus();
   await page.keyboard.press("Enter");
@@ -346,7 +346,7 @@ test("keeps the focus on the fullscreen button in real fullscreen", async ({
 
 test("keeps a video in real fullscreen over the lightbox", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await addVideoFullscreenKey(page);
   await page.keyboard.press("v");
@@ -368,7 +368,7 @@ test("leaves real fullscreen after a video was fullscreen on top of it", async (
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await addVideoFullscreenKey(page);
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -389,7 +389,7 @@ test("leaves real fullscreen after a video was fullscreen on top of it", async (
 test("waits for the legacy API to grant fullscreen", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true, legacy: true });
   // Paused, so that the request can't give up on its timeout
@@ -412,7 +412,7 @@ test("enters fullscreen again after its fullscreen over another element was left
 }) => {
   await page.goto("/");
   await fakeFullscreenAPI(page, { initial: "body" });
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await expect
@@ -433,7 +433,7 @@ test("leaves real fullscreen when closed while a video is fullscreen", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
+  await page.getByTestId("video-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await addVideoFullscreenKey(page);
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -452,7 +452,7 @@ test("leaves real fullscreen when closed while a video is fullscreen", async ({
 
 test("notices the legacy fullscreen being left", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { legacy: true });
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -475,14 +475,14 @@ test("ignores clicks while the previous fullscreen is being left", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { deferredExit: true });
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   // Reopened while the page is still leaving the previous fullscreen
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   await grantExit(page);
@@ -499,7 +499,7 @@ test("gives up on a legacy request the browser never answers", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true, legacy: true });
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();

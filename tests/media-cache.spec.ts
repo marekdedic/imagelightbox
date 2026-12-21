@@ -28,7 +28,7 @@ test("keeps the most recently shown images and drops older ones", async ({
   page,
 }) => {
   await page.goto("/fixtures.html");
-  await page.getByTestId("cached-images").getByRole("link").first().click();
+  await page.getByTestId("cached-images-1").click();
   await expectImage(page, "images/demo1.jpg?cached");
   await mark(page, "first");
   await page.keyboard.press("ArrowRight");
@@ -48,7 +48,7 @@ test("keeps the most recently shown images and drops older ones", async ({
 for (const gallery of ["uncached-images", "negative-cache"]) {
   test(`keeps no images with cachedImages in ${gallery}`, async ({ page }) => {
     await page.goto("/fixtures.html");
-    await page.getByTestId(gallery).getByRole("link").first().click();
+    await page.getByTestId(`${gallery}-1`).click();
     await expectImage(page, "images/demo1.jpg");
     await mark(page, "first");
     await page.keyboard.press("ArrowRight");
@@ -73,7 +73,7 @@ test("loads a failed image again when it is shown again", async ({ page }) => {
     });
     return fired;
   });
-  await page.getByTestId("cached-images").getByRole("link").nth(3).click();
+  await page.getByTestId("cached-images-4").click();
   await expect
     .poll(async () => errors.jsonValue())
     .toStrictEqual(["ilb:error"]);

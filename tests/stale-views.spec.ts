@@ -60,7 +60,7 @@ async function holdImage(
 }
 
 async function openProgrammatic(page: Page, index: number): Promise<void> {
-  await page.getByTestId("programmatic").getByRole("link").nth(index).click();
+  await page.getByTestId(`programmatic-${(index + 1).toString()}`).click();
 }
 
 test("ignores an image that loads after the lightbox moved past it", async ({
@@ -129,7 +129,7 @@ test("ignores an image of a closed gallery that fails while another one is open"
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  await page.getByTestId("no-keyboard-1").click();
   const failed = page.waitForEvent("requestfailed", (request) =>
     request.url().endsWith("images/demo3.jpg"),
   );

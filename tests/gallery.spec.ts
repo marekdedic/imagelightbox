@@ -11,10 +11,8 @@ test.beforeEach(async ({ page }) => {
 test("can add images dynamically", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add another image" }).click();
-  await expect(
-    page.getByTestId("dynamic").getByRole("link").nth(3),
-  ).toBeVisible();
-  await page.getByTestId("dynamic").getByRole("link").nth(3).click();
+  await expect(page.getByTestId("dynamic-4")).toBeVisible();
+  await page.getByTestId("dynamic-4").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo4.jpg");
 });
@@ -22,10 +20,8 @@ test("can add images dynamically", async ({ page }) => {
 test("doesn't add the same image to a gallery twice", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add another image" }).click();
-  await expect(
-    page.getByTestId("dynamic").getByRole("link").nth(3),
-  ).toBeVisible();
-  await page.getByTestId("dynamic").getByRole("link").first().click();
+  await expect(page.getByTestId("dynamic-4")).toBeVisible();
+  await page.getByTestId("dynamic-1").click();
   await expectImage(page, "images/demo1.jpg");
   /*
    * `addImages` was called with the pre-existing links as well, so if they were
@@ -43,7 +39,7 @@ test("doesn't add the same image to a gallery twice", async ({ page }) => {
 
 test("uses srcset and sizes for responsive images", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("responsive").locator("a").first().click();
+  await page.getByTestId("responsive-1").click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expect(page.locator("#ilb-image")).toHaveAttribute(
     "srcset",
@@ -64,7 +60,7 @@ test("survives a gallery whose selector matches nothing", async ({ page }) => {
   });
   await page.goto("/fixtures.html");
   // The empty gallery is constructed on load, so the rest only works if it did not throw
-  await page.getByTestId("programmatic").getByRole("link").first().click();
+  await page.getByTestId("programmatic-1").click();
   await expectImage(page, "images/demo1.jpg");
   expect(errors).toStrictEqual([]);
 });

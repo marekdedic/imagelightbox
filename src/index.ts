@@ -110,6 +110,8 @@ document
 
     const newAnchor = document.createElement("a");
     newAnchor.dataset["imagelightbox"] = "dynamic";
+    newAnchor.dataset["testid"] =
+      `dynamic-${(linkContainer?.children.length ?? 0).toString()}`;
     newAnchor.href = "images/demo4.jpg";
     newLi.appendChild(newAnchor);
 

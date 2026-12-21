@@ -27,9 +27,9 @@
             <section>
                 <h2>Basic example</h2>
                 <ul data-testid="basic">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="basic"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="basic"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="basic"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="basic-1" href="images/demo1.jpg" data-imagelightbox="basic"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="basic-2" href="images/demo2.jpg" data-imagelightbox="basic"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="basic-3" href="images/demo3.jpg" data-imagelightbox="basic"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="basic"]'));
@@ -38,17 +38,17 @@ new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="basic"]'));
                 <h2>HTML5 responsive image example</h2>
                 <ul data-testid="responsive">
                     <li>
-                        <a data-ilb2-srcset="images/demo1.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                        <a data-testid="responsive-1" data-ilb2-srcset="images/demo1.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
                             <img src="images/thumb1.jpg">
                         </a>
                     </li>
                     <li>
-                        <a data-ilb2-srcset="images/demo2.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                        <a data-testid="responsive-2" data-ilb2-srcset="images/demo2.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
                             <img src="images/thumb2.jpg">
                         </a>
                     </li>
                     <li>
-                        <a data-ilb2-srcset="images/demo3.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                        <a data-testid="responsive-3" data-ilb2-srcset="images/demo3.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
                             <img src="images/thumb3.jpg">
                         </a>
                     </li>
@@ -60,9 +60,9 @@ new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="responsive"]'
 
                 <h2>Video support</h2>
                 <ul data-testid="video">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="video"><img src="images/thumb1.jpg"></a></li>
-					<li><a data-ilb2-video='{"controls":"controls", "autoplay":false, "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="video"><img src="images/video-thumb.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="video"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="video-1" href="images/demo1.jpg" data-imagelightbox="video"><img src="images/thumb1.jpg"></a></li>
+					<li><a data-testid="video-2" data-ilb2-video='{"controls":"controls", "autoplay":false, "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="video"><img src="images/video-thumb.jpg"></a></li>
+                    <li><a data-testid="video-3" href="images/demo3.jpg" data-imagelightbox="video"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 Add data-ilb2-video to the link, containing the parameters of a HTML5 video tag as JSON. You can also include a sources field - a list of source tags similarily encoded.
 
@@ -71,9 +71,9 @@ new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="responsive"]'
 
                 <h2>Minimal example</h2>
                 <ul data-testid="minimal">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="minimal"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="minimal"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="minimal"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="minimal-1" href="images/demo1.jpg" data-imagelightbox="minimal"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="minimal-2" href="images/demo2.jpg" data-imagelightbox="minimal"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="minimal-3" href="images/demo3.jpg" data-imagelightbox="minimal"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -91,9 +91,9 @@ new ImageLightbox(
 
                 <h2>With caption</h2>
                 <ul data-testid="caption">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="caption" data-ilb2-caption="Sunset in Tanzania"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="caption"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="caption"><img src="images/thumb3.jpg" alt="Just another sunset in Tanzania"></a></li>
+                    <li><a data-testid="caption-1" href="images/demo1.jpg" data-imagelightbox="caption" data-ilb2-caption="Sunset in Tanzania"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="caption-2" href="images/demo2.jpg" data-imagelightbox="caption"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="caption-3" href="images/demo3.jpg" data-imagelightbox="caption"><img src="images/thumb3.jpg" alt="Just another sunset in Tanzania"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -106,9 +106,9 @@ new ImageLightbox(
 
                 <h2>With navigation</h2>
                 <ul data-testid="navigation">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="navigation"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="navigation"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="navigation"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="navigation-1" href="images/demo1.jpg" data-imagelightbox="navigation"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="navigation-2" href="images/demo2.jpg" data-imagelightbox="navigation"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="navigation-3" href="images/demo3.jpg" data-imagelightbox="navigation"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -121,9 +121,9 @@ new ImageLightbox(
 
                 <h2>Quit behavior</h2>
                 <ul data-testid="quit">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="quit"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="quit"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="quit"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="quit-1" href="images/demo1.jpg" data-imagelightbox="quit"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="quit-2" href="images/demo2.jpg" data-imagelightbox="quit"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="quit-3" href="images/demo3.jpg" data-imagelightbox="quit"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="quit"]'), {
@@ -138,9 +138,9 @@ new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="quit"]'), {
 
                 <h2>With history & permalinks</h2>
                 <ul data-testid="history">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="history"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="history"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="history"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="history-1" href="images/demo1.jpg" data-imagelightbox="history"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="history-2" href="images/demo2.jpg" data-imagelightbox="history"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="history-3" href="images/demo3.jpg" data-imagelightbox="history"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -154,9 +154,9 @@ new ImageLightbox(
 
                 <h2>History with ids</h2>
                 <ul data-testid="history-ids">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="history-ids" data-ilb2-id="img1"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="history-ids" data-ilb2-id="img2"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="history-ids" data-ilb2-id="img3"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="history-ids-1" href="images/demo1.jpg" data-imagelightbox="history-ids" data-ilb2-id="img1"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="history-ids-2" href="images/demo2.jpg" data-imagelightbox="history-ids" data-ilb2-id="img2"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="history-ids-3" href="images/demo3.jpg" data-imagelightbox="history-ids" data-ilb2-id="img3"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -171,9 +171,9 @@ new ImageLightbox(
                 <h2>Filter images by extension</h2>
                 <h3>Allow gif only</h3>
                 <ul data-testid="allowedtypes">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="allowedtypes-1" href="images/demo1.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="allowedtypes-2" href="images/demo2.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="allowedtypes-3" href="images/demo3.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(
@@ -208,9 +208,9 @@ document
 
                 <h2>Dynamically adding images</h2>
                 <ul class="demo_dynamic" data-testid="dynamic">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="dynamic"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="dynamic"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="dynamic"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="dynamic-1" href="images/demo1.jpg" data-imagelightbox="dynamic"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="dynamic-2" href="images/demo2.jpg" data-imagelightbox="dynamic"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="dynamic-3" href="images/demo3.jpg" data-imagelightbox="dynamic"><img src="images/thumb3.jpg"></a></li>
                 </ul>
                 <button class="add_image">Add another image</button>
                 <pre><code>
@@ -247,10 +247,10 @@ document
             <section>
                 <h2>Events</h2>
                 <ul data-testid="events">
-                    <li><a href="images/demo1.jpg" data-imagelightbox="events"><img src="images/thumb1.jpg"></a></li>
-                    <li><a href="images/demo2.jpg" data-imagelightbox="events"><img src="images/thumb2.jpg"></a></li>
-                    <li><a href="images/demo3.jpg" data-imagelightbox="events"><img src="images/thumb3.jpg"></a></li>
-                    <li><a href="images/demo44.jpg" data-imagelightbox="events"><img src="images/thumb4.jpg"></a></li>
+                    <li><a data-testid="events-1" href="images/demo1.jpg" data-imagelightbox="events"><img src="images/thumb1.jpg"></a></li>
+                    <li><a data-testid="events-2" href="images/demo2.jpg" data-imagelightbox="events"><img src="images/thumb2.jpg"></a></li>
+                    <li><a data-testid="events-3" href="images/demo3.jpg" data-imagelightbox="events"><img src="images/thumb3.jpg"></a></li>
+                    <li><a data-testid="events-4" href="images/demo44.jpg" data-imagelightbox="events"><img src="images/thumb4.jpg"></a></li>
                 </ul>
                 <pre><code>
 new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="events"]'));

@@ -23,7 +23,7 @@ async function open(
   path = "/",
 ): Promise<void> {
   await page.goto(path);
-  await page.getByTestId(gallery).getByRole("link").nth(index).click();
+  await page.getByTestId(`${gallery}-${(index + 1).toString()}`).click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await settle();
 }

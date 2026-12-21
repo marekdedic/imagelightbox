@@ -26,8 +26,7 @@ for (const { index, media, name, testId } of galleries) {
     page,
   }) => {
     await page.goto("/");
-    // A video link has no href, so it has no link role
-    await page.getByTestId(testId).locator("a").nth(index).click();
+    await page.getByTestId(`${testId}-${(index + 1).toString()}`).click();
     await expect(page.locator(`${media}#ilb-image`)).toBeVisible();
     await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
     const results = await new AxeBuilder({ page })

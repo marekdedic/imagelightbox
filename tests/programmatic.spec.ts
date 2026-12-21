@@ -75,7 +75,7 @@ test("can be triggered from a button on the page", async ({ page }) => {
 
 test("doesn't open while another gallery is open", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   await clickThroughModal(page, ".trigger_lightbox");
   await settle();
