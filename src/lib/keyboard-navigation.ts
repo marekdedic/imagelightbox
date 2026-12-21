@@ -47,9 +47,11 @@ export function addKeyboardNavigation(
   previousImage: () => void,
   nextImage: () => void,
 ): void {
-  if (!options.enableKeyboard) {
-    return;
-  }
+  /*
+   * Escape closes the lightbox even with the keyboard navigation disabled, as
+   * the page behind the modal dialog is inert, so without a close button there
+   * would be no other way out for a keyboard user.
+   */
   keyHandler = (e): void => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -57,6 +59,9 @@ export function addKeyboardNavigation(
         escapeReleased = false;
         closeLightbox();
       }
+    }
+    if (!options.enableKeyboard) {
+      return;
     }
     /*
      * The native controls of a focused video seek on the arrow keydown without

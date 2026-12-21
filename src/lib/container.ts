@@ -22,7 +22,7 @@ let closeLightbox: (() => void) | null = null;
 /*
  * A modal dialog is closed by the browser on a close request (escape, the
  * Android back button). Closing is driven by the lightbox itself instead - on
- * escape by the keyboard navigation, if it is enabled. Browsers without
+ * escape by the keyboard navigation. Browsers without
  * `closedby` let the page cancel a close request only once per user
  * activation, so there a repeated one still closes the dialog and the lightbox
  * has to follow.
