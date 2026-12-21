@@ -215,3 +215,15 @@ test("reaches the controls in order with tab, and activates them", async ({
   await page.keyboard.press(" ");
   await expectImage(page, "images/demo2.jpg");
 });
+
+test("returns the focus to the link on closing", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByTestId("basic").getByRole("link").nth(1);
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(link).toBeFocused();
+});

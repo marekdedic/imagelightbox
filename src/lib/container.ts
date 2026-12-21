@@ -23,11 +23,16 @@ if (!modal) {
   container.classList.add("ilb-fallback");
   // An unknown element has no role of its own, which a <dialog> has
   container.setAttribute("role", "dialog");
+  container.setAttribute("aria-modal", "true");
+  // To take the focus on opening, as its buttons are added only after that
+  container.setAttribute("tabindex", "-1");
 }
 // Only while the caption is in the container, as a missing element describes nothing
 container.setAttribute("aria-describedby", "ilb-caption");
 // From opening until the closing transition has finished
 let inUse = false;
+// What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
+let focusBeforeOpening: Element | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
 /*
@@ -55,6 +60,67 @@ window.addEventListener(
     if (cancelEscape && inUse && e.key === "Escape") {
       e.preventDefault();
     }
+  },
+  true,
+);
+/*
+ * The page behind the fallback overlay isn't inert, so focus that lands on it
+ * is brought back, as a modal dialog keeps it: on Tab past an end of the
+ * overlay, around to its other end, and after a skip over its buttons (Safari
+ * doesn't tab to them by default) or a page script focusing the page, to its
+ * start. Tabbing inside the overlay is left to the browser.
+ */
+// Also what the page may add to the lightbox, e.g. from an ilb:start listener
+const focusableSelector = [
+  "a[href]",
+  "area[href]",
+  "audio[controls]",
+  "button",
+  "iframe",
+  "input",
+  "select",
+  "textarea",
+  "video[controls]",
+  "[contenteditable]",
+  "[tabindex]",
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(", ");
+// The direction of the last Tab, which focus leaving the overlay came from
+let tabbedBackwards = false;
+window.addEventListener(
+  "keydown",
+  (e): void => {
+    if (e.key === "Tab") {
+      tabbedBackwards = e.shiftKey;
+    }
+  },
+  true,
+);
+document.addEventListener(
+  "focusin",
+  (e): void => {
+    if (
+      modal ||
+      !inUse ||
+      (e.target instanceof Node && container.contains(e.target))
+    ) {
+      return;
+    }
+    const focusable = Array.from(
+      container.querySelectorAll<HTMLElement>(focusableSelector),
+    );
+    if (tabbedBackwards) {
+      focusable.reverse();
+    }
+    // Disabled or hidden ones don't take the focus
+    for (const element of focusable) {
+      element.focus({ preventScroll: true });
+      if (document.activeElement === element) {
+        return;
+      }
+    }
+    container.focus({ preventScroll: true });
   },
   true,
 );
@@ -106,7 +172,9 @@ export function addContainerToDOM(
   if (modal) {
     container.showModal();
   } else {
+    focusBeforeOpening = document.activeElement;
     container.classList.add("ilb-fallback-open");
+    container.focus({ preventScroll: true });
   }
   container.onclick = attachOnclick
     ? (e): void => {
@@ -151,6 +219,14 @@ export function removeContainerFromDOM(): void {
   document.body.classList.remove("ilb-body");
   inUse = false;
   closeLightbox = null;
+  // Once the overlay no longer keeps the focus, and before the release callback may open the next gallery. Unless the page has taken the element away.
+  if (
+    focusBeforeOpening instanceof HTMLElement &&
+    focusBeforeOpening.isConnected
+  ) {
+    focusBeforeOpening.focus({ preventScroll: true });
+  }
+  focusBeforeOpening = null;
   const callback = releaseCallback;
   releaseCallback = null;
   callback?.();
