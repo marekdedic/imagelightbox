@@ -42,6 +42,14 @@ const SAFE = {
    * notes (releasePointerCapture, the buttons value) concern the script API.
    */
   pointer: ({ prop, type }) => type === "decl" && prop === "touch-action",
+  /*
+   * A browser that doesn't know the media feature doesn't match it, and keeps
+   * the animations, as it would without the query.
+   */
+  "prefers-reduced-motion": ({ name, params, type }) =>
+    type === "atrule" &&
+    name === "media" &&
+    /^\(prefers-reduced-motion:\s*reduce\)$/u.test(params.trim()),
 };
 
 /**

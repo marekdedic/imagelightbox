@@ -34,3 +34,9 @@
     transform: scale(0.75);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  #ilb-activity-indicator div {
+    animation: none;
+  }
+}
