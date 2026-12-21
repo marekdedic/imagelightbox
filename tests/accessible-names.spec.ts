@@ -148,3 +148,10 @@ test("announces the position with the labels option", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("status")).toHaveText("Obrázek 2 z 2");
 });
+
+test("tells that the links open a dialog", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByTestId("basic").getByRole("link").first(),
+  ).toHaveAttribute("aria-haspopup", "dialog");
+});

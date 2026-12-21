@@ -317,6 +317,7 @@ export function State(
       ),
     );
     for (const image of validImages) {
+      image.setAttribute("aria-haspopup", "dialog");
       image.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
