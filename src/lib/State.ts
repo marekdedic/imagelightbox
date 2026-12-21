@@ -34,7 +34,12 @@ import {
   addNavigationToDOM,
   changeNavigationCurrent,
 } from "./navigation";
-import { addStatusToDOM, setStatus } from "./status";
+import {
+  addStatusToDOM,
+  announceLoading,
+  cancelLoadingAnnouncement,
+  setStatus,
+} from "./status";
 import { TransitionDirection } from "./TransitionDirection";
 
 export interface State {
@@ -110,6 +115,8 @@ export function State(
       close,
       failed: (target): void => {
         removeActivityIndicatorFromDOM();
+        // Nothing is loading any more
+        setStatus("", "");
         getContainer().dispatchEvent(
           new CustomEvent("ilb:error", {
             bubbles: true,
@@ -158,6 +165,7 @@ export function State(
 
     removeKeyboardNavigation();
     leaveFullscreen();
+    cancelLoadingAnnouncement();
 
     if (options.history && !skipHistory) {
       pushQuitToHistory(dispatching > 0);
@@ -193,6 +201,7 @@ export function State(
 
     if (options.activity) {
       addActivityIndicatorToDOM();
+      announceLoading(options.labels.loading);
     }
     changeNavigationCurrent(index);
 
@@ -253,6 +262,7 @@ export function State(
     addStatusToDOM();
     if (options.activity) {
       addActivityIndicatorToDOM();
+      announceLoading(options.labels.loading);
     }
     addKeyboardNavigation(options, close, previous, next);
     // In the order of the tab sequence
@@ -317,6 +327,7 @@ export function State(
       ),
     );
     for (const image of validImages) {
+      image.setAttribute("aria-haspopup", "dialog");
       image.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();

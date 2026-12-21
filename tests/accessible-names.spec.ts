@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "playwright-test-coverage";
 
 import { currentImage, expectImage } from "./helpers";
@@ -147,4 +149,136 @@ test("announces the position with the labels option", async ({ page }) => {
   await page.getByTestId("custom-labels").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("status")).toHaveText("Obrázek 2 z 2");
+});
+
+test("tells that the links open a dialog", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByTestId("basic").getByRole("link").first(),
+  ).toHaveAttribute("aria-haspopup", "dialog");
+});
+
+test("names a video by its description", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("video-description").locator("a").first().click();
+  await expect(page.getByRole("dialog").locator("video")).toHaveAttribute(
+    "aria-label",
+    "A video thumbnail alt",
+  );
+});
+
+test("leaves a video without a description unnamed", async ({ page }) => {
+  await page.goto("/");
+  // A video link has no href, so it has no link role
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(page.locator("video#ilb-image")).not.toHaveAttribute(
+    "aria-label",
+  );
+});
+
+/*
+ * Requests for the image are held until the returned function is called, so
+ * that it stays loading.
+ */
+async function holdImage(page: Page, src: string): Promise<() => void> {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/${src}`, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
+test("announces an image that takes long to load", async ({ page }) => {
+  const release = await holdImage(page, "images/demo2.jpg");
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expect(page.getByRole("status")).toHaveText("Loading");
+  release();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("status")).toHaveText("Image 2 of 3");
+});
+
+test("announces loading with the labels option", async ({ page }) => {
+  const release = await holdImage(page, "images/demo1.jpg");
+  await page.goto("/fixtures.html");
+  await page.getByTestId("custom-labels").getByRole("link").first().click();
+  await expect(page.getByRole("status")).toHaveText("Načítání");
+  release();
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("doesn't announce loading for an image that loads at once", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // Past the delay of the loading announcement
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+  await expect(page.getByRole("status")).toHaveText("Image 1 of 3");
+});
+
+test("doesn't announce loading without the activity indicator", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo1.jpg");
+  await page.goto("/");
+  await page.getByTestId("minimal").getByRole("link").first().click();
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+  await expect(page.getByRole("status")).toHaveText("");
+  release();
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("stops announcing loading when the image fails", async ({ page }) => {
+  await page.route("**/images/demo2.jpg", async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1500);
+    });
+    await route.abort();
+  });
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expect(page.getByRole("status")).toHaveText("Loading");
+  await expect(page.getByRole("status")).toHaveText("");
+});
+
+test("doesn't announce loading while the lightbox closes", async ({ page }) => {
+  const release = await holdImage(page, "images/demo2.jpg");
+  await page.goto("/fixtures.html");
+  // A slow gallery, so that the loading announcement would come during the closing transition
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    const texts: Array<string> = [];
+    const status = document.getElementById("ilb-status");
+    if (status !== null) {
+      new MutationObserver(() => {
+        texts.push(status.textContent);
+      }).observe(status, {
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+    }
+    (window as unknown as { statusTexts: Array<string> }).statusTexts = texts;
+  });
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { statusTexts: Array<string> }).statusTexts,
+    ),
+  ).not.toContain("Loading");
+  release();
 });

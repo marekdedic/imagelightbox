@@ -1,5 +1,6 @@
 import type { Media } from "./interfaces/Media";
 
+import { mediaDescription } from "./description";
 import { LoadingImage } from "./LoadingImage";
 import { PreloadedVideo } from "./PreloadedVideo";
 
@@ -38,7 +39,7 @@ export function MediaCache(cachedImages: number): MediaCache {
     link: HTMLAnchorElement,
     options: string,
   ): PreloadedVideo {
-    const video = PreloadedVideo(options);
+    const video = PreloadedVideo(options, mediaDescription(link));
     videos.set(link, video);
     dropOnFailure(videos, link, video);
     return video;

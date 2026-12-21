@@ -273,12 +273,20 @@ new ImageLightbox(
       close: "Zavřít",
       dialog: "Galerie",
       fullscreen: undefined,
+      loading: "Načítání",
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
       next: "Další",
       position: (imageNumber, imageCount): string =>
         `Obrázek ${imageNumber.toString()} z ${imageCount.toString()}`,
     },
     navigation: true,
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);
+
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="video-description"]'),
+  {
     ...(isTest && { animationSpeed: 0 }),
   },
 );
