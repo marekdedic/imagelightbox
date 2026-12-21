@@ -14,9 +14,16 @@ export interface PreloadedVideo extends Media {
   request(): void;
 }
 
-export function PreloadedVideo(videoOptions: string): PreloadedVideo {
+export function PreloadedVideo(
+  videoOptions: string,
+  // What the video shows, for screen readers, empty if nothing is known
+  description: string,
+): PreloadedVideo {
   const videoElement = document.createElement("video");
   videoElement.setAttribute("id", "ilb-image");
+  if (description !== "") {
+    videoElement.setAttribute("aria-label", description);
+  }
   videoElement.preload = "metadata";
   // The video starts loading when it is created, so it usually settles before anything waits for it
   const settlement = Settlement();

@@ -282,3 +282,10 @@ new ImageLightbox(
     ...(isTest && { animationSpeed: 0 }),
   },
 );
+
+new ImageLightbox(
+  document.querySelectorAll('a[data-imagelightbox="video-description"]'),
+  {
+    ...(isTest && { animationSpeed: 0 }),
+  },
+);

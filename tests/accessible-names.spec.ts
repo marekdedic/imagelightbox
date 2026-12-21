@@ -155,3 +155,22 @@ test("tells that the links open a dialog", async ({ page }) => {
     page.getByTestId("basic").getByRole("link").first(),
   ).toHaveAttribute("aria-haspopup", "dialog");
 });
+
+test("names a video by its description", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("video-description").locator("a").first().click();
+  await expect(page.getByRole("dialog").locator("video")).toHaveAttribute(
+    "aria-label",
+    "A video thumbnail alt",
+  );
+});
+
+test("leaves a video without a description unnamed", async ({ page }) => {
+  await page.goto("/");
+  // A video link has no href, so it has no link role
+  await page.getByTestId("video").locator("a").nth(1).click();
+  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(page.locator("video#ilb-image")).not.toHaveAttribute(
+    "aria-label",
+  );
+});
