@@ -49,11 +49,17 @@ export interface State {
 
 export function State(
   // The lightbox options
-  options: ResolvedOptions,
+  configuredOptions: ResolvedOptions,
   // The value of data-imagelightbox on the images
   lightboxSet: string,
   initialImages: Array<HTMLAnchorElement>,
 ): State {
+  /*
+   * A copy, as the animation speed is set anew on each opening, and the items
+   * read it from here. It stays the same while the gallery is open, so that a
+   * change of the preference can't come in between a transition and its timer.
+   */
+  const options: ResolvedOptions = Object.assign({}, configuredOptions);
   // The clickable images in the lightbox
   const targetImages: Array<HTMLAnchorElement> = [];
 
@@ -233,6 +239,11 @@ export function State(
     if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
     }
+    options.animationSpeed = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+      ? 0
+      : configuredOptions.animationSpeed;
     addContainerToDOM(
       options.animationSpeed,
       options.quitOnDocClick,

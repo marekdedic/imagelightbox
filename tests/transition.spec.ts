@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage } from "./helpers";
+import { currentImage, expectImage } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -120,3 +120,57 @@ for (const [gallery, description] of [
     ).toBe("0");
   });
 }
+
+test("doesn't animate when the user prefers reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(currentImage(page)).toHaveCSS("transition-duration", "0s, 0s");
+  await expect(page.locator("#ilb-container")).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
+  await page.keyboard.press("ArrowRight");
+  // At once, not after the second the gallery is set to
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-container")).toBeHidden({ timeout: 500 });
+});
+
+test("animates again once the user no longer prefers reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(currentImage(page)).toHaveCSS("transition-duration", "1s, 1s");
+});
+
+test("stops the activity indicator pulsing when the user prefers reduced motion", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Held, so that the activity indicator stays up
+  await page.route("**/images/demo1.jpg", async (route) => {
+    await released;
+    await route.continue();
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("slow-transition").getByRole("link").first().click();
+  await expect(page.locator("#ilb-activity-indicator div")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  release();
+  await expectImage(page, "images/demo1.jpg");
+});

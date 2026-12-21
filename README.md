@@ -71,7 +71,7 @@ The available options are:
 | ---------------- | --------- | ------------- | --- |
 | `activity`       | `boolean` | `true`        | Whether to show an activity indicator when loading or changing the images |
 | `allowedTypes`   | `string`  | `""`          | A list of allowed file types. Use an empty string to allow any type. |
-| `animationSpeed` | `number`  | `250`         | The duration (in milliseconds) of all animations |
+| `animationSpeed` | `number`  | `250`         | The duration (in milliseconds) of all animations. When the user prefers reduced motion, there are no animations at all. |
 | `arrows`         | `boolean` | `true`        | Whether to show navigation arrows |
 | `button`         | `boolean` | `true`        | Whether to show a close button |
 | `cachedImages`   | `number`  | `25`          | How many of the most recently shown images to keep loaded, so that they are shown again without loading. `0` loads an image again each time it is shown. Videos are always kept, unless they fail to load. |
