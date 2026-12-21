@@ -75,3 +75,32 @@ test("leaves the alt text empty when there is nothing to take it from", async ({
   await expectImage(page, "images/demo3.jpg");
   await expect(currentImage(page)).toHaveAttribute("alt", "");
 });
+
+test("names the lightbox", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(
+    page.getByRole("dialog", { name: "Image gallery" }),
+  ).toBeVisible();
+});
+
+test("names the lightbox with the labels option", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("custom-labels").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("dialog", { name: "Galerie" })).toBeVisible();
+});
+
+test("describes the lightbox by the caption", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("caption").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const dialog = page.getByRole("dialog", { name: "Image gallery" });
+  await expect(dialog).toHaveAccessibleDescription("Sunset in Tanzania");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  // The second image has no caption to fall back on, so its caption is taken down
+  await expect(page.locator("#ilb-caption")).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleDescription("");
+});

@@ -1,9 +1,9 @@
 import "./caption.css";
 import { getContainer } from "./container";
 
-const caption = document.createElement("caption");
+// Not a <p>, so that the page's paragraph styles (margins, widths) don't reach it
+const caption = document.createElement("div");
 caption.setAttribute("id", "ilb-caption");
-caption.textContent = "&nbsp;";
 caption.addEventListener("click", (e) => {
   e.stopPropagation();
 });

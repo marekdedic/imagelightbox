@@ -21,7 +21,11 @@ document.body.appendChild(container);
 const modal = typeof container.showModal === "function";
 if (!modal) {
   container.classList.add("ilb-fallback");
+  // An unknown element has no role of its own, which a <dialog> has
+  container.setAttribute("role", "dialog");
 }
+// Only while the caption is in the container, as a missing element describes nothing
+container.setAttribute("aria-describedby", "ilb-caption");
 // From opening until the closing transition has finished
 let inUse = false;
 let releaseCallback: (() => void) | null = null;
@@ -92,7 +96,9 @@ export function addContainerToDOM(
   animationSpeed: number,
   attachOnclick: boolean,
   close: () => void,
+  label: string,
 ): void {
+  container.setAttribute("aria-label", label);
   container.classList.remove("ilb-overlay");
   inUse = true;
   closeLightbox = close;

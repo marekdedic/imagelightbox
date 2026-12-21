@@ -71,3 +71,19 @@ test("doesn't open another gallery from the page behind", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
 });
+
+test("gives the overlay the role of a dialog, and names it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("basic").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  // The test browsers know <dialog> even here, so the role is checked as the attribute
+  await expect(page.locator("#ilb-container")).toHaveAttribute(
+    "role",
+    "dialog",
+  );
+  await expect(
+    page.getByRole("dialog", { name: "Image gallery" }),
+  ).toBeVisible();
+});

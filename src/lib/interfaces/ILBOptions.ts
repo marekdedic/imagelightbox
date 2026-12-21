@@ -3,6 +3,7 @@
  */
 export interface ILBLabels {
   close: string;
+  dialog: string;
   fullscreen: string;
   // Images are numbered from 1
   navigation(imageNumber: number): string;
