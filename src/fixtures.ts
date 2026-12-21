@@ -273,6 +273,7 @@ new ImageLightbox(
       close: "Zavřít",
       dialog: "Galerie",
       fullscreen: undefined,
+      loading: "Načítání",
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
       next: "Další",
       position: (imageNumber, imageCount): string =>

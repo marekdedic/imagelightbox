@@ -95,6 +95,7 @@ The `labels` option takes an object with any of the following keys. The ones lef
 | `close`      | `string`                          | `"Close"`                | The close button |
 | `dialog`     | `string`                          | `"Image gallery"`        | The lightbox itself. Its caption, if shown, is its description. |
 | `fullscreen` | `string`                          | `"Toggle fullscreen"`    | The fullscreen button |
+| `loading`    | `string`                          | `"Loading"`              | Announced when an image has been loading for a second, if `activity` is enabled |
 | `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
 | `next`       | `string`                          | `"Next image"`           | The right arrow |
 | `position`   | `(imageNumber: number, imageCount: number) => string` | ``(n, count) => `Image ${n} of ${count}` `` | Announced each time an image is shown, followed by its description (the `alt` of the thumbnail, or its caption). Images are numbered from 1. |

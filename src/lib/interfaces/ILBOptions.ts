@@ -5,6 +5,8 @@ export interface ILBLabels {
   close: string;
   dialog: string;
   fullscreen: string;
+  // Announced once an image has been loading for a while, if the activity indicator is shown
+  loading: string;
   // Images are numbered from 1
   navigation(imageNumber: number): string;
   next: string;

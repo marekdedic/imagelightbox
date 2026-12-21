@@ -62,6 +62,7 @@ export class ImageLightbox {
             close: "Close",
             dialog: "Image gallery",
             fullscreen: "Toggle fullscreen",
+            loading: "Loading",
             navigation: (imageNumber: number): string =>
               `Image ${imageNumber.toString()}`,
             next: "Next image",
