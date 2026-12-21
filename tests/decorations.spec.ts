@@ -44,14 +44,14 @@ test("shows a caption", async ({ page }) => {
   await page.getByTestId("caption").getByRole("link").first().click();
   await expect(page.locator("#ilb-image")).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByText("Sunset in Tanzania")).toHaveId("ilb-caption");
+  await expect(page.locator("#ilb-caption")).toHaveText("Sunset in Tanzania");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   await expect(page.locator("#ilb-caption")).toBeHidden();
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
-  await expect(page.getByText("Just another sunset in Tanzania")).toHaveId(
-    "ilb-caption",
+  await expect(page.locator("#ilb-caption")).toHaveText(
+    "Just another sunset in Tanzania",
   );
 });
 
@@ -72,7 +72,7 @@ test("clears the caption when there is nothing to fall back on", async ({
   await page.goto("/fixtures.html");
   await page.getByTestId("caption-fallback").getByRole("link").first().click();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByText("A caption")).toHaveId("ilb-caption");
+  await expect(page.locator("#ilb-caption")).toHaveText("A caption");
   await page.locator("#ilb-arrow-right").click();
   await expectImage(page, "images/demo2.jpg");
   // The second link has neither a caption attribute nor an image to take an alt from

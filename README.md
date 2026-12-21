@@ -97,6 +97,7 @@ The `labels` option takes an object with any of the following keys. The ones lef
 | `fullscreen` | `string`                          | `"Toggle fullscreen"`    | The fullscreen button |
 | `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
 | `next`       | `string`                          | `"Next image"`           | The right arrow |
+| `position`   | `(imageNumber: number, imageCount: number) => string` | ``(n, count) => `Image ${n} of ${count}` `` | Announced each time an image is shown, followed by its description (the `alt` of the thumbnail, or its caption). Images are numbered from 1. |
 | `previous`   | `string`                          | `"Previous image"`       | The left arrow |
 
 ## Opening the lightbox with a JavaScript call

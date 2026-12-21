@@ -86,12 +86,12 @@ test("keeps a caption set while the previous one fades out", async ({
   // The first image has set its empty caption, which is now fading out
   await loaded;
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByText("A caption")).toHaveId("ilb-caption");
+  await expect(page.locator("#ilb-caption")).toHaveText("A caption");
   // Past the fade-out of the first image's empty caption
   await new Promise((resolve) => {
     setTimeout(resolve, 1500);
   });
-  await expect(page.getByText("A caption")).toHaveId("ilb-caption");
+  await expect(page.locator("#ilb-caption")).toHaveText("A caption");
 });
 
 for (const [gallery, description] of [

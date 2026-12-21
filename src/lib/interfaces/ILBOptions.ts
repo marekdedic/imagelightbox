@@ -8,6 +8,8 @@ export interface ILBLabels {
   // Images are numbered from 1
   navigation(imageNumber: number): string;
   next: string;
+  // Announced on each image shown, images are numbered from 1
+  position(imageNumber: number, imageCount: number): string;
   previous: string;
 }
 

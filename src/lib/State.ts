@@ -15,6 +15,7 @@ import {
   removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
+import { mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
@@ -33,6 +34,7 @@ import {
   addNavigationToDOM,
   changeNavigationCurrent,
 } from "./navigation";
+import { addStatusToDOM, setStatus } from "./status";
 import { TransitionDirection } from "./TransitionDirection";
 
 export interface State {
@@ -119,6 +121,10 @@ export function State(
           );
         }
         const index = targetImages.indexOf(image);
+        setStatus(
+          options.labels.position(index + 1, targetImages.length),
+          mediaDescription(image),
+        );
         // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
         if (options.preloadNext && index + 1 < targetImages.length) {
           mediaCache.get(targetImages[index + 1]);
@@ -233,6 +239,7 @@ export function State(
       close,
       options.labels.dialog,
     );
+    addStatusToDOM();
     if (options.activity) {
       addActivityIndicatorToDOM();
     }

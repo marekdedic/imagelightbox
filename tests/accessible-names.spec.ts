@@ -122,3 +122,29 @@ test("marks the current navigation dot", async ({ page }) => {
   await expect(first).not.toHaveAttribute("aria-current");
   await expect(second).toHaveAttribute("aria-current", "true");
 });
+
+test("announces the position and description of each image", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("caption").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Image 1 of 3Sunset in Tanzania");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  // Nothing describes the second image
+  await expect(status).toHaveText("Image 2 of 3");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+  await expect(status).toHaveText(
+    "Image 3 of 3Just another sunset in Tanzania",
+  );
+});
+
+test("announces the position with the labels option", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("custom-labels").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("status")).toHaveText("Obrázek 2 z 2");
+});
