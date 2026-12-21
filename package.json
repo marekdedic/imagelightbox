@@ -89,6 +89,7 @@
   ],
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.4.0",
     "@eslint/css": "^2.0.0",
     "@eslint/js": "^10.0.1",
