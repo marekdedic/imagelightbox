@@ -76,7 +76,7 @@ The available options are:
 | `button`         | `boolean` | `true`        | Whether to show a close button |
 | `cachedImages`   | `number`  | `25`          | How many of the most recently shown images to keep loaded, so that they are shown again without loading. `0` loads an image again each time it is shown. Videos are always kept, unless they fail to load. |
 | `caption`        | `boolean` | `false`       | Whether to show image captions, if they are available |
-| `enableKeyboard` | `boolean` | `true`        | Whether to enable keyboard navigation (previous/next with arrows, Escape to exit) |
+| `enableKeyboard` | `boolean` | `true`        | Whether to enable keyboard navigation (previous/next with arrows). Escape closes the lightbox regardless, unless the page stops the propagation of its `keyup` event. |
 | `history`        | `boolean` | `false`       | Whether to save the current lightbox state to the browser history and add perma-linkable URLs |
 | `labels`         | `Partial<ILBLabels>` | see below | The accessible names of the lightbox controls, read by screen readers |
 | `fullscreen`     | `boolean` | `true`        | Whether to show a button that switches the page to fullscreen |
