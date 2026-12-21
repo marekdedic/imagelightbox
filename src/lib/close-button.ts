@@ -6,7 +6,8 @@ const closeButton = document.createElement("button");
 closeButton.classList.add("ilb-button");
 closeButton.setAttribute("id", "ilb-close-button");
 
-export function addCloseButtonToDOM(onclick: () => void): void {
+export function addCloseButtonToDOM(onclick: () => void, label: string): void {
+  closeButton.setAttribute("aria-label", label);
   closeButton.onclick = (e): void => {
     e.stopPropagation();
     onclick();

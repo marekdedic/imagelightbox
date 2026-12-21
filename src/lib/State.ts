@@ -1,4 +1,4 @@
-import type { ILBOptions } from "./interfaces/ILBOptions";
+import type { ResolvedOptions } from "./interfaces/ILBOptions";
 
 import {
   addActivityIndicatorToDOM,
@@ -47,7 +47,7 @@ export interface State {
 
 export function State(
   // The lightbox options
-  options: ILBOptions,
+  options: ResolvedOptions,
   // The value of data-imagelightbox on the images
   lightboxSet: string,
   initialImages: Array<HTMLAnchorElement>,
@@ -236,10 +236,10 @@ export function State(
       addArrowsToDOM(previous, next);
     }
     if (options.button) {
-      addCloseButtonToDOM(close);
+      addCloseButtonToDOM(close, options.labels.close);
     }
     if (options.fullscreen && fullscreenEnabled) {
-      addFullscreenButtonToDOM();
+      addFullscreenButtonToDOM(options.labels.fullscreen);
     }
     if (options.overlay) {
       darkenOverlay();
@@ -259,6 +259,7 @@ export function State(
         () => currentImage,
         change,
         options.animationSpeed,
+        (imageNumber) => options.labels.navigation(imageNumber),
       );
     }
 

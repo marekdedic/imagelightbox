@@ -12,6 +12,7 @@ fullscreenButton.addEventListener("click", (e): void => {
   toggleFullscreen();
 });
 
-export function addFullscreenButtonToDOM(): void {
+export function addFullscreenButtonToDOM(label: string): void {
+  fullscreenButton.setAttribute("aria-label", label);
   getContainer().appendChild(fullscreenButton);
 }

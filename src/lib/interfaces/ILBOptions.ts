@@ -1,3 +1,13 @@
+/**
+ * The accessible names of the lightbox controls, read by screen readers.
+ */
+export interface ILBLabels {
+  close: string;
+  fullscreen: string;
+  // Images are numbered from 1
+  navigation(imageNumber: number): string;
+}
+
 export interface ILBOptions {
   activity: boolean;
   allowedTypes: string;
@@ -10,10 +20,16 @@ export interface ILBOptions {
   fullscreen: boolean;
   gutter: number;
   history: boolean;
+  labels: Partial<ILBLabels>;
   navigation: boolean;
   overlay: boolean;
   preloadNext: boolean;
   quitOnDocClick: boolean;
   quitOnEnd: boolean;
   quitOnImgClick: boolean;
+}
+
+// With the label defaults filled in
+export interface ResolvedOptions extends ILBOptions {
+  labels: ILBLabels;
 }
