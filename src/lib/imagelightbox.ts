@@ -65,6 +65,8 @@ export class ImageLightbox {
             navigation: (imageNumber: number): string =>
               `Image ${imageNumber.toString()}`,
             next: "Next image",
+            position: (imageNumber: number, imageCount: number): string =>
+              `Image ${imageNumber.toString()} of ${imageCount.toString()}`,
             previous: "Previous image",
           },
           definedLabels(options?.labels),

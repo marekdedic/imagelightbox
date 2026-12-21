@@ -275,6 +275,8 @@ new ImageLightbox(
       fullscreen: undefined,
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
       next: "Další",
+      position: (imageNumber, imageCount): string =>
+        `Obrázek ${imageNumber.toString()} z ${imageCount.toString()}`,
     },
     navigation: true,
     ...(isTest && { animationSpeed: 0 }),

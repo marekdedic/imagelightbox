@@ -1,5 +1,6 @@
 import type { Media } from "./interfaces/Media";
 
+import { mediaDescription } from "./description";
 import { Settlement } from "./Settlement";
 
 export interface LoadingImage extends Media {
@@ -17,12 +18,7 @@ export function LoadingImage(image: HTMLAnchorElement): LoadingImage {
     settlement.settle(false);
   });
   imageElement.setAttribute("id", "ilb-image");
-  // An empty thumbnail alt only says that the thumbnail is decorative, so the caption may still describe the image
-  const thumbnailAlt = image.getElementsByTagName("img").item(0)?.alt ?? "";
-  imageElement.setAttribute(
-    "alt",
-    thumbnailAlt === "" ? (image.dataset["ilb2Caption"] ?? "") : thumbnailAlt,
-  );
+  imageElement.setAttribute("alt", mediaDescription(image));
   imageElement.setAttribute("src", image.getAttribute("href") ?? "");
   imageElement.setAttribute("srcset", image.dataset["ilb2Srcset"] ?? "");
   imageElement.setAttribute("sizes", image.dataset["ilb2Sizes"] ?? "");

@@ -104,3 +104,47 @@ test("describes the lightbox by the caption", async ({ page }) => {
   await expect(page.locator("#ilb-caption")).toHaveCount(0);
   await expect(dialog).toHaveAccessibleDescription("");
 });
+
+test("marks the current navigation dot", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("navigation").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const container = page.locator("#ilb-container");
+  const first = container.getByRole("button", { exact: true, name: "Image 1" });
+  const second = container.getByRole("button", {
+    exact: true,
+    name: "Image 2",
+  });
+  await expect(first).toHaveAttribute("aria-current", "true");
+  await expect(second).not.toHaveAttribute("aria-current");
+  await second.click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(first).not.toHaveAttribute("aria-current");
+  await expect(second).toHaveAttribute("aria-current", "true");
+});
+
+test("announces the position and description of each image", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("caption").getByRole("link").first().click();
+  await expectImage(page, "images/demo1.jpg");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Image 1 of 3Sunset in Tanzania");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  // Nothing describes the second image
+  await expect(status).toHaveText("Image 2 of 3");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+  await expect(status).toHaveText(
+    "Image 3 of 3Just another sunset in Tanzania",
+  );
+});
+
+test("announces the position with the labels option", async ({ page }) => {
+  await page.goto("/fixtures.html");
+  await page.getByTestId("custom-labels").getByRole("link").nth(1).click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("status")).toHaveText("Obrázek 2 z 2");
+});
