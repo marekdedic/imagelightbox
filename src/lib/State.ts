@@ -118,6 +118,10 @@ export function State(
         removeActivityIndicatorFromDOM();
         // Nothing is loading any more
         setStatus("", "");
+        if (options.caption) {
+          // The one shown belongs to the previous image
+          setCaption("", options.animationSpeed);
+        }
         getContainer().dispatchEvent(
           new CustomEvent("ilb:error", {
             bubbles: true,

@@ -83,6 +83,26 @@ test("clears the caption when there is nothing to fall back on", async ({
   await expect(page.getByRole("dialog")).toHaveAccessibleDescription("");
 });
 
+test("clears the caption when the next image fails to load", async ({
+  page,
+}) => {
+  await page.route("**/images/demo2.jpg", async (route) => {
+    await route.abort();
+  });
+  await page.goto("/options.html");
+  await page.getByTestId("caption-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleDescription("Sunset in Tanzania");
+  await page.keyboard.press("ArrowRight");
+  await expect(media(page)).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleDescription("");
+  await expect(dialog.getByText("Sunset in Tanzania")).toBeHidden();
+  await page.keyboard.press("ArrowLeft");
+  await expectImage(page, "images/demo1.jpg");
+  await expect(dialog).toHaveAccessibleDescription("Sunset in Tanzania");
+});
+
 test("keeps the page's button styles out of the lightbox", async ({ page }) => {
   await page.goto("/options.html");
   await page.addStyleTag({
