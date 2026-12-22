@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 const ILB_EVENTS = [
   "ilb:start",
@@ -33,16 +33,16 @@ test.beforeEach(async ({ page }) => {
 test("fires start and loaded events when opening", async ({ page }) => {
   const events = collectEvents(page);
   await page.goto("/");
-  await page.getByTestId("events").getByRole("link").first().click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.getByTestId("events-1").click();
+  await expect(media(page)).toBeVisible();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
 });
 
 test("fires next and previous events when navigating", async ({ page }) => {
   const events = collectEvents(page);
   await page.goto("/");
-  await page.getByTestId("events").getByRole("link").first().click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.getByTestId("events-1").click();
+  await expect(media(page)).toBeVisible();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
@@ -66,20 +66,20 @@ test("fires next and previous events when navigating", async ({ page }) => {
 test("fires a quit event when closing", async ({ page }) => {
   const events = collectEvents(page);
   await page.goto("/");
-  await page.getByTestId("events").getByRole("link").first().click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.getByTestId("events-1").click();
+  await expect(media(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   await expect.poll(() => events).toContain("ilb:quit");
 });
 
 test("quits exactly once on escape", async ({ page }) => {
   const events = collectEvents(page);
   await page.goto("/");
-  await page.getByTestId("events").getByRole("link").first().click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await page.getByTestId("events-1").click();
+  await expect(media(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   await settle();
   /*
    * Escape reaches both the dialog and the keyboard navigation, so a single
@@ -93,21 +93,21 @@ test("fires an error event for an image that fails to load", async ({
 }) => {
   const events = collectEvents(page);
   await page.goto("/");
-  await page.getByTestId("events").getByRole("link").nth(3).click();
+  await page.getByTestId("events-4").click();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:error"]);
   // The image never loads, so it is never shown and the spinner is taken down
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   // The lightbox is still usable afterwards
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("identifies the failed image and its link in the error event", async ({
   page,
 }) => {
   await page.goto("/");
-  const link = page.getByTestId("events").getByRole("link").nth(3);
+  const link = page.getByTestId("events-4");
   await page.evaluate(() => {
     document.addEventListener("ilb:error", (e) => {
       Object.assign(window, { ilbErrorDetail: e.detail });

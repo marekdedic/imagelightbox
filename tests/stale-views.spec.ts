@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { currentImage, expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 type Outcome = "fail" | "load";
 
@@ -22,11 +22,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
-  const box = await currentImage(page).boundingBox();
+  const box = await media(page).boundingBox();
   if (box === null) {
     throw new Error("The image is not displayed");
   }
-  await currentImage(page).click({
+  await media(page).click({
     position: { x: side === "left" ? 5 : box.width - 5, y: box.height / 2 },
   });
 }
@@ -60,7 +60,7 @@ async function holdImage(
 }
 
 async function openProgrammatic(page: Page, index: number): Promise<void> {
-  await page.getByTestId("programmatic").getByRole("link").nth(index).click();
+  await page.getByTestId(`programmatic-${(index + 1).toString()}`).click();
 }
 
 test("ignores an image that loads after the lightbox moved past it", async ({
@@ -128,8 +128,8 @@ test("ignores an image of a closed gallery that fails while another one is open"
   await page.goto("/fixtures.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
-  await page.getByTestId("no-keyboard").getByRole("link").first().click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("no-keyboard-1").click();
   const failed = page.waitForEvent("requestfailed", (request) =>
     request.url().endsWith("images/demo3.jpg"),
   );
@@ -153,7 +153,7 @@ test("ignores an image that loads after its gallery was closed and reopened", as
   await page.goto("/fixtures.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -220,7 +220,7 @@ test("keeps navigating on a second click on the outgoing image", async ({
   });
   await expectImage(page, "images/demo3.jpg");
   await settle();
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(await events(page)).not.toContain("ilb:quit");
 });
 
@@ -257,7 +257,7 @@ test("keeps navigating on a second swipe on the outgoing image", async ({
   });
   await expectImage(page, "images/demo3.jpg");
   await settle();
-  await expect(page.locator("#ilb-container")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
   expect(await events(page)).not.toContain("ilb:quit");
 });
 
@@ -295,7 +295,7 @@ test("shows an image that loads another srcset candidate after failing", async (
   await expect.poll(async () => events(page)).toStrictEqual(["ilb:error"]);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   await page.setViewportSize({ height: 600, width: 1800 });
-  await expect(currentImage(page)).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expect
     .poll(async () => events(page))
     .toStrictEqual(["ilb:error", "ilb:loaded"]);

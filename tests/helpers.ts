@@ -14,19 +14,31 @@ export async function clickThroughModal(
   }, selector);
 }
 
-/**
- * The lightbox keeps the outgoing image in the DOM until its transition
- * finishes, so `#ilb-image` briefly matches two elements. The incoming image is
- * appended last, which makes `.last()` the way to look at it, except for an
- * image turning back while it is still leaving, which keeps its place.
- */
-export function currentImage(page: Page): Locator {
-  return page.locator("#ilb-image").last();
+// Waits for the outgoing image or video to be gone as well
+export async function expectImage(page: Page, src: string): Promise<void> {
+  await expect
+    .poll(async () =>
+      media(page).evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute("src")),
+      ),
+    )
+    .toStrictEqual([src]);
 }
 
-export async function expectImage(page: Page, src: string): Promise<void> {
-  await expect(currentImage(page)).toHaveAttribute("src", src);
-  await expect(page.locator("#ilb-image")).toHaveCount(1);
+/**
+ * The images in the lightbox, of which there are two during a transition, as
+ * the outgoing one stays until it finishes. One that nothing describes has an
+ * empty alt, and with it the presentation role.
+ */
+export function image(page: Page): Locator {
+  const dialog = lightbox(page);
+  return dialog
+    .getByRole("img", { includeHidden: true })
+    .or(dialog.getByRole("presentation", { includeHidden: true }));
+}
+
+export function media(page: Page): Locator {
+  return image(page).or(video(page));
 }
 
 /**
@@ -50,4 +62,17 @@ export async function settle(): Promise<void> {
   await new Promise((resolve) => {
     setTimeout(resolve, 500);
   });
+}
+
+/**
+ * A video has no role, so it is located by the description that all the demo
+ * and fixture videos share, except for those testing the description itself.
+ */
+export function video(page: Page): Locator {
+  return lightbox(page).getByLabel("A lake at sunset");
+}
+
+// Even while closed, so that media left behind in it is found as well
+function lightbox(page: Page): Locator {
+  return page.getByRole("dialog", { includeHidden: true });
 }

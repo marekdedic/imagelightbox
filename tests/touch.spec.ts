@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { currentImage, expectImage, settle } from "./helpers";
+import { expectImage, media, settle, video } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
  */
 async function openMiddleImage(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByTestId("quit").getByRole("link").nth(1).click();
+  await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
 }
@@ -115,7 +115,7 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").nth(2).click();
+  await page.getByTestId("basic-3").click();
   await expectImage(page, "images/demo3.jpg");
   await settle();
   expect(
@@ -125,7 +125,7 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
       ["pointerup", 100],
     ]),
   ).toMatchObject({ left: "-200px" });
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
 });
 
 test("doesn't drag an outgoing image on a second swipe", async ({ page }) => {
@@ -179,7 +179,7 @@ test("follows the finger while swiping", async ({ page }) => {
     ["pointerdown", 100],
     ["pointermove", 130],
   ]);
-  await expect(currentImage(page)).toHaveCSS("left", "30px");
+  await expect(media(page)).toHaveCSS("left", "30px");
 });
 
 test("ignores a swipe shorter than the threshold", async ({ page }) => {
@@ -187,14 +187,14 @@ test("ignores a swipe shorter than the threshold", async ({ page }) => {
   await swipe(page, 100, 130);
   await expectImage(page, "images/demo2.jpg");
   // The image snaps back into place
-  await expect(currentImage(page)).toHaveCSS("left", "0px");
+  await expect(media(page)).toHaveCSS("left", "0px");
 });
 
 test("ignores a cancelled swipe", async ({ page }) => {
   await openMiddleImage(page);
   await swipe(page, 300, 100, "pointercancel");
   await expectImage(page, "images/demo2.jpg");
-  await expect(currentImage(page)).toHaveCSS("left", "0px");
+  await expect(media(page)).toHaveCSS("left", "0px");
 });
 
 test("doesn't navigate on a pinch", async ({ page }) => {
@@ -302,7 +302,7 @@ test("takes a click right after a finger swipe for a click", async ({
   await openMiddleImage(page);
   await swipe(page, 300, 100);
   await clickIncomingImage(page);
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
 });
 
 for (const type of ["keydown", "pointerdown"] as const) {
@@ -312,7 +312,7 @@ for (const type of ["keydown", "pointerdown"] as const) {
     await openMiddleImage(page);
     await penSwipe(page);
     await clickIncomingImage(page, type);
-    await expect(page.locator("#ilb-image")).toHaveCount(0);
+    await expect(media(page)).toHaveCount(0);
   });
 }
 
@@ -323,8 +323,8 @@ test("takes a click a while after a pen swipe for a click", async ({
   await penSwipe(page);
   await expectImage(page, "images/demo3.jpg");
   await settle();
-  await currentImage(page).dispatchEvent("click");
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await media(page).dispatchEvent("click");
+  await expect(media(page)).toHaveCount(0);
 });
 
 test("still swipes after a pointer it couldn't capture", async ({ page }) => {
@@ -375,7 +375,7 @@ test("still drags the image out with a mouse", async ({
         });
       }),
   );
-  const box = await currentImage(page).boundingBox();
+  const box = await media(page).boundingBox();
   const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
   const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
   await page.mouse.move(x, y);
@@ -388,12 +388,12 @@ test("still drags the image out with a mouse", async ({
 
 test("moves one item on a swipe of a video shown before", async ({ page }) => {
   await page.goto("/fixtures.html");
-  await page.getByTestId("video-without-controls").locator("a").nth(1).click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await page.getByTestId("video-without-controls-2").click();
+  await expect(video(page)).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
   await page.keyboard.press("ArrowLeft");
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(video(page)).toBeVisible();
   await settle();
   const events = await page.evaluateHandle(() => {
     const fired: Array<string> = [];
@@ -413,8 +413,8 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
 
 test("doesn't swipe a video with controls", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("video").locator("a").nth(1).click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await page.getByTestId("video-2").click();
+  await expect(video(page)).toBeVisible();
   await settle();
   // A drag along the seek bar reaches the video as a touch on the video itself
   expect(
@@ -425,8 +425,8 @@ test("doesn't swipe a video with controls", async ({ page }) => {
   ).toMatchObject({ left: "0px" });
   await touch(page, [["pointerup", 100]]);
   await settle();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
-  await expect(page.locator("#ilb-image")).toHaveCount(1);
+  await expect(video(page)).toBeVisible();
+  await expect(media(page)).toHaveCount(1);
 });
 
 /*

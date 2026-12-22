@@ -40,19 +40,24 @@ test.beforeEach(async ({ page }) => {
 
 test("is hidden until opened", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#ilb-container")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
+    1,
+  );
   // An empty element counts as hidden for Playwright, so check the CSS itself
-  await expect(page.locator("#ilb-container")).toHaveCSS("display", "none");
+  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCSS(
+    "display",
+    "none",
+  );
 });
 
 test("opens, navigates and closes", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await expect(page.locator("#ilb-container")).toHaveClass(/ilb-fallback/u);
-  await expect(page.locator("#ilb-container")).toBeVisible();
-  await expect(page.locator("#ilb-container")).toHaveCSS("position", "fixed");
-  expect(await page.locator("#ilb-container").boundingBox()).toStrictEqual({
+  await expect(page.getByRole("dialog")).toHaveClass(/ilb-fallback/u);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCSS("position", "fixed");
+  expect(await page.getByRole("dialog").boundingBox()).toStrictEqual({
     height: page.viewportSize()?.height,
     width: page.viewportSize()?.width,
     x: 0,
@@ -60,25 +65,30 @@ test("opens, navigates and closes", async ({ page }) => {
   });
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
-  await page.locator("#ilb-container").dispatchEvent("click");
-  await expect(page.locator("#ilb-container")).toHaveCSS("display", "none");
+  await page.getByRole("dialog").dispatchEvent("click");
+  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCSS(
+    "display",
+    "none",
+  );
   // Stays in the page, so that listeners on it keep receiving events
-  await expect(page.locator("#ilb-container")).toHaveCount(1);
+  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
+    1,
+  );
 });
 
 test("can be opened again after closing", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
-  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
 });
 
 test("doesn't open another gallery from the page behind", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   // The page behind isn't inert, so a page script can still click its links
   await page.evaluate(() => {
@@ -97,13 +107,10 @@ test("gives the overlay the role of a dialog, and names it", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().click();
+  await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   // The test browsers know <dialog> even here, so the role is checked as the attribute
-  await expect(page.locator("#ilb-container")).toHaveAttribute(
-    "role",
-    "dialog",
-  );
+  await expect(page.getByRole("dialog")).toHaveAttribute("role", "dialog");
   await expect(
     page.getByRole("dialog", { name: "Image gallery" }),
   ).toBeVisible();
@@ -111,7 +118,7 @@ test("gives the overlay the role of a dialog, and names it", async ({
 
 test("moves the focus into the overlay on opening", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   expect(
@@ -125,10 +132,10 @@ test("moves the focus into the overlay on opening", async ({ page }) => {
 
 test("keeps tabbing inside the overlay", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
-  const container = page.locator("#ilb-container");
+  const container = page.getByRole("dialog");
   const close = container.getByRole("button", { name: "Close" });
   const fullscreen = container.getByRole("button", {
     name: "Toggle fullscreen",
@@ -151,24 +158,24 @@ test("keeps the focus on the overlay without any controls", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("minimal").getByRole("link").first().focus();
+  await page.getByTestId("minimal-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("#ilb-container")).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeFocused();
   await tabPastTheEnd(page);
-  await expect(page.locator("#ilb-container")).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeFocused();
 });
 
 test("returns the focus to the link on closing", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByTestId("basic").getByRole("link").nth(1);
+  const link = page.getByTestId("basic-2");
   await link.focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(link).toBeFocused();
 });
 
@@ -176,18 +183,18 @@ test("brings back the focus that a page script moves to the page", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   // Also how focus lands on the page when Safari tabs past the buttons, which it skips by default
-  await page.getByTestId("minimal").getByRole("link").first().focus();
+  await page.getByTestId("minimal-1").focus();
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
 });
 
 test("tabs past a button the page hides", async ({ page }) => {
   await page.goto("/");
   await page.addStyleTag({ content: "#ilb-arrow-right { display: none; }" });
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Tab");
@@ -212,11 +219,11 @@ test("keeps the focus on the overlay when the page hides every button", async ({
   await page.addStyleTag({
     content: "#ilb-container button { display: none; }",
   });
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("#ilb-container")).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeFocused();
 });
 
 test("tabs to what the page adds to the overlay", async ({ page }) => {
@@ -232,7 +239,7 @@ test("tabs to what the page adds to the overlay", async ({ page }) => {
       document.getElementById("ilb-container")?.append(link, skipped);
     });
   });
-  await page.getByTestId("basic").getByRole("link").first().focus();
+  await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Tab");

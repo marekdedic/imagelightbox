@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 /*
  * Real taps, unlike synthetic touch events, are followed by the compatibility
@@ -16,10 +16,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function open(page: Page, gallery: string, index = 0): Promise<void> {
-  await page.goto("/");
-  await page.getByTestId(gallery).getByRole("link").nth(index).click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+async function open(
+  page: Page,
+  gallery: string,
+  index = 0,
+  path = "/",
+): Promise<void> {
+  await page.goto(path);
+  await page.getByTestId(`${gallery}-${(index + 1).toString()}`).click();
+  await expect(media(page)).toBeVisible();
   await settle();
 }
 
@@ -27,28 +32,28 @@ test("moves one image forward when tapping the right arrow", async ({
   page,
 }) => {
   await open(page, "basic");
-  await page.locator("#ilb-arrow-right").tap();
+  await page.getByRole("button", { name: "Next image" }).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
 
 test("moves one image back when tapping the left arrow", async ({ page }) => {
   await open(page, "basic", 2);
-  await page.locator("#ilb-arrow-left").tap();
+  await page.getByRole("button", { name: "Previous image" }).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
 
 test("moves one image forward when tapping the image", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-image").tap();
+  await media(page).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
 
 test("changes the image when tapping a navigation item", async ({ page }) => {
   await open(page, "navigation");
-  await page.locator(".ilb-navigation button").nth(2).tap();
+  await page.getByRole("button", { exact: true, name: "Image 3" }).tap();
   await settle();
   await expectImage(page, "images/demo3.jpg");
 });
@@ -74,21 +79,21 @@ test("stays open when tapping the navigation strip", async ({ page }) => {
 });
 
 test("stays open when tapping the caption", async ({ page }) => {
-  await open(page, "caption");
-  await page.locator("#ilb-caption").tap();
+  await open(page, "caption-fallback", 0, "/fixtures.html");
+  await page.getByRole("dialog").getByText("A caption").tap();
   await settle();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
 });
 
 test("stays open when tapping the fullscreen button", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-fullscreen-button").tap();
+  await page.getByRole("button", { name: "Toggle fullscreen" }).tap();
   await settle();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
 });
 
 test("closes when tapping the background", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-container").tap({ position: { x: 1, y: 1 } });
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await page.getByRole("dialog").tap({ position: { x: 1, y: 1 } });
+  await expect(media(page)).toBeHidden();
 });

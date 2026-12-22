@@ -110,11 +110,14 @@ document
 
     const newAnchor = document.createElement("a");
     newAnchor.dataset["imagelightbox"] = "dynamic";
+    newAnchor.dataset["testid"] =
+      `dynamic-${(linkContainer?.children.length ?? 0).toString()}`;
     newAnchor.href = "images/demo4.jpg";
     newLi.appendChild(newAnchor);
 
     const newImg = document.createElement("img");
     newImg.src = "images/thumb4.jpg";
+    newImg.alt = "A surfer wading into the sea";
     newAnchor.appendChild(newImg);
 
     dynamicAddingGallery.addImages(

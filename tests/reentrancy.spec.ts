@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, popTo, settle } from "./helpers";
+import { expectImage, media, popTo, settle } from "./helpers";
 
 interface WithEvents {
   ilbEvents: Array<string>;
@@ -46,10 +46,10 @@ test("closes when an ilb:start listener closes the gallery", async ({
   page,
 }) => {
   const events = await collectEvents(page);
-  await page.getByTestId("reentrant").getByRole("link").nth(0).click();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page.getByTestId("reentrant-1").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   expect(await events()).toStrictEqual(["ilb:start", "ilb:quit"]);
 });
 
@@ -57,7 +57,7 @@ test("moves on when an ilb:start listener changes the image", async ({
   page,
 }) => {
   const events = await collectEvents(page);
-  await page.getByTestId("reentrant").getByRole("link").nth(1).click();
+  await page.getByTestId("reentrant-2").click();
   await expectImage(page, "images/demo1.jpg");
   await expect
     .poll(events)
@@ -66,7 +66,7 @@ test("moves on when an ilb:start listener changes the image", async ({
 
 test("skips an image whose ilb:next listener calls next", async ({ page }) => {
   const events = await collectEvents(page);
-  await page.getByTestId("reentrant").getByRole("link").nth(2).click();
+  await page.getByTestId("reentrant-3").click();
   await expectImage(page, "images/demo3.jpg");
   await expect.poll(events).toStrictEqual(["ilb:start", "ilb:loaded"]);
   await page.keyboard.press("ArrowRight");
@@ -86,7 +86,7 @@ test("skips an image whose ilb:previous listener calls previous", async ({
   page,
 }) => {
   const events = await collectEvents(page);
-  await page.getByTestId("reentrant").getByRole("link").nth(4).click();
+  await page.getByTestId("reentrant-5").click();
   await expectImage(page, "images/demo1.jpg");
   await expect.poll(events).toStrictEqual(["ilb:start", "ilb:loaded"]);
   await page.keyboard.press("ArrowLeft");
@@ -106,8 +106,8 @@ test("leaves a single history entry when an ilb:start listener closes the galler
   page,
 }) => {
   const historyLength = await page.evaluate(() => window.history.length);
-  await page.getByTestId("reentrant-history").getByRole("link").nth(0).click();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page.getByTestId("reentrant-history-1").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).not.toHaveURL(/imageLightboxIndex/u);
   expect(await page.evaluate(() => window.history.length)).toBe(
     historyLength + 1,
@@ -122,7 +122,7 @@ test("keeps the forward history when an ilb:start listener closes a gallery open
     page,
     "/fixtures.html?imageLightboxIndex=0&imageLightboxSet=reentrant-history",
   );
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
   await expect(page).not.toHaveURL(/imageLightboxIndex/u);
   expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
@@ -132,18 +132,18 @@ test("keeps the URL fragment when an ilb:start listener closes the gallery", asy
   page,
 }) => {
   await page.goto("/fixtures.html?foo=1#gallery");
-  await page.getByTestId("reentrant-history").getByRole("link").nth(0).click();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await page.getByTestId("reentrant-history-1").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL("/fixtures.html?foo=1#gallery");
 });
 
 test("leaves no history entry for a skipped image", async ({ page }) => {
-  await page.getByTestId("reentrant-history").getByRole("link").nth(2).click();
+  await page.getByTestId("reentrant-history-3").click();
   await expectImage(page, "images/demo3.jpg");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo1.jpg");
   await page.goBack();
   await expectImage(page, "images/demo3.jpg");
   await page.goBack();
-  await expect(page.locator("#ilb-container")).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeHidden();
 });

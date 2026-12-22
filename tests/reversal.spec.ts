@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
+import { media } from "./helpers";
+
 interface Sample {
   connected: boolean;
   left: number;
@@ -16,9 +18,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openAndMark(page: Page, index: number): Promise<void> {
-  await page.getByTestId("slow-reversal").locator("a").nth(index).click();
-  await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
-  await page.locator("#ilb-image").evaluate((element) => {
+  await page.getByTestId(`slow-reversal-${(index + 1).toString()}`).click();
+  await expect(media(page)).toHaveCSS("opacity", "1");
+  await media(page).evaluate((element) => {
     element.dataset["marked"] = "";
   });
 }
@@ -117,10 +119,10 @@ for (const [name, index] of [
       Math.max(0.05, samples[0].opacity - 0.2),
     );
     // Waited for, as a loaded browser may not have finished by the end of the samples
-    await expect(page.locator("#ilb-image")).toHaveCount(1);
-    await expect(page.locator("#ilb-image")).toHaveAttribute("data-marked");
-    await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
-    await expect(page.locator("#ilb-image")).toHaveCSS("left", "0px");
+    await expect(media(page)).toHaveCount(1);
+    await expect(media(page)).toHaveAttribute("data-marked");
+    await expect(media(page)).toHaveCSS("opacity", "1");
+    await expect(media(page)).toHaveCSS("left", "0px");
   });
 }
 
@@ -145,11 +147,8 @@ test("leaves a fading video alone when a view of it is left before it is shown",
   expect(
     shown.slice(1).every((s, i) => s.opacity <= shown[i].opacity + 0.01),
   ).toBe(true);
-  await expect(page.locator("#ilb-image")).toHaveCount(1);
-  await expect(page.locator("#ilb-image")).toHaveAttribute(
-    "src",
-    "images/demo3.jpg",
-  );
+  await expect(media(page)).toHaveCount(1);
+  await expect(media(page)).toHaveAttribute("src", "images/demo3.jpg");
 });
 
 test("ends up on the right item when going back and forth quickly", async ({
@@ -166,9 +165,9 @@ test("ends up on the right item when going back and forth quickly", async ({
     ],
     1300,
   );
-  await expect(page.locator("#ilb-image")).toHaveCount(1);
-  await expect(page.locator("#ilb-image")).toHaveAttribute("data-marked");
-  await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
+  await expect(media(page)).toHaveCount(1);
+  await expect(media(page)).toHaveAttribute("data-marked");
+  await expect(media(page)).toHaveCSS("opacity", "1");
   await expect(page.locator(".ilb-image-container")).toHaveCount(1);
 });
 
@@ -183,9 +182,9 @@ test("closes while an item is coming back", async ({ page }) => {
     200,
   );
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-container")).toBeHidden();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
-  await page.getByTestId("slow-reversal").locator("a").nth(1).click();
-  await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
-  await expect(page.locator("#ilb-image")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(media(page)).toHaveCount(0);
+  await page.getByTestId("slow-reversal-2").click();
+  await expect(media(page)).toHaveCSS("opacity", "1");
+  await expect(media(page)).toHaveCount(1);
 });
