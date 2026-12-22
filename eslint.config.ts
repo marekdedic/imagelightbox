@@ -223,7 +223,19 @@ export default defineConfig(
       "playwright/no-force-option": "error",
       "playwright/no-get-by-title": "error",
       "playwright/no-nested-step": "error",
+      "playwright/no-nth-methods": "error",
       "playwright/no-page-pause": "error",
+      "playwright/no-raw-locators": [
+        "error",
+        {
+          // Purely visual elements, with no role or text to locate them by
+          allowed: [
+            "#ilb-activity-indicator",
+            "#ilb-activity-indicator div",
+            ".ilb-image-container",
+          ],
+        },
+      ],
       "playwright/no-skipped-test": "error",
       "playwright/no-useless-await": "error",
       "playwright/no-useless-not": "error",
