@@ -67,9 +67,11 @@ async function pressAndSample(
             setTimeout(resolve, delay);
           });
         }
-        document.dispatchEvent(
-          new KeyboardEvent("keyup", { bubbles: true, key }),
-        );
+        for (const type of ["keydown", "keyup"]) {
+          document.dispatchEvent(
+            new KeyboardEvent(type, { bubbles: true, key }),
+          );
+        }
       }
       const samples: Array<Sample> = [];
       const end = performance.now() + sampleFor;

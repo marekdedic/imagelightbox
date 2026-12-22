@@ -193,6 +193,67 @@ test("ignores an escape keyup after the window lost focus", async ({
   await expectImage(page, "images/demo2.jpg");
 });
 
+for (const modifier of ["Alt", "Control", "Meta"]) {
+  for (const arrow of ["ArrowLeft", "ArrowRight"]) {
+    for (const released of [
+      [modifier, arrow],
+      [arrow, modifier],
+    ]) {
+      test(`ignores ${modifier}+${arrow} with ${released[0]} released first`, async ({
+        page,
+      }) => {
+        await page.goto("/options.html");
+        // The real shortcut would leave the page
+        await page.evaluate(() => {
+          window.addEventListener("keydown", (e) => {
+            e.preventDefault();
+          });
+        });
+        await page.getByTestId("basic-2").click();
+        await expectImage(page, "images/demo2.jpg");
+        await page.keyboard.down(modifier);
+        await page.keyboard.down(arrow);
+        await page.keyboard.up(released[0]);
+        await page.keyboard.up(released[1]);
+        await settle();
+        await expectImage(page, "images/demo2.jpg");
+        // The arrow alone still works
+        await page.keyboard.press("ArrowRight");
+        await expectImage(page, "images/demo3.jpg");
+      });
+    }
+  }
+}
+
+test("ignores a held arrow key that a modifier joins", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.down("ArrowRight");
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        altKey: true,
+        key: "ArrowRight",
+        repeat: true,
+      }),
+    );
+  });
+  await page.keyboard.up("ArrowRight");
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+});
+
+// Like after going back to this page with the keyboard
+test("ignores an arrow keyup without a keydown", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.up("ArrowLeft");
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+});
+
 test("reaches the controls in order with tab, and activates them", async ({
   page,
 }) => {

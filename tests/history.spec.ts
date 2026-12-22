@@ -584,3 +584,30 @@ test("opens and closes on a page with credentials in its URL", async ({
     "http://user:password@127.0.0.1:5173/history.html?foo=1#gallery",
   );
 });
+
+test("moves once when going back with the keyboard", async ({ page }) => {
+  await page.goto("/history.html");
+  await page.getByTestId("history-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+  // The browser's part of the shortcut is done by hand, so that it isn't done twice where it works
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (e) => {
+      e.preventDefault();
+    });
+  });
+  await page.keyboard.down("Alt");
+  await page.keyboard.down("ArrowLeft");
+  await page.goBack();
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.up("Alt");
+  await page.keyboard.up("ArrowLeft");
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  // The forward history is kept
+  await page.goForward();
+  await expectImage(page, "images/demo3.jpg");
+});

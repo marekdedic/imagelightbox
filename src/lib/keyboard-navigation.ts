@@ -3,23 +3,37 @@ import type { ILBOptions } from "./interfaces/ILBOptions";
 let keyHandler: ((e: KeyboardEvent) => void) | null = null;
 
 /*
- * Browsers keep an escape keydown from the page when they use it themselves,
- * e.g. to leave fullscreen. WebKit still delivers the keyup, so the lightbox
- * only closes on a keyup whose keydown it saw. Both are tracked capturing on
- * the window from import on, so that only page listeners added before that
- * can hide them, while closing is left to the bubbling keyup, so that the page
- * can still keep escape for itself.
+ * The lightbox acts on the keyup, but only if it completes a press whose keydown
+ * the page saw and the browser had no use for. Browsers keep an escape keydown
+ * from the page when they use it themselves, e.g. to leave fullscreen, but
+ * WebKit still delivers the keyup. With a modifier, the arrows go through the
+ * browser history, but the modifier may be released first, and going back may
+ * even deliver the keyup to another page than the keydown.
+ *
+ * Presses are tracked capturing on the window from import on, so that only page
+ * listeners added before that can hide them, while acting on them is left to the
+ * bubbling keyup, so that the page can still keep the keys for itself.
  */
-let escapePressed = false;
-// Whether the keyup being dispatched completes a press
-let escapeReleased = false;
+const pressedKeys = new Set<string>();
+// The key whose press the keyup being dispatched completes
+let releasedKey: string | null = null;
+
+function isBrowserShortcut(e: KeyboardEvent): boolean {
+  return e.key !== "Escape" && (e.altKey || e.ctrlKey || e.metaKey);
+}
 
 window.addEventListener(
   "keydown",
   (e): void => {
-    // A held key may repeat to the page after the browser took the first keydown
-    if (e.key === "Escape" && !e.repeat) {
-      escapePressed = true;
+    if (!["ArrowLeft", "ArrowRight", "Escape"].includes(e.key)) {
+      return;
+    }
+    if (isBrowserShortcut(e)) {
+      // Also when the modifier only joins a key that is already held
+      pressedKeys.delete(e.key);
+    } else if (!e.repeat) {
+      // A held key may repeat to the page after the browser took the first keydown
+      pressedKeys.add(e.key);
     }
   },
   true,
@@ -28,17 +42,14 @@ window.addEventListener(
 window.addEventListener(
   "keyup",
   (e): void => {
-    if (e.key === "Escape") {
-      escapeReleased = escapePressed;
-      escapePressed = false;
-    }
+    releasedKey = pressedKeys.delete(e.key) ? e.key : null;
   },
   true,
 );
 
 // The keyup of a key released in another window never comes
 window.addEventListener("blur", (): void => {
-  escapePressed = false;
+  pressedKeys.clear();
 });
 
 export function addKeyboardNavigation(
@@ -53,14 +64,15 @@ export function addKeyboardNavigation(
    * would be no other way out for a keyboard user.
    */
   keyHandler = (e): void => {
+    const completesPress = releasedKey === e.key;
+    releasedKey = null;
     if (e.key === "Escape") {
       e.preventDefault();
-      if (escapeReleased) {
-        escapeReleased = false;
+      if (completesPress) {
         closeLightbox();
       }
     }
-    if (!options.enableKeyboard) {
+    if (!options.enableKeyboard || !completesPress) {
       return;
     }
     /*
