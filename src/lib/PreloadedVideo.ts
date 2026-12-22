@@ -40,11 +40,20 @@ export function PreloadedVideo(
           break;
         case "controls":
         case "loop":
-        case "muted":
         case "poster":
         case "preload":
         case "src":
           videoElement.setAttribute(key, (value as number | string).toString());
+          break;
+        case "muted":
+          if (value !== false && value !== "false") {
+            videoElement.setAttribute(
+              key,
+              (value as number | string).toString(),
+            );
+            // On an existing element, the attribute only sets the default
+            videoElement.muted = true;
+          }
           break;
         default:
       }
