@@ -187,10 +187,15 @@ export function State(
     }, options.animationSpeed);
   }
 
+  function isCurrent(index: number): boolean {
+    return currentImage === index && !closing;
+  }
+
   function change(
     index: number,
     transitionDirection: TransitionDirection,
     skipHistory = false,
+    navigationEvent?: "ilb:next" | "ilb:previous",
   ): void {
     if (currentImage === null || closing) {
       return;
@@ -208,6 +213,14 @@ export function State(
 
     items[currentImage].leave(transitionDirection);
     currentImage = index;
+    if (navigationEvent !== undefined) {
+      // Before entering, as an item that turns back while leaving reports that it is loaded straight away
+      dispatchNavigationEvent(index, navigationEvent);
+      // A listener may have moved the gallery on or closed it
+      if (!isCurrent(index)) {
+        return;
+      }
+    }
     items[index].enter(transitionDirection);
   }
 
@@ -231,9 +244,7 @@ export function State(
     if (newIndex === currentImage) {
       return;
     }
-    change(newIndex, direction);
-    // After the change, so that a listener moving the gallery on isn't overwritten by it
-    dispatchNavigationEvent(newIndex, forward ? "ilb:next" : "ilb:previous");
+    change(newIndex, direction, false, forward ? "ilb:next" : "ilb:previous");
   }
 
   function previous(): void {

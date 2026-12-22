@@ -188,3 +188,85 @@ test("closes while an item is coming back", async ({ page }) => {
   await expect(media(page)).toHaveCSS("opacity", "1");
   await expect(media(page)).toHaveCount(1);
 });
+
+/*
+ * Opens the gallery and presses the keys all in one task once its first image
+ * is shown, so that it is certainly still leaving. Collects the events from the
+ * keys on.
+ */
+async function pressAndCollectEvents(
+  page: Page,
+  keys: Array<string>,
+  closeOnLoaded = false,
+): Promise<Array<string>> {
+  await openAndMark(page, 0);
+  return page.evaluate(
+    async ({ close, keys: pressed }) => {
+      const press = (key: string): void => {
+        for (const type of ["keydown", "keyup"]) {
+          document.dispatchEvent(
+            new KeyboardEvent(type, { bubbles: true, key }),
+          );
+        }
+      };
+      const events: Array<string> = [];
+      for (const type of [
+        "ilb:quit",
+        "ilb:loaded",
+        "ilb:previous",
+        "ilb:next",
+      ]) {
+        document.addEventListener(type, () => {
+          events.push(type);
+          if (close && type === "ilb:loaded") {
+            press("Escape");
+          }
+        });
+      }
+      for (const key of pressed) {
+        press(key);
+      }
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300);
+      });
+      return events;
+    },
+    { close: closeOnLoaded, keys },
+  );
+}
+
+test("fires the loaded event of an image coming back after the navigation event", async ({
+  page,
+}) => {
+  expect(
+    await pressAndCollectEvents(page, ["ArrowRight", "ArrowLeft"]),
+  ).toStrictEqual(["ilb:next", "ilb:previous", "ilb:loaded"]);
+});
+
+test("fires no navigation event after a loaded listener closes the gallery", async ({
+  page,
+}) => {
+  expect(
+    await pressAndCollectEvents(page, ["ArrowRight", "ArrowLeft"], true),
+  ).toStrictEqual(["ilb:next", "ilb:previous", "ilb:loaded", "ilb:quit"]);
+});
+
+test("fires a loaded event after each navigation event of an image coming back twice at once", async ({
+  page,
+}) => {
+  expect(
+    await pressAndCollectEvents(page, [
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowLeft",
+    ]),
+  ).toStrictEqual([
+    "ilb:next",
+    "ilb:previous",
+    "ilb:loaded",
+    "ilb:next",
+    "ilb:previous",
+    "ilb:loaded",
+  ]);
+});

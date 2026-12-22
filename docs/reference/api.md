@@ -41,14 +41,14 @@ Opens the image given by the URL of the page, if it is in this gallery. With the
 
 All of the events bubble, so you can listen to them on `document`.
 
-| Event          | Dispatched when                                    | Target                 |
-| -------------- | -------------------------------------------------- | ---------------------- |
-| `ilb:start`    | The lightbox is opened                             | The link of the image  |
-| `ilb:loaded`   | An image or video is loaded                        | The lightbox           |
-| `ilb:next`     | The lightbox goes to the next image                | The link of that image |
-| `ilb:previous` | The lightbox goes to the previous image            | The link of that image |
-| `ilb:error`    | An image or video fails to load                    | The lightbox           |
-| `ilb:quit`     | The lightbox is closed                             | The lightbox           |
+| Event          | Dispatched when                                                                           | Target                 |
+| -------------- | ----------------------------------------------------------------------------------------- | ---------------------- |
+| `ilb:start`    | The lightbox is opened                                                                    | The link of the image  |
+| `ilb:loaded`   | The current image or video is loaded and starts to be shown, each time it is navigated to | The lightbox           |
+| `ilb:next`     | The lightbox goes to the next image                                                       | The link of that image |
+| `ilb:previous` | The lightbox goes to the previous image                                                   | The link of that image |
+| `ilb:error`    | An image or video fails to load                                                           | The lightbox           |
+| `ilb:quit`     | The lightbox is closed                                                                    | The lightbox           |
 
 `ilb:next` and `ilb:previous` aren't dispatched when the image is changed in another way, such as by the navigation dots.
 
