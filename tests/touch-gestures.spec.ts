@@ -74,7 +74,7 @@ async function imageCentre(page: Page): Promise<[number, number]> {
 }
 
 async function openMiddleImage(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/no-viewport.html");
   await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
@@ -151,9 +151,9 @@ test("pans rather than navigates on a drag while zoomed in", async ({
 test("swipes again once zoomed back out", async ({ page }) => {
   /*
    * Synthesized pinches in emulated Chromium don't zoom all the way back out on
-   * a page without a device-width viewport, the docs page among them.
+   * a page without a device-width viewport, no-viewport.html among them.
    */
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();

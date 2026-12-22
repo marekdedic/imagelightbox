@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows an activity indicator while the image loads", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
   await expect(media(page)).toBeVisible();
@@ -19,7 +19,7 @@ test("shows an activity indicator while the image loads", async ({ page }) => {
 });
 
 test("shows the overlay", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -30,7 +30,7 @@ test("shows the overlay", async ({ page }) => {
 });
 
 test("can be closed with the close button", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -40,7 +40,7 @@ test("can be closed with the close button", async ({ page }) => {
 });
 
 test("shows a caption", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("caption-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -58,7 +58,7 @@ test("shows a caption", async ({ page }) => {
 });
 
 test("stays open when clicking the caption", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("caption-fallback-1").click();
   await expect(media(page)).toBeVisible();
   await expect(page.getByRole("dialog").getByText("A caption")).toBeVisible();
@@ -71,7 +71,7 @@ test("stays open when clicking the caption", async ({ page }) => {
 test("clears the caption when there is nothing to fall back on", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("caption-fallback-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
@@ -84,7 +84,7 @@ test("clears the caption when there is nothing to fall back on", async ({
 });
 
 test("keeps the page's button styles out of the lightbox", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.addStyleTag({
     content:
       "button { padding: 3rem; margin: 3rem; border: 5px solid red; font-size: 3rem; text-transform: uppercase; box-shadow: 0 0 10px red; }",
@@ -130,7 +130,7 @@ test("keeps the page's button styles out of the lightbox", async ({ page }) => {
 });
 
 test("keeps the buttons' own styles over the reset", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   // The reset coming after the arrows' styles would leave them unpositioned
@@ -145,7 +145,7 @@ test("keeps the buttons' own styles over the reset", async ({ page }) => {
 });
 
 test("lets the page override the arrows' styles", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.addStyleTag({ content: ".ilb-arrow { top: 80%; }" });
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
@@ -162,7 +162,7 @@ test("lets the page override the arrows' styles", async ({ page }) => {
 });
 
 test("fills exactly the viewport", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("caption-fallback-1").click();
   await expectImage(page, "images/demo1.jpg");
   const viewport = { height: page.viewportSize()?.height, x: 0, y: 0 };

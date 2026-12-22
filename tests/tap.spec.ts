@@ -16,13 +16,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function open(
-  page: Page,
-  gallery: string,
-  index = 0,
-  path = "/",
-): Promise<void> {
-  await page.goto(path);
+async function open(page: Page, gallery: string, index = 0): Promise<void> {
+  await page.goto("/options.html");
   await page.getByTestId(`${gallery}-${(index + 1).toString()}`).click();
   await expect(media(page)).toBeVisible();
   await settle();
@@ -79,7 +74,7 @@ test("stays open when tapping the navigation strip", async ({ page }) => {
 });
 
 test("stays open when tapping the caption", async ({ page }) => {
-  await open(page, "caption-fallback", 0, "/fixtures.html");
+  await open(page, "caption-fallback");
   await page.getByRole("dialog").getByText("A caption").tap();
   await settle();
   await expect(media(page)).toBeVisible();

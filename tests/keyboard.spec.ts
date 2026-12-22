@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("can be controlled with the keyboard", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -27,10 +27,7 @@ test("can be controlled with the keyboard", async ({ page }) => {
 });
 
 test("captures keyboard focus", async ({ page }) => {
-  await page.goto("/");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  await page.goto("/options.html");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(media(page)).toBeVisible();
@@ -43,7 +40,7 @@ test("captures keyboard focus", async ({ page }) => {
 test("ignores the arrow keys when the keyboard is disabled", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("ArrowRight");
@@ -54,7 +51,7 @@ test("ignores the arrow keys when the keyboard is disabled", async ({
 
 // Otherwise a keyboard user would be trapped in the modal dialog without a close button
 test("closes on escape when the keyboard is disabled", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("no-keyboard-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
@@ -72,7 +69,7 @@ test("closes on escape without closedby when the keyboard is disabled", async ({
     // eslint-disable-next-line compat/compat -- The test browsers all have <dialog>
     Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.evaluate(() => {
     document.getElementById("ilb-container")?.removeAttribute("closedby");
   });
@@ -85,7 +82,7 @@ test("closes on escape without closedby when the keyboard is disabled", async ({
 });
 
 test("closes when the browser closes the dialog", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("no-keyboard-1").click();
   await expectImage(page, "images/demo1.jpg");
   // Stands in for the Android back button in browsers without `closedby`
@@ -101,7 +98,7 @@ test("closes when the browser closes the dialog", async ({ page }) => {
 test("still navigates with the arrows when the keyboard is disabled", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("no-keyboard-1").click();
   await expectImage(page, "images/demo1.jpg");
   // Only the keyboard is disabled, the rest of the navigation still works
@@ -118,7 +115,7 @@ test("still navigates with the arrows when the keyboard is disabled", async ({
 
 // Like WebKit when escape leaves fullscreen: the browser takes the keydown and only the keyup reaches the page
 test("ignores an escape keyup without a keydown", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.up("Escape");
@@ -132,7 +129,7 @@ test("ignores an escape keyup without a keydown", async ({ page }) => {
 test("ignores an escape keyup after only repeated keydowns", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
@@ -148,7 +145,7 @@ test("ignores an escape keyup after only repeated keydowns", async ({
 test("closes on escape with the keydown stopped by the page", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   // Before opening, but after the lightbox was imported
   await page.evaluate(() => {
     window.addEventListener(
@@ -166,7 +163,7 @@ test("closes on escape with the keydown stopped by the page", async ({
 });
 
 test("stays open when the page stops the escape keyup", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
@@ -184,7 +181,7 @@ test("stays open when the page stops the escape keyup", async ({ page }) => {
 test("ignores an escape keyup after the window lost focus", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.down("Escape");
@@ -199,7 +196,7 @@ test("ignores an escape keyup after the window lost focus", async ({
 test("reaches the controls in order with tab, and activates them", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("navigation-2").click();
   await expectImage(page, "images/demo2.jpg");
   const container = page.getByRole("dialog");
@@ -231,7 +228,7 @@ test("reaches the controls in order with tab, and activates them", async ({
 });
 
 test("returns the focus to the link on closing", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   const link = page.getByTestId("basic-2");
   await link.focus();
   await page.keyboard.press("Enter");

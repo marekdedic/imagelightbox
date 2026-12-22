@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("can add images dynamically", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByRole("button", { name: "Add another image" }).click();
   await expect(page.getByTestId("dynamic-4")).toBeVisible();
   await page.getByTestId("dynamic-4").click();
@@ -18,7 +18,7 @@ test("can add images dynamically", async ({ page }) => {
 });
 
 test("doesn't add the same image to a gallery twice", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByRole("button", { name: "Add another image" }).click();
   await expect(page.getByTestId("dynamic-4")).toBeVisible();
   await page.getByTestId("dynamic-1").click();
@@ -38,7 +38,7 @@ test("doesn't add the same image to a gallery twice", async ({ page }) => {
 });
 
 test("uses srcset and sizes for responsive images", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("responsive-1").click();
   await expect(media(page)).toBeVisible();
   await expect(media(page)).toHaveAttribute("srcset", "images/demo1.jpg 1200w");
@@ -55,7 +55,7 @@ test("survives a gallery whose selector matches nothing", async ({ page }) => {
   page.on("pageerror", (error) => {
     errors.push(error.message);
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   // The empty gallery is constructed on load, so the rest only works if it did not throw
   await page.getByTestId("programmatic-1").click();
   await expectImage(page, "images/demo1.jpg");

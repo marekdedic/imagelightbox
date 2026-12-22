@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+    <title>Imagelightbox tests - video</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <script type="module" src="./video.ts"></script>
+</head>
+
+<body>
+<!--
+    Everything with a video. All of these are preloaded as soon as the page is
+    opened, which the tests of other galleries shouldn't have to wait for.
+-->
+<h1>Imagelightbox tests - video</h1>
+
+<section>
+    <h2>Video support</h2>
+    <ul data-testid="video">
+        <li><a data-testid="video-1" href="images/demo1.jpg" data-imagelightbox="video"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="video-2" data-ilb2-video='{"controls":"controls", "autoplay":false, "sources":[{"src":"images/video.m4v?video", "type":"video/mp4"}]}' data-imagelightbox="video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="video-3" href="images/demo3.jpg" data-imagelightbox="video"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Autoplaying video</h2>
+    <ul data-testid="autoplay-video">
+        <li><a data-testid="autoplay-video-1" data-ilb2-video='{"controls":"controls", "autoplay":true, "muted":"muted", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="autoplay-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video given to two galleries</h2>
+    <ul data-testid="shared-video">
+        <li><a data-testid="shared-video-1" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="shared-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Two different videos</h2>
+    <ul data-testid="two-videos">
+        <li><a data-testid="two-videos-1" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="two-videos"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="two-videos-2" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v?other", "type":"video/mp4"}]}' data-imagelightbox="two-videos"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video given by src</h2>
+    <ul data-testid="src-video">
+        <li><a data-testid="src-video-1" data-ilb2-video='{"controls":"controls", "src":"images/video.m4v?src"}' data-imagelightbox="src-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Videos with preload none</h2>
+    <ul data-testid="preload-none-video">
+        <li><a data-testid="preload-none-video-1" href="images/demo1.jpg?preload-none" data-imagelightbox="preload-none-video"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="preload-none-video-2" data-ilb2-video='{"controls":"controls", "preload":"none", "src":"images/video.m4v?preload-none"}' data-imagelightbox="preload-none-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="preload-none-video-3" data-ilb2-video='{"controls":"controls", "preload":"none", "src":"images/video.m4v?preload-none-missing"}' data-imagelightbox="preload-none-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video with a fallback source</h2>
+    <ul data-testid="fallback-source-video">
+        <li><a data-testid="fallback-source-video-1" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v?broken", "type":"video/mp4"}, {"src":"images/video.m4v?fallback", "type":"video/mp4"}]}' data-imagelightbox="fallback-source-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video link with an href</h2>
+    <ul data-testid="video-with-href">
+        <li><a data-testid="video-with-href-1" href="images/demo1.jpg" data-imagelightbox="video-with-href"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="video-with-href-2" href="images/demo2.jpg?video-href" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="video-with-href"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Video without controls</h2>
+    <ul data-testid="video-without-controls">
+        <li><a data-testid="video-without-controls-1" href="images/demo1.jpg" data-imagelightbox="video-without-controls"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="video-without-controls-2" data-ilb2-video='{"sources":[{"src":"images/video.m4v?no-controls", "type":"video/mp4"}]}' data-imagelightbox="video-without-controls"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="video-without-controls-3" href="images/demo3.jpg" data-imagelightbox="video-without-controls"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Malformed video options</h2>
+    <ul data-testid="malformed-video">
+        <li><a data-testid="malformed-video-1" href="images/demo1.jpg" data-imagelightbox="malformed-video"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="malformed-video-2" data-ilb2-video='{controls:1}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="malformed-video-3" data-ilb2-video='null' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="malformed-video-4" data-ilb2-video='{"src":"images/video.m4v?partial", "loop":null}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="malformed-video-5" data-ilb2-video='{"sources":[{"bad key":"images/video.m4v?bad-key"}]}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="malformed-video-6" data-ilb2-video='{}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="malformed-video-7" data-ilb2-video='{"sources":[]}' data-imagelightbox="malformed-video"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>A video with a description</h2>
+    <ul data-testid="video-description">
+        <li><a data-testid="video-description-1" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="video-description"><img src="images/video-thumb.jpg" alt="A video thumbnail alt"></a></li>
+        <li><a data-testid="video-description-2" data-ilb2-video='{"controls":"controls", "sources":[{"src":"images/video.m4v", "type":"video/mp4"}]}' data-imagelightbox="video-description"><img src="images/video-thumb.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>A slow transition with a video</h2>
+    <ul data-testid="slow-reversal">
+        <li><a data-testid="slow-reversal-1" href="images/demo1.jpg" data-imagelightbox="slow-reversal"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="slow-reversal-2" data-ilb2-video='{"sources":[{"src":"images/video.m4v?slow-reversal", "type":"video/mp4"}]}' data-imagelightbox="slow-reversal"><img src="images/video-thumb.jpg" alt="A lake at sunset"></a></li>
+        <li><a data-testid="slow-reversal-3" href="images/demo3.jpg" data-imagelightbox="slow-reversal"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+</body>
+</html>

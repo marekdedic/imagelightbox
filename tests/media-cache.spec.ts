@@ -25,7 +25,7 @@ async function mark(page: Page, name: string): Promise<void> {
 test("keeps the most recently shown images and drops older ones", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("cached-images-1").click();
   await expectImage(page, "images/demo1.jpg?cached");
   await mark(page, "first");
@@ -45,7 +45,7 @@ test("keeps the most recently shown images and drops older ones", async ({
 
 for (const gallery of ["uncached-images", "negative-cache"]) {
   test(`keeps no images with cachedImages in ${gallery}`, async ({ page }) => {
-    await page.goto("/fixtures.html");
+    await page.goto("/options.html");
     await page.getByTestId(`${gallery}-1`).click();
     await expectImage(page, "images/demo1.jpg");
     await mark(page, "first");
@@ -63,7 +63,7 @@ test("loads a failed image again when it is shown again", async ({ page }) => {
     requests++;
     await (requests === 1 ? route.abort() : route.continue());
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   const errors = await page.evaluateHandle(() => {
     const fired: Array<string> = [];
     document.addEventListener("ilb:error", () => {

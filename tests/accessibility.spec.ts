@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// Only the lightbox is checked, the demo page around it isn't part of the library
+// Only the lightbox is checked, the test page around it isn't part of the library
 const galleries: Array<{ index: number; name: string; testId: string }> = [
   { index: 0, name: "the default decorations", testId: "basic" },
   { index: 0, name: "no decorations", testId: "minimal" },
@@ -22,7 +22,7 @@ for (const { index, name, testId } of galleries) {
   test(`has no detectable accessibility violations with ${name}`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto(testId === "video" ? "/video.html" : "/options.html");
     await page.getByTestId(`${testId}-${(index + 1).toString()}`).click();
     await expect(media(page)).toBeVisible();
     await expect(page.locator("#ilb-activity-indicator")).toBeHidden();

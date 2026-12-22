@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("can be controlled with image clicks", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -25,7 +25,7 @@ test("can be controlled with image clicks", async ({ page }) => {
 });
 
 test("can be controlled with arrows", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("quit-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");

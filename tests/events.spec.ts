@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 
 test("fires start and loaded events when opening", async ({ page }) => {
   const events = collectEvents(page);
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
@@ -40,7 +40,7 @@ test("fires start and loaded events when opening", async ({ page }) => {
 
 test("fires next and previous events when navigating", async ({ page }) => {
   const events = collectEvents(page);
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
@@ -65,7 +65,7 @@ test("fires next and previous events when navigating", async ({ page }) => {
 
 test("fires a quit event when closing", async ({ page }) => {
   const events = collectEvents(page);
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -75,7 +75,7 @@ test("fires a quit event when closing", async ({ page }) => {
 
 test("quits exactly once on escape", async ({ page }) => {
   const events = collectEvents(page);
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -92,7 +92,7 @@ test("fires an error event for an image that fails to load", async ({
   page,
 }) => {
   const events = collectEvents(page);
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("events-4").click();
   await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:error"]);
   // The image never loads, so it is never shown and the spinner is taken down
@@ -106,7 +106,7 @@ test("fires an error event for an image that fails to load", async ({
 test("identifies the failed image and its link in the error event", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/api.html");
   const link = page.getByTestId("events-4");
   await page.evaluate(() => {
     document.addEventListener("ilb:error", (e) => {

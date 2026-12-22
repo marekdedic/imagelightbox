@@ -15,7 +15,7 @@ async function press(page: Page, className: string): Promise<void> {
 }
 
 test("can be driven entirely through the API", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await press(page, "programmatic_open");
   await expectImage(page, "images/demo1.jpg");
   await press(page, "programmatic_next");
@@ -29,13 +29,13 @@ test("can be driven entirely through the API", async ({ page }) => {
 });
 
 test("can be opened on a given image", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await press(page, "programmatic_open_third");
   await expectImage(page, "images/demo3.jpg");
 });
 
 test("ignores opening an image from another gallery", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await press(page, "programmatic_open_foreign");
   await settle();
   await expect(media(page)).toHaveCount(0);
@@ -45,7 +45,7 @@ test("ignores opening an image from another gallery", async ({ page }) => {
 });
 
 test("ignores navigating and closing while closed", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await press(page, "programmatic_next");
   await press(page, "programmatic_previous");
   await press(page, "programmatic_close");
@@ -57,7 +57,7 @@ test("ignores navigating and closing while closed", async ({ page }) => {
 });
 
 test("ignores opening while already open", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await press(page, "programmatic_open_third");
   await expectImage(page, "images/demo3.jpg");
   await press(page, "programmatic_open");
@@ -67,14 +67,14 @@ test("ignores opening while already open", async ({ page }) => {
 });
 
 test("can be triggered from a button on the page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByRole("button", { name: "Click me!" }).click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });
 
 test("doesn't open while another gallery is open", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/api.html");
   await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   await clickThroughModal(page, ".trigger_lightbox");

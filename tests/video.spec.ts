@@ -33,17 +33,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows a video instead of an image", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await expect(video(page)).toHaveAttribute("controls", "controls");
   expect(await sources(page)).toStrictEqual([
-    { src: "images/video.m4v", type: "video/mp4" },
+    { src: "images/video.m4v?video", type: "video/mp4" },
   ]);
 });
 
 test("preloads video metadata before the video is opened", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   // The video element is created up front, outside of the DOM
   await page.getByTestId("video-2").click();
   await expect(video(page)).toHaveAttribute("preload", "metadata");
@@ -54,7 +54,7 @@ async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
     response.url().endsWith("m4v?src"),
   );
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await preloaded;
 }
 
@@ -78,7 +78,7 @@ test("doesn't load a video with preload none before it is opened", async ({
 });
 
 test("shows a video with preload none once it is opened", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("preload-none-video-2").click();
   await expect(video(page)).toBeVisible();
   await expect(video(page)).toHaveAttribute("preload", "metadata");
@@ -95,7 +95,7 @@ test("loads a video with preload none when it is next", async ({ page }) => {
 });
 
 test("can navigate between images and videos", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("ArrowRight");
@@ -109,7 +109,7 @@ test("can navigate between images and videos", async ({ page }) => {
 });
 
 test("leaves the arrow keys to a focused video", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await video(page).focus();
@@ -125,7 +125,7 @@ test("leaves the arrow keys to a focused video", async ({ page }) => {
 test("navigates with the arrow keys from a focused video without controls", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await video(page).evaluate((element: HTMLVideoElement) => {
@@ -138,7 +138,7 @@ test("navigates with the arrow keys from a focused video without controls", asyn
 });
 
 test("closes on escape from a focused video", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await video(page).focus();
@@ -147,7 +147,7 @@ test("closes on escape from a focused video", async ({ page }) => {
 });
 
 test("reuses the same preloaded video element", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await video(page).evaluate((element) => {
@@ -160,7 +160,7 @@ test("reuses the same preloaded video element", async ({ page }) => {
 });
 
 test("doesn't autoplay a video with autoplay disabled", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await settle();
@@ -171,7 +171,7 @@ test("doesn't autoplay a video with autoplay disabled", async ({ page }) => {
 });
 
 test("autoplays a video with autoplay enabled", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("autoplay-video-1").click();
   await expect(video(page)).toBeVisible();
   /*
@@ -184,7 +184,7 @@ test("autoplays a video with autoplay enabled", async ({ page }) => {
 });
 
 test("stays open when clicking the video", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await settle();
@@ -196,7 +196,7 @@ test("stays open when clicking the video", async ({ page }) => {
 test("stays open when clicking the video as soon as it is shown", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   // The click has to land before the video's transition in has finished
   await page.evaluate(() => {
     const container = document.getElementById("ilb-container");
@@ -220,7 +220,7 @@ test("stays open when clicking the video as soon as it is shown", async ({
 });
 
 test("opens a video link given to two galleries", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("shared-video-1").click();
   expect(await sources(page)).toStrictEqual([
     { src: "images/video.m4v", type: "video/mp4" },
@@ -232,7 +232,7 @@ test("tells apart two videos in one gallery", async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = (): number => 0.5;
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("two-videos-2").click();
   expect(await sources(page)).toStrictEqual([
     { src: "images/video.m4v?other", type: "video/mp4" },

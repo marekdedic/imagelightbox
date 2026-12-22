@@ -22,7 +22,7 @@ function items(page: Page): Locator {
 }
 
 test("can be controlled with the navigation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -40,7 +40,7 @@ test("can be controlled with the navigation", async ({ page }) => {
 });
 
 test("keeps the navigation strip intact across reopening", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
@@ -59,23 +59,23 @@ test("keeps the navigation strip intact across reopening", async ({ page }) => {
 test("doesn't show navigation items from an unrelated gallery", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByTestId("navigation-1").click();
+  await page.goto("/api.html");
+  await page.getByTestId("dynamic-navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await expect(items(page)).toHaveCount(3);
+  await expect(items(page)).toHaveCount(2);
   /*
    * The plain dynamic gallery is a separate instance with navigation disabled,
    * so adding an image to it must not touch the open gallery's strip.
    */
   await clickThroughModal(page, ".add_image");
   await expect(page.getByTestId("dynamic").getByRole("link")).toHaveCount(4);
-  await expect(items(page)).toHaveCount(3);
+  await expect(items(page)).toHaveCount(2);
 });
 
 test("shows a navigation item for an image added while closed", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await expect(items(page)).toHaveCount(0);
   await page
     .getByRole("button", { name: "Add image to the navigation gallery" })
@@ -90,7 +90,7 @@ test("shows a navigation item for an image added while closed", async ({
 test("updates the navigation strip for an image added while open", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await page.getByTestId("dynamic-navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(2);

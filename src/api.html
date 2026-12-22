@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+    <title>Imagelightbox tests - api</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <script type="module" src="./api.ts"></script>
+</head>
+
+<body>
+<!--
+    Galleries driven by scripts of the page, by calling their methods or by
+    listening to their events.
+-->
+<h1>Imagelightbox tests - api</h1>
+
+<section>
+    <h2>A plain gallery</h2>
+    <ul data-testid="basic">
+        <li><a data-testid="basic-1" href="images/demo1.jpg" data-imagelightbox="basic"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="basic-2" href="images/demo2.jpg" data-imagelightbox="basic"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="basic-3" href="images/demo3.jpg" data-imagelightbox="basic"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Programmatic control</h2>
+    <ul data-testid="programmatic">
+        <li><a data-testid="programmatic-1" href="images/demo1.jpg" data-imagelightbox="programmatic"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="programmatic-2" href="images/demo2.jpg" data-imagelightbox="programmatic"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="programmatic-3" href="images/demo3.jpg" data-imagelightbox="programmatic"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+    <button class="programmatic_open">Open</button>
+    <button class="programmatic_open_third">Open the third image</button>
+    <button class="programmatic_open_foreign">Open a foreign image</button>
+    <button class="programmatic_previous">Previous</button>
+    <button class="programmatic_next">Next</button>
+    <button class="programmatic_close">Close</button>
+</section>
+
+<section>
+    <h2>With manual trigger</h2>
+    <ul data-testid="trigger">
+        <li><a data-testid="trigger-1" href="images/demo1.jpg" data-imagelightbox="trigger"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="trigger-2" href="images/demo2.jpg" data-imagelightbox="trigger"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="trigger-3" href="images/demo3.jpg" data-imagelightbox="trigger"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+    <button class="trigger_lightbox">Click Me!</button>
+</section>
+
+<section>
+    <h2>Dynamically adding images</h2>
+    <ul class="demo_dynamic" data-testid="dynamic">
+        <li><a data-testid="dynamic-1" href="images/demo1.jpg" data-imagelightbox="dynamic"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="dynamic-2" href="images/demo2.jpg" data-imagelightbox="dynamic"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="dynamic-3" href="images/demo3.jpg" data-imagelightbox="dynamic"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+    <button class="add_image">Add another image</button>
+</section>
+
+<section>
+    <h2>Navigation with dynamically added images</h2>
+    <ul class="demo_dynamic_navigation" data-testid="dynamic-navigation">
+        <li><a data-testid="dynamic-navigation-1" href="images/demo1.jpg" data-imagelightbox="dynamic-navigation"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="dynamic-navigation-2" href="images/demo2.jpg" data-imagelightbox="dynamic-navigation"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+    <button class="add_image_navigation">Add image to the navigation gallery</button>
+</section>
+
+<section>
+    <h2>Events</h2>
+    <ul data-testid="events">
+        <li><a data-testid="events-1" href="images/demo1.jpg" data-imagelightbox="events"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="events-2" href="images/demo2.jpg" data-imagelightbox="events"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="events-3" href="images/demo3.jpg" data-imagelightbox="events"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+        <li><a data-testid="events-4" href="images/demo44.jpg" data-imagelightbox="events"><img src="images/thumb4.jpg" alt="A surfer wading into the sea"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Listeners driving the gallery from its own events</h2>
+    <ul data-testid="reentrant">
+        <li><a data-testid="reentrant-1" href="images/demo1.jpg" data-imagelightbox="reentrant" data-on-start="close"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="reentrant-2" href="images/demo2.jpg" data-imagelightbox="reentrant" data-on-start="previous"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="reentrant-3" href="images/demo3.jpg" data-imagelightbox="reentrant"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+        <li><a data-testid="reentrant-4" href="images/demo4.jpg" data-imagelightbox="reentrant" data-on-next="next" data-on-previous="previous"><img src="images/thumb4.jpg" alt="A surfer wading into the sea"></a></li>
+        <li><a data-testid="reentrant-5" href="images/demo1.jpg" data-imagelightbox="reentrant"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+    </ul>
+    <ul data-testid="reentrant-history">
+        <li><a data-testid="reentrant-history-1" href="images/demo1.jpg" data-imagelightbox="reentrant-history" data-on-start="close"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="reentrant-history-2" href="images/demo2.jpg" data-imagelightbox="reentrant-history" data-on-start="previous"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="reentrant-history-3" href="images/demo3.jpg" data-imagelightbox="reentrant-history"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+        <li><a data-testid="reentrant-history-4" href="images/demo4.jpg" data-imagelightbox="reentrant-history" data-on-next="next" data-on-previous="previous"><img src="images/thumb4.jpg" alt="A surfer wading into the sea"></a></li>
+        <li><a data-testid="reentrant-history-5" href="images/demo1.jpg" data-imagelightbox="reentrant-history"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+    </ul>
+</section>
+</body>
+</html>

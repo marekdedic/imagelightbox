@@ -1,23 +1,13 @@
 import { ImageLightbox } from "./lib/imagelightbox";
 import "./lib/css.d";
 
-declare const TEST: boolean | undefined;
-const isTest: boolean = typeof TEST === "undefined" ? false : TEST;
-
-new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="basic"]'), {
-  ...(isTest && { animationSpeed: 0 }),
-});
+new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="basic"]'));
 
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="responsive"]'),
-  {
-    ...(isTest && { animationSpeed: 0 }),
-  },
 );
 
-new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="video"]'), {
-  ...(isTest && { animationSpeed: 0 }),
-});
+new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="video"]'));
 
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="minimal"]'),
@@ -28,7 +18,6 @@ new ImageLightbox(
     fullscreen: false,
     overlay: false,
     quitOnDocClick: false,
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
@@ -36,7 +25,6 @@ new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="caption"]'),
   {
     caption: true,
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
@@ -44,7 +32,6 @@ new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="navigation"]'),
   {
     navigation: true,
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
@@ -52,14 +39,12 @@ new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="quit"]'), {
   quitOnDocClick: false,
   quitOnEnd: false,
   quitOnImgClick: true,
-  ...(isTest && { animationSpeed: 0 }),
 });
 
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="history"]'),
   {
     history: true,
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
@@ -67,7 +52,6 @@ new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="history-ids"]'),
   {
     history: true,
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
@@ -75,15 +59,11 @@ new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="allowedtypes"]'),
   {
     allowedTypes: "gif",
-    ...(isTest && { animationSpeed: 0 }),
   },
 );
 
 const manualOpenGallery = new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="trigger"]'),
-  {
-    ...(isTest && { animationSpeed: 0 }),
-  },
 );
 document
   .getElementsByClassName("trigger_lightbox")
@@ -94,9 +74,6 @@ document
 
 const dynamicAddingGallery = new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="dynamic"]'),
-  {
-    ...(isTest && { animationSpeed: 0 }),
-  },
 );
 document
   .getElementsByClassName("add_image")
@@ -110,8 +87,6 @@ document
 
     const newAnchor = document.createElement("a");
     newAnchor.dataset["imagelightbox"] = "dynamic";
-    newAnchor.dataset["testid"] =
-      `dynamic-${(linkContainer?.children.length ?? 0).toString()}`;
     newAnchor.href = "images/demo4.jpg";
     newLi.appendChild(newAnchor);
 
@@ -125,9 +100,7 @@ document
     );
   });
 
-new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="events"]'), {
-  ...(isTest && { animationSpeed: 0 }),
-});
+new ImageLightbox(document.querySelectorAll('a[data-imagelightbox="events"]'));
 
 /* eslint-disable no-console -- This is the docs */
 document.addEventListener("ilb:start", (e) => {

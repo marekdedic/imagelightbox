@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+    <title>Imagelightbox tests - history</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <script type="module" src="./history.ts"></script>
+</head>
+
+<body>
+<!--
+    Galleries with history, which share the URL and a single popstate listener.
+    Some of them are misconfigured, so opening this page logs warnings.
+-->
+<h1>Imagelightbox tests - history</h1>
+
+<section>
+    <h2>A plain gallery</h2>
+    <ul data-testid="basic">
+        <li><a data-testid="basic-1" href="images/demo1.jpg" data-imagelightbox="basic"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="basic-2" href="images/demo2.jpg" data-imagelightbox="basic"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="basic-3" href="images/demo3.jpg" data-imagelightbox="basic"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>With history & permalinks</h2>
+    <ul data-testid="history">
+        <li><a data-testid="history-1" href="images/demo1.jpg" data-imagelightbox="history"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="history-2" href="images/demo2.jpg" data-imagelightbox="history"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="history-3" href="images/demo3.jpg" data-imagelightbox="history"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>History with ids</h2>
+    <ul data-testid="history-ids">
+        <li><a data-testid="history-ids-1" href="images/demo1.jpg" data-imagelightbox="history-ids" data-ilb2-id="img1"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="history-ids-2" href="images/demo2.jpg" data-imagelightbox="history-ids" data-ilb2-id="img2"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="history-ids-3" href="images/demo3.jpg" data-imagelightbox="history-ids" data-ilb2-id="img3"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>History without a set name</h2>
+    <ul data-testid="history-unnamed">
+        <li><a data-testid="history-unnamed-1" href="images/demo1.jpg"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="history-unnamed-2" href="images/demo2.jpg"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="history-unnamed-3" href="images/demo3.jpg"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>History with characters that need encoding in the URL</h2>
+    <ul data-testid="history-encoding">
+        <li><a data-testid="history-encoding-1" href="images/demo1.jpg" data-imagelightbox="a&amp;b #set" data-ilb2-id="50% off &amp; #1"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="history-encoding-2" href="images/demo2.jpg" data-imagelightbox="a&amp;b #set" data-ilb2-id="$&amp; + ?"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>History of a gallery constructed without links</h2>
+    <ul data-testid="history-initially-empty">
+        <li><a data-testid="history-initially-empty-1" href="images/demo1.jpg" data-imagelightbox="history-initially-empty"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="history-initially-empty-2" href="images/demo2.jpg" data-imagelightbox="history-initially-empty"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Two history galleries sharing a set name</h2>
+    <ul data-testid="duplicate-history-1">
+        <li><a data-testid="duplicate-history-1-1" href="images/demo1.jpg" data-imagelightbox="duplicate-history"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+    </ul>
+    <ul data-testid="duplicate-history-2">
+        <li><a data-testid="duplicate-history-2-1" href="images/demo2.jpg" data-imagelightbox="duplicate-history"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+</body>
+</html>

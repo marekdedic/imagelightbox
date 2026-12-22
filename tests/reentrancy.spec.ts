@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript({
     path: "tests/init.ts",
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
 });
 
 test("closes when an ilb:start listener closes the gallery", async ({
@@ -120,7 +120,7 @@ test("keeps the forward history when an ilb:start listener closes a gallery open
   const historyLength = await page.evaluate(() => window.history.length);
   await popTo(
     page,
-    "/fixtures.html?imageLightboxIndex=0&imageLightboxSet=reentrant-history",
+    "/api.html?imageLightboxIndex=0&imageLightboxSet=reentrant-history",
   );
   await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
@@ -131,10 +131,10 @@ test("keeps the forward history when an ilb:start listener closes a gallery open
 test("keeps the URL fragment when an ilb:start listener closes the gallery", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html?foo=1#gallery");
+  await page.goto("/api.html?foo=1#gallery");
   await page.getByTestId("reentrant-history-1").click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page).toHaveURL("/fixtures.html?foo=1#gallery");
+  await expect(page).toHaveURL("/api.html?foo=1#gallery");
 });
 
 test("leaves no history entry for a skipped image", async ({ page }) => {
