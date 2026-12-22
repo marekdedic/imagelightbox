@@ -275,6 +275,7 @@ new ImageLightbox(
       fullscreen: undefined,
       loading: "Načítání",
       navigation: (imageNumber): string => `Obrázek ${imageNumber.toString()}`,
+      navigationGroup: "Výběr obrázku",
       next: "Další",
       position: (imageNumber, imageCount): string =>
         `Obrázek ${imageNumber.toString()} z ${imageCount.toString()}`,

@@ -56,17 +56,19 @@ test("changes the image when tapping a navigation item", async ({ page }) => {
 test("stays open when tapping the navigation strip", async ({ page }) => {
   await open(page, "navigation");
   // Halfway between the strip's edge and its first button
-  const position = await page.locator(".ilb-navigation").evaluate((strip) => {
-    const stripBox = strip.getBoundingClientRect();
-    const buttonBox = strip.children[0].getBoundingClientRect();
-    return {
-      x: (buttonBox.left - stripBox.left) / 2,
-      y: buttonBox.top - stripBox.top + buttonBox.height / 2,
-    };
-  });
+  const position = await page
+    .getByRole("group", { name: "Choose an image" })
+    .evaluate((strip) => {
+      const stripBox = strip.getBoundingClientRect();
+      const buttonBox = strip.children[0].getBoundingClientRect();
+      return {
+        x: (buttonBox.left - stripBox.left) / 2,
+        y: buttonBox.top - stripBox.top + buttonBox.height / 2,
+      };
+    });
   // Fails loudly instead of tapping a button if the strip ever loses its padding
   expect(position.x).toBeGreaterThan(0);
-  await page.locator(".ilb-navigation").tap({ position });
+  await page.getByRole("group", { name: "Choose an image" }).tap({ position });
   await settle();
   await expectImage(page, "images/demo1.jpg");
 });
