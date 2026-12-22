@@ -117,6 +117,7 @@ document
 
     const newImg = document.createElement("img");
     newImg.src = "images/thumb4.jpg";
+    newImg.alt = "A surfer wading into the sea";
     newAnchor.appendChild(newImg);
 
     dynamicAddingGallery.addImages(

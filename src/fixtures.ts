@@ -42,6 +42,7 @@ document
 
     const newImg = document.createElement("img");
     newImg.src = "images/thumb3.jpg";
+    newImg.alt = "A path through dry grass under a cloudy sky";
     newAnchor.appendChild(newImg);
 
     dynamicNavigationGallery.addImages(

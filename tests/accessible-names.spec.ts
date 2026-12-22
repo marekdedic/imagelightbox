@@ -139,7 +139,7 @@ test("announces the position and description of each image", async ({
   await page.getByTestId("caption-1").click();
   await expectImage(page, "images/demo1.jpg");
   const status = page.getByRole("status");
-  await expect(status).toHaveText("Image 1 of 3Sunset in Tanzania");
+  await expect(status).toHaveText("Image 1 of 3The sun setting behind a tree");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   // Nothing describes the second image
@@ -155,7 +155,9 @@ test("announces the position with the labels option", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("custom-labels-2").click();
   await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("status")).toHaveText("Obrázek 2 z 2");
+  await expect(page.getByRole("status")).toHaveText(
+    "Obrázek 2 z 2Three elephants walking down a dirt road",
+  );
 });
 
 test("tells that the links open a dialog", async ({ page }) => {
@@ -176,8 +178,8 @@ test("names a video by its description", async ({ page }) => {
 });
 
 test("leaves a video without a description unnamed", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("video-2").click();
+  await page.goto("/fixtures.html");
+  await page.getByTestId("video-description-2").click();
   await expect(page.locator("video#ilb-image")).toBeVisible();
   await expect(page.locator("video#ilb-image")).not.toHaveAttribute(
     "aria-label",
@@ -207,7 +209,9 @@ test("announces an image that takes long to load", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Loading");
   release();
   await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("status")).toHaveText("Image 2 of 3");
+  await expect(page.getByRole("status")).toHaveText(
+    "Image 2 of 3Three elephants walking down a dirt road",
+  );
 });
 
 test("announces loading with the labels option", async ({ page }) => {
@@ -229,7 +233,9 @@ test("doesn't announce loading for an image that loads at once", async ({
   await new Promise((resolve) => {
     setTimeout(resolve, 1500);
   });
-  await expect(page.getByRole("status")).toHaveText("Image 1 of 3");
+  await expect(page.getByRole("status")).toHaveText(
+    "Image 1 of 3The sun setting behind a tree",
+  );
 });
 
 test("doesn't announce loading without the activity indicator", async ({
