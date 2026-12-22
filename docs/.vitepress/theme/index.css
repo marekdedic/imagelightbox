@@ -1,0 +1,117 @@
+:root {
+  --vp-c-brand-1: #b45309;
+  --vp-c-brand-2: #92400e;
+  --vp-c-brand-3: #b45309;
+  --vp-c-brand-soft: rgb(217, 119, 6, 14%);
+
+  /* The default, brand-1, is too light for the background of the code */
+  --vp-code-color: var(--vp-c-brand-2);
+}
+
+.dark {
+  --vp-c-brand-1: #fbbf24;
+  --vp-c-brand-2: #f59e0b;
+  --vp-c-brand-3: #b45309;
+  --vp-c-brand-soft: rgb(245, 158, 11, 16%);
+
+  /* The text of the button stays white, which the light colors above are too light for */
+  --vp-button-brand-hover-bg: #92400e;
+  --vp-button-brand-active-bg: #92400e;
+}
+
+.ilb-demo {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background-color: var(--vp-c-bg-soft);
+}
+
+.ilb-demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ilb-demo-links a {
+  cursor: pointer;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ilb-demo-links img {
+  width: 8.5rem;
+  height: 8.5rem;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+
+.ilb-demo-links a:hover img {
+  transform: scale(1.05);
+}
+
+.ilb-demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ilb-demo-controls button {
+  padding: 0.25rem 1rem;
+  border-radius: 20px;
+  background-color: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ilb-demo-controls button:hover {
+  background-color: var(--vp-button-brand-hover-bg);
+}
+
+.vp-doc .ilb-demo-events {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8125rem;
+}
+
+.vp-doc .ilb-demo-events li {
+  margin: 0;
+}
+
+/* The gallery in the hero of the home page */
+@media (max-width: 959px) {
+  /* The theme makes room for a round logo, which a gallery would overflow */
+  .VPHero .image {
+    margin: 0 0 2rem;
+  }
+
+  .VPHero .image-container {
+    width: auto;
+    height: auto;
+  }
+}
+
+.image-container .ilb-demo {
+  position: relative; /* Above the background of the hero, which would otherwise take the clicks */
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.image-container .ilb-demo-links {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilb-demo-links img {
+    transition: none;
+  }
+}

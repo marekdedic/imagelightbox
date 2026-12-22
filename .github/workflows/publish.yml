@@ -56,7 +56,6 @@ jobs:
           path: |
             dist
             !dist/webpack-stats.json
-            docs
             types
             LICENSE
             package.json

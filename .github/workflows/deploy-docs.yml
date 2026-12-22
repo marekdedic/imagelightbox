@@ -1,8 +1,8 @@
 ---
 name: "Deploy docs"
 "on":
-  push:
-    branches: "master"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: "Checkout"
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # The dates of the last updates are read from the history
 
       - name: "Configure Pages"
         uses: actions/configure-pages@v6.0.0
@@ -45,12 +47,12 @@ jobs:
 
       - name: "Build docs"
         run: |
-          npm run build:docs
+          npm run docs:build
 
       - name: "Upload artifact"
         uses: actions/upload-pages-artifact@v5.0.1
         with:
-          path: "docs"
+          path: "docs/.vitepress/dist"
 
   deploy:
     name: "Deploy docs"

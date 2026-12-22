@@ -61,26 +61,28 @@
   ],
   "scripts": {
     "prebuild": "npm run clean",
-    "build": "FORCE_COLOR=1 run-p -c --aggregate-output build:docs build:lib",
-    "build:docs": "vite build --config docs.vite.config.ts",
-    "build:lib": "run-s build:lib:jquery build:lib:native build:lib:cjs-types",
-    "build:lib:cjs-types": "cp dist/imagelightbox.d.ts dist/imagelightbox.d.cts && cp dist/imagelightbox.jquery.d.ts dist/imagelightbox.jquery.d.cts",
-    "build:lib:jquery": "vite build --config jquery.vite.config.ts && mv dist/imagelightbox.d.ts dist/imagelightbox.jquery.d.ts",
-    "build:lib:native": "vite build --config native.vite.config.ts",
+    "build": "run-s build:jquery build:native build:cjs-types",
+    "build:cjs-types": "cp dist/imagelightbox.d.ts dist/imagelightbox.d.cts && cp dist/imagelightbox.jquery.d.ts dist/imagelightbox.jquery.d.cts",
+    "build:jquery": "vite build --config jquery.vite.config.ts && mv dist/imagelightbox.d.ts dist/imagelightbox.jquery.d.ts",
+    "build:native": "vite build --config native.vite.config.ts",
     "check": "FORCE_COLOR=1 run-p -c --aggregate-output check:*",
     "check:css-compat": "node scripts/check-css-compat.js",
     "check:js-compat": "es-check es2017 --module --checkFeatures 'dist/*.js' && es-check es2017 'dist/*.cjs'",
-    "clean": "rimraf dist/* docs/*",
+    "clean": "rimraf dist/*",
+    "docs:build": "vitepress build docs",
+    "docs:dev": "vitepress dev docs",
+    "docs:preview": "vitepress preview docs",
     "lint": "FORCE_COLOR=1 run-p -c --aggregate-output lint:*",
     "lint:css": "FORCE_COLOR=1 run-p -c --aggregate-output lint:css:*",
-    "lint:css:stylelint": "stylelint --report-needless-disables 'src/**/*.css'",
+    "lint:css:stylelint": "stylelint --report-needless-disables 'src/**/*.css' 'docs/.vitepress/theme/**/*.css'",
     "lint:eslint": "eslint",
     "lint:ts": "FORCE_COLOR=1 run-p -c --aggregate-output lint:ts:*",
     "lint:ts:attw": "attw --pack",
+    "lint:ts:docs": "tsc --noEmit --project docs/.vitepress",
     "lint:ts:typecheck": "tsc --noEmit",
     "prepack": "npm run build",
     "playwright-interactive": "playwright test --ui",
-    "start": "vite --config docs.vite.config.ts",
+    "start": "vite --config tests.vite.config.ts",
     "test": "nyc --reporter=lcov playwright test"
   },
   "browserslist": [
@@ -129,6 +131,8 @@
     "typescript-eslint": "^8.58.0",
     "unplugin-dts": "^1.0.3",
     "vite": "^8.0.8",
-    "vite-plugin-istanbul": "^9.0.1"
+    "vite-plugin-istanbul": "^9.0.1",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.48"
   }
 }
