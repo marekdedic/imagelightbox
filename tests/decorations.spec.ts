@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage } from "./helpers";
+import { expectImage, media } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -12,7 +12,7 @@ test("shows an activity indicator while the image loads", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   // It is taken down again once the image is there
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   await expectImage(page, "images/demo1.jpg");
@@ -21,28 +21,28 @@ test("shows an activity indicator while the image loads", async ({ page }) => {
 test("shows the overlay", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("basic-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveClass("ilb-overlay");
   await page.getByRole("dialog").dispatchEvent("click");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("can be closed with the close button", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("basic-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).dispatchEvent("click");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("shows a caption", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("caption-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
     "Sunset in Tanzania",
@@ -60,11 +60,11 @@ test("shows a caption", async ({ page }) => {
 test("stays open when clicking the caption", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("caption-fallback-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expect(page.getByRole("dialog").getByText("A caption")).toBeVisible();
   // The caption sits inside the container, but its clicks must not quit
   await page.getByRole("dialog").getByText("A caption").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });
 

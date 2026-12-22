@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, popTo, settle } from "./helpers";
+import { expectImage, media, popTo, settle } from "./helpers";
 
 interface WithEvents {
   ilbEvents: Array<string>;
@@ -49,7 +49,7 @@ test("closes when an ilb:start listener closes the gallery", async ({
   await page.getByTestId("reentrant-1").click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   expect(await events()).toStrictEqual(["ilb:start", "ilb:quit"]);
 });
 

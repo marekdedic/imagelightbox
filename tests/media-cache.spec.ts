@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage } from "./helpers";
+import { expectImage, media } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -12,14 +12,12 @@ test.beforeEach(async ({ page }) => {
 
 async function expectMark(page: Page, name: string | null): Promise<void> {
   expect(
-    await page
-      .locator("#ilb-image")
-      .evaluate((element) => element.dataset["mark"] ?? null),
+    await media(page).evaluate((element) => element.dataset["mark"] ?? null),
   ).toBe(name);
 }
 
 async function mark(page: Page, name: string): Promise<void> {
-  await page.locator("#ilb-image").evaluate((element, value) => {
+  await media(page).evaluate((element, value) => {
     element.dataset["mark"] = value;
   }, name);
 }
@@ -81,6 +79,6 @@ test("loads a failed image again when it is shown again", async ({ page }) => {
   await expectImage(page, "images/demo3.jpg?cached");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo4.jpg?retried");
-  await expect(page.locator("#ilb-image")).toHaveCSS("opacity", "1");
+  await expect(media(page)).toHaveCSS("opacity", "1");
   expect(requests).toBe(2);
 });

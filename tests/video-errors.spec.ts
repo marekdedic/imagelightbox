@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { settle } from "./helpers";
+import { image, media, settle, video } from "./helpers";
 
 interface WithErrors {
   ilbErrors: Array<string>;
@@ -59,7 +59,7 @@ async function events(page: Page): Promise<Array<string>> {
 
 async function expectFailedVideo(page: Page): Promise<void> {
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   // The lightbox is still usable afterwards
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -101,7 +101,7 @@ async function holdVideo(page: Page): Promise<void> {
 test("doesn't report an error for a video that loads", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("video-2").click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(video(page)).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
 });
@@ -135,7 +135,7 @@ test("loads a failed video again when it is opened again", async ({ page }) => {
   await preloadFailed;
   failing = false;
   await page.getByTestId("video-2").click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(video(page)).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
 });
@@ -155,7 +155,7 @@ test("reports an already failed video only once it is the current item", async (
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByTestId("video-1").click();
-  await expect(page.locator("img#ilb-image")).toBeVisible();
+  await expect(image(page)).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect
     .poll(async () => events(page))
@@ -233,7 +233,7 @@ test("shows a video whose first source fails", async ({ page }) => {
   await blockVideo(page, "?broken");
   await page.goto("/fixtures.html");
   await page.getByTestId("fallback-source-video-1").click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(video(page)).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
 });
@@ -246,9 +246,9 @@ test("doesn't load the href of a video link as an image", async ({ page }) => {
   await page.goto("/fixtures.html");
   // The video is next, so it would be preloaded as an image
   await page.getByTestId("video-with-href-1").click();
-  await expect(page.locator("img#ilb-image")).toBeVisible();
+  await expect(image(page)).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("video#ilb-image")).toBeVisible();
+  await expect(video(page)).toBeVisible();
   await settle();
   expect(requested.filter((url) => url.includes("video-href"))).toStrictEqual(
     [],
@@ -269,7 +269,7 @@ test("sets up a gallery with a video with malformed options", async ({
   });
   await page.goto("/fixtures.html");
   await page.getByTestId("malformed-video-1").click();
-  await expect(page.locator("img#ilb-image")).toBeVisible();
+  await expect(image(page)).toBeVisible();
   expect(pageErrors).toStrictEqual([]);
   // What was applied before the options turned out malformed isn't loaded
   expect(requested.filter((url) => /partial|bad-key/u.test(url))).toStrictEqual(

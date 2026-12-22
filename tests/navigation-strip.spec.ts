@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { clickThroughModal, expectImage, settle } from "./helpers";
+import { clickThroughModal, expectImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -24,7 +24,7 @@ function items(page: Page): Locator {
 test("can be controlled with the navigation", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("navigation-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await expect(item(page, 1)).toBeVisible();
   await expect(item(page, 2)).toBeVisible();
@@ -35,7 +35,7 @@ test("can be controlled with the navigation", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
   // Clicking the already active item changes nothing
   await item(page, 2).click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo2.jpg");
 });
 
@@ -45,7 +45,7 @@ test("keeps the navigation strip intact across reopening", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
   await expect(items(page)).toHaveCount(3);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   await expect(items(page)).toHaveCount(0);
   // Reopening must neither lose the items nor duplicate them
   await page.getByTestId("navigation-2").click();

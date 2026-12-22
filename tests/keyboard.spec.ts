@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test("can be controlled with the keyboard", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("basic-1").click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
@@ -20,10 +20,10 @@ test("can be controlled with the keyboard", async ({ page }) => {
   await page.keyboard.press("ArrowLeft");
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Tab");
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("captures keyboard focus", async ({ page }) => {
@@ -33,11 +33,11 @@ test("captures keyboard focus", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("ignores the arrow keys when the keyboard is disabled", async ({
@@ -58,7 +58,7 @@ test("closes on escape when the keyboard is disabled", async ({ page }) => {
   await page.getByTestId("no-keyboard-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   // The gallery still has to be usable afterwards
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
@@ -79,7 +79,7 @@ test("closes on escape without closedby when the keyboard is disabled", async ({
   await page.getByTestId("no-keyboard-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
 });
@@ -93,7 +93,7 @@ test("closes when the browser closes the dialog", async ({ page }) => {
     document.querySelector<HTMLDialogElement>("#ilb-container")?.close();
   });
   // The closed dialog hides the image before the lightbox has let go of it
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
 });
@@ -111,7 +111,7 @@ test("still navigates with the arrows when the keyboard is disabled", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Close" })
     .dispatchEvent("click");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
   await page.getByTestId("no-keyboard-3").click();
   await expectImage(page, "images/demo3.jpg");
 });
@@ -126,7 +126,7 @@ test("ignores an escape keyup without a keydown", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("ignores an escape keyup after only repeated keydowns", async ({
@@ -162,7 +162,7 @@ test("closes on escape with the keydown stopped by the page", async ({
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("stays open when the page stops the escape keyup", async ({ page }) => {

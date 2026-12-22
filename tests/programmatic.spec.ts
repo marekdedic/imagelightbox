@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { clickThroughModal, expectImage, settle } from "./helpers";
+import { clickThroughModal, expectImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -25,7 +25,7 @@ test("can be driven entirely through the API", async ({ page }) => {
   await press(page, "programmatic_previous");
   await expectImage(page, "images/demo2.jpg");
   await press(page, "programmatic_close");
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
 
 test("can be opened on a given image", async ({ page }) => {
@@ -38,7 +38,7 @@ test("ignores opening an image from another gallery", async ({ page }) => {
   await page.goto("/fixtures.html");
   await press(page, "programmatic_open_foreign");
   await settle();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   // The gallery still works normally afterwards
   await press(page, "programmatic_open");
   await expectImage(page, "images/demo1.jpg");
@@ -50,7 +50,7 @@ test("ignores navigating and closing while closed", async ({ page }) => {
   await press(page, "programmatic_previous");
   await press(page, "programmatic_close");
   await settle();
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
   await expect(page.getByRole("dialog")).toBeHidden();
   await press(page, "programmatic_open");
   await expectImage(page, "images/demo1.jpg");
@@ -69,7 +69,7 @@ test("ignores opening while already open", async ({ page }) => {
 test("can be triggered from a button on the page", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Click me!" }).click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });
 

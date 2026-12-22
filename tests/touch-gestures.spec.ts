@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { currentImage, expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 /*
  * Whether a gesture is left to the page or taken over by the browser (which
@@ -64,7 +64,7 @@ async function gesture(
 }
 
 async function imageCentre(page: Page): Promise<[number, number]> {
-  return currentImage(page).evaluate((image) => {
+  return media(page).evaluate((image) => {
     const rect = image.getBoundingClientRect();
     return [
       rect.x + rect.width / 2 - (window.visualViewport?.offsetLeft ?? 0),
@@ -131,7 +131,7 @@ test("takes a tap on the image for a click", async ({ page }) => {
     { fingers: [], type: "end" },
   ]);
   // The gallery has quitOnImgClick
-  await expect(page.locator("#ilb-image")).toHaveCount(0);
+  await expect(media(page)).toHaveCount(0);
 });
 
 test("pans rather than navigates on a drag while zoomed in", async ({
@@ -172,7 +172,7 @@ test.describe("with a pen", () => {
   }) => {
     await openMiddleImage(page);
     const [x, y] = await imageCentre(page);
-    const below = await currentImage(page).evaluate(
+    const below = await media(page).evaluate(
       (image) => image.getBoundingClientRect().bottom + 20,
     );
     const cdp = await page.context().newCDPSession(page);

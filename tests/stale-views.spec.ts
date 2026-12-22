@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { currentImage, expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 type Outcome = "fail" | "load";
 
@@ -22,11 +22,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
-  const box = await currentImage(page).boundingBox();
+  const box = await media(page).boundingBox();
   if (box === null) {
     throw new Error("The image is not displayed");
   }
-  await currentImage(page).click({
+  await media(page).click({
     position: { x: side === "left" ? 5 : box.width - 5, y: box.height / 2 },
   });
 }
@@ -295,7 +295,7 @@ test("shows an image that loads another srcset candidate after failing", async (
   await expect.poll(async () => events(page)).toStrictEqual(["ilb:error"]);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   await page.setViewportSize({ height: 600, width: 1800 });
-  await expect(currentImage(page)).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await expect
     .poll(async () => events(page))
     .toStrictEqual(["ilb:error", "ilb:loaded"]);

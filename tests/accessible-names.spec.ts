@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { currentImage, expectImage } from "./helpers";
+import { expectImage, media } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -65,7 +65,7 @@ test("takes the alt text from the thumbnail first", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("alt-text-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await expect(currentImage(page)).toHaveAttribute("alt", "A thumbnail alt");
+  await expect(media(page)).toHaveAttribute("alt", "A thumbnail alt");
 });
 
 test("takes the alt text from the caption when the thumbnail has none", async ({
@@ -74,7 +74,7 @@ test("takes the alt text from the caption when the thumbnail has none", async ({
   await page.goto("/fixtures.html");
   await page.getByTestId("alt-text-2").click();
   await expectImage(page, "images/demo2.jpg");
-  await expect(currentImage(page)).toHaveAttribute("alt", "A caption");
+  await expect(media(page)).toHaveAttribute("alt", "A caption");
 });
 
 test("leaves the alt text empty when there is nothing to take it from", async ({
@@ -83,7 +83,7 @@ test("leaves the alt text empty when there is nothing to take it from", async ({
   await page.goto("/fixtures.html");
   await page.getByTestId("alt-text-3").click();
   await expectImage(page, "images/demo3.jpg");
-  await expect(currentImage(page)).toHaveAttribute("alt", "");
+  await expect(media(page)).toHaveAttribute("alt", "");
 });
 
 test("names the lightbox", async ({ page }) => {
@@ -171,19 +171,21 @@ test("tells that the links open a dialog", async ({ page }) => {
 test("names a video by its description", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("video-description-1").click();
-  await expect(page.getByRole("dialog").locator("video")).toHaveAttribute(
-    "aria-label",
-    "A video thumbnail alt",
-  );
+  await expect(
+    page.getByRole("dialog").getByLabel("A video thumbnail alt"),
+  ).toBeVisible();
 });
 
 test("leaves a video without a description unnamed", async ({ page }) => {
   await page.goto("/fixtures.html");
   await page.getByTestId("video-description-2").click();
-  await expect(page.locator("video#ilb-image")).toBeVisible();
-  await expect(page.locator("video#ilb-image")).not.toHaveAttribute(
-    "aria-label",
-  );
+  // Nothing to locate the video by, which is the point
+  await expect(page.getByRole("status")).toHaveText("Image 2 of 2");
+  expect(
+    await page.evaluate(() =>
+      document.querySelector("dialog video")?.getAttribute("aria-label"),
+    ),
+  ).toBeNull();
 });
 
 /*

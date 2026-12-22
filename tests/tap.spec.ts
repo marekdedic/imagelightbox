@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 /*
  * Real taps, unlike synthetic touch events, are followed by the compatibility
@@ -24,7 +24,7 @@ async function open(
 ): Promise<void> {
   await page.goto(path);
   await page.getByTestId(`${gallery}-${(index + 1).toString()}`).click();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
   await settle();
 }
 
@@ -46,7 +46,7 @@ test("moves one image back when tapping the left arrow", async ({ page }) => {
 
 test("moves one image forward when tapping the image", async ({ page }) => {
   await open(page, "basic");
-  await page.locator("#ilb-image").tap();
+  await media(page).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
 });
@@ -82,18 +82,18 @@ test("stays open when tapping the caption", async ({ page }) => {
   await open(page, "caption-fallback", 0, "/fixtures.html");
   await page.getByRole("dialog").getByText("A caption").tap();
   await settle();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
 });
 
 test("stays open when tapping the fullscreen button", async ({ page }) => {
   await open(page, "basic");
   await page.getByRole("button", { name: "Toggle fullscreen" }).tap();
   await settle();
-  await expect(page.locator("#ilb-image")).toBeVisible();
+  await expect(media(page)).toBeVisible();
 });
 
 test("closes when tapping the background", async ({ page }) => {
   await open(page, "basic");
   await page.getByRole("dialog").tap({ position: { x: 1, y: 1 } });
-  await expect(page.locator("#ilb-image")).toBeHidden();
+  await expect(media(page)).toBeHidden();
 });
