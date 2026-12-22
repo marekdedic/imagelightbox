@@ -195,4 +195,5 @@ tags
 /playwright/.cache/
 
 dist/
-docs/
+docs/.vitepress/cache/
+docs/.vitepress/dist/

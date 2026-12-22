@@ -19,7 +19,8 @@ export default defineConfig(
     ".nyc_output/",
     "coverage/",
     "dist/",
-    "docs/",
+    "docs/.vitepress/cache/",
+    "docs/.vitepress/dist/",
     "package-lock.json",
     "test-results/",
   ]),
@@ -34,6 +35,13 @@ export default defineConfig(
     extends: [css.configs.recommended],
     files: ["**/*.css"],
     language: "css/css",
+  },
+  {
+    files: ["docs/**/*.css"],
+    rules: {
+      // The variables of the VitePress theme
+      "css/no-invalid-properties": ["error", { allowUnknownVariables: true }],
+    },
   },
   {
     extends: [json.configs.recommended],

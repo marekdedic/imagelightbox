@@ -39,12 +39,6 @@ jobs:
         run: |
           npm run check
 
-      - name: "Upload artifact"
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: "docs"
-          path: docs
-
       - name: Prepare webpack-stats dir
         run: |
           mkdir relative-ci-artifacts
@@ -125,6 +119,40 @@ jobs:
           name: playwright-report-${{ matrix.node-version }}
           path: playwright-report/
           retention-days: 30
+
+  docs:
+    name: "Build docs"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v7.0.1
+
+      - name: "Cache NPM dependencies"
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            "~/.npm"
+            "~/.cache/puppeteer"
+          key: >-
+            npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-${{
+            hashFiles('package.json') }}
+          restore-keys: |
+            npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-${{ hashFiles('package.json') }}
+            npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-
+
+      - name: "Install NPM dependencies"
+        run: |
+          npm ci
+
+      - name: "Build docs"
+        run: |
+          npm run docs:build
+
+      - name: "Upload artifact"
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: "docs"
+          path: docs/.vitepress/dist
 
   lint:
     name: "Lint"

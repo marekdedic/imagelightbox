@@ -4,8 +4,9 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Commands
 
-- `npm start` — Vite dev server at http://127.0.0.1:5173, for the docs/demo page (`src/index.html`) and the test pages (such as `/options.html`)
-- `npm run build` — builds docs (`docs/`) in parallel with the library bundles and type declarations (`dist/`)
+- `npm start` — Vite dev server for the test pages at http://127.0.0.1:5173 (such as `/options.html`)
+- `npm run docs:dev` — dev server for the documentation site; `npm run docs:build` builds it into `docs/.vitepress/dist`
+- `npm run build` — builds the library bundles and type declarations (`dist/`)
 - `npm run lint` — everything: eslint (JS/TS/JSON/MD/CSS), stylelint, `tsc --noEmit`, `attw --pack`
 - `npm test` — Playwright (chromium, firefox, webkit) with nyc/istanbul coverage; auto-starts the dev server
 - `npm run playwright-interactive` — Playwright UI mode
@@ -27,21 +28,30 @@ Vanilla-TS lightbox with two published entry points built from one core:
 - `src/lib/imagelightbox.jquery.ts` — thin legacy adapter mapping the core onto `$.fn.imageLightbox` and re-emitting the `ilb:*` events as jQuery events. Behaviour changes belong in the core, not here.
 - Events (`ilb:start`, `ilb:quit`, `ilb:loaded`, `ilb:previous`, `ilb:next`, `ilb:error`) are plain bubbling DOM events dispatched from the container or the anchor.
 - CSS lives next to the module that injects it (`arrows.css` beside `arrows.ts`) and is imported from the TS; `src/lib/css.d.ts` declares `*.css` (it must stay inside `src/lib`, the `entryRoot` of the declaration build).
-- Public types are **generated** into `dist/` by `unplugin-dts` (api-extractor rollup), so adding an option means editing `src/lib/interfaces/ILBOptions.ts` and the README option table — nothing else. `ILBOptions` is an ordinary exported interface, re-exported from `src/lib/imagelightbox.ts`. The `.d.cts` variants are plain copies made by `build:lib:cjs-types`.
+- Public types are **generated** into `dist/` by `unplugin-dts` (api-extractor rollup), so adding an option means editing `src/lib/interfaces/ILBOptions.ts` and the option table in `docs/reference/options.md` — nothing else. `ILBOptions` is an ordinary exported interface, re-exported from `src/lib/imagelightbox.ts`. The `.d.cts` variants are plain copies made by `build:cjs-types`.
 - Genuine global augmentations (`Document` for the `ilb:error` overload, `JQuery` for the jQuery methods) live in `declare global` blocks **inside their entry module** — api-extractor only carries an ambient block into the rollup if it is in the entry file itself.
 
 ### Builds
 
-Three separate Vite configs, all with `root: "src"`: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `docs.vite.config.ts` builds the demo page into `docs/` and adds `vite-plugin-istanbul` so Playwright can collect coverage.
+Three separate Vite configs, all with `root: "src"`: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `tests.vite.config.ts` only serves the test pages and adds `vite-plugin-istanbul` so Playwright can collect coverage.
 
-Both lib configs also run `unplugin-dts`, which makes their ordering load-bearing — `build:lib` uses `run-s`, not `run-p`:
+Both lib configs also run `unplugin-dts`, which makes their ordering load-bearing — `build` uses `run-s`, not `run-p`:
 
-- The jQuery build runs **first**. Its declaration pass emits `imagelightbox.d.ts` as an intermediate and then deletes it, which would wipe the native build's finished output if the native build ran earlier or concurrently. `build:lib:jquery` renames its own rollup afterwards, because the plugin takes the type-entry filename from the top-level `"types"` field (which has to keep pointing at the native entry so node10 resolution works).
+- The jQuery build runs **first**. Its declaration pass emits `imagelightbox.d.ts` as an intermediate and then deletes it, which would wipe the native build's finished output if the native build ran earlier or concurrently. `build:jquery` renames its own rollup afterwards, because the plugin takes the type-entry filename from the top-level `"types"` field (which has to keep pointing at the native entry so node10 resolution works).
 - The native config needs `exclude: ["src/lib/imagelightbox.jquery.ts"]`, otherwise the `JQuery` augmentation leaks into the native rollup and non-jQuery consumers fail with `TS2315: Type 'JQuery' is not generic`.
 
 `npm run lint`'s `attw --pack` covers all of this: it resolves both entry points under node10, node16 (CJS and ESM) and bundler, so a broken declaration or a stale `types`/`style` pointer fails the lint job.
 
-Only `dist/`, `jquery/` and the README ship to npm — `docs/` is built for GitHub Pages but excluded from `files`, since the demo images and video are several megabytes.
+Only `dist/`, `jquery/` and the README ship to npm.
+
+### Docs
+
+`docs/` is a VitePress site, deployed to GitHub Pages on each release. VitePress brings its own older Vite, separate from the one that builds the library. The Playwright tests don't cover the site, so try the demos out after changing the theme.
+
+- `docs/.vitepress/theme/Demo.ts` — the `<Demo>` component, a live gallery running the library from `src/lib`. It imports the library only once mounted, as the pages are prerendered without a DOM and the library needs one on import. The code samples next to the demos are written by hand, so keep them in step.
+- `docs/.vitepress/theme/keepPageInHistory.ts` — makes the history entries of galleries work together with the router of VitePress, which would otherwise render the page anew on some of them and ignore others.
+- The library has no way to destroy a gallery, so returning to a page with a history gallery logs a warning about a shared set name. It is harmless.
+- `docs/.vitepress/tsconfig.json` is separate because the types of VitePress don't pass the strict checks of the root one.
 
 ### Tests
 
@@ -53,7 +63,7 @@ Playwright drives real pages, not a unit harness. They are served only by the de
 - `api.html` — galleries driven by scripts, through their methods or from event listeners
 - `no-viewport.html` — the only page without a device-width viewport, for `touch-gestures.spec.ts`
 
-The docs page (`src/index.html`) isn't tested, so keep test setup out of it. Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Galleries are created with `createGallery` (`src/createGallery.ts`), which sets `animationSpeed: 0` if there is a global `TEST` flag; specs inject it via `page.addInitScript({ path: "tests/init.ts" })` in `beforeEach`. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
+They use the images of the docs (`docs/public`). Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Galleries are created with `createGallery` (`src/createGallery.ts`), which sets `animationSpeed: 0` if there is a global `TEST` flag; specs inject it via `page.addInitScript({ path: "tests/init.ts" })` in `beforeEach`. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
 
 ## Conventions
 

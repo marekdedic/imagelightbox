@@ -27,6 +27,6 @@ export default defineConfig({
   webServer: {
     command: "npm run start -- --host",
     reuseExistingServer: process.env["CI"] === undefined,
-    url: "http://127.0.0.1:5173",
+    url: "http://127.0.0.1:5173/options.html",
   },
 });
