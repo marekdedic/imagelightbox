@@ -321,7 +321,7 @@ export function State(
 
   function addImages(newImages: Array<HTMLAnchorElement>): void {
     const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
-    const validImages = newImages
+    const validImages = Array.from(new Set(newImages))
       .filter((x) => !targetImages.includes(x))
       .filter(
         (element): boolean =>
