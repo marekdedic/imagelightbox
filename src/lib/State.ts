@@ -299,6 +299,7 @@ export function State(
         change,
         options.animationSpeed,
         (imageNumber) => options.labels.navigation(imageNumber),
+        options.labels.navigationGroup,
       );
     }
 

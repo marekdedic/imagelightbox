@@ -31,6 +31,11 @@ test("names the buttons by default", async ({ page }) => {
   await expect(
     container.getByRole("button", { exact: true, name: "Image 3" }),
   ).toBeVisible();
+  await expect(
+    container
+      .getByRole("group", { name: "Choose an image" })
+      .getByRole("button"),
+  ).toHaveCount(3);
 });
 
 test("names the buttons with the labels option, keeping the defaults of the labels left out", async ({
@@ -50,6 +55,9 @@ test("names the buttons with the labels option, keeping the defaults of the labe
   ).toBeVisible();
   await expect(
     container.getByRole("button", { exact: true, name: "Obrázek 2" }),
+  ).toBeVisible();
+  await expect(
+    container.getByRole("group", { name: "Výběr obrázku" }),
   ).toBeVisible();
 });
 

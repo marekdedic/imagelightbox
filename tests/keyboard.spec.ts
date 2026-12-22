@@ -197,7 +197,7 @@ test("reaches the controls in order with tab, and activates them", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByTestId("basic").getByRole("link").nth(1).click();
+  await page.getByTestId("navigation").getByRole("link").nth(1).click();
   await expectImage(page, "images/demo2.jpg");
   const container = page.locator("#ilb-container");
   await page.keyboard.press("Tab");
@@ -214,6 +214,17 @@ test("reaches the controls in order with tab, and activates them", async ({
   ).toBeFocused();
   await page.keyboard.press(" ");
   await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Tab");
+  await expect(
+    container.getByRole("button", { name: "Toggle fullscreen" }),
+  ).toBeFocused();
+  const group = container.getByRole("group", { name: "Choose an image" });
+  await page.keyboard.press("Tab");
+  await expect(group.getByRole("button", { name: "Image 1" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Tab");
+  await expect(group.getByRole("button", { name: "Image 2" })).toBeFocused();
 });
 
 test("returns the focus to the link on closing", async ({ page }) => {

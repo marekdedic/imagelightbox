@@ -65,6 +65,7 @@ export class ImageLightbox {
             loading: "Loading",
             navigation: (imageNumber: number): string =>
               `Image ${imageNumber.toString()}`,
+            navigationGroup: "Choose an image",
             next: "Next image",
             position: (imageNumber: number, imageCount: number): string =>
               `Image ${imageNumber.toString()} of ${imageCount.toString()}`,

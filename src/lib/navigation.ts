@@ -4,6 +4,7 @@ import { TransitionDirection } from "./TransitionDirection";
 
 const navigation = document.createElement("div");
 navigation.classList.add("ilb-navigation");
+navigation.setAttribute("role", "group");
 navigation.addEventListener("click", (e) => {
   e.stopPropagation();
 });
@@ -45,7 +46,9 @@ export function addNavigationToDOM(
   change: (index: number, transitionDirection: TransitionDirection) => void,
   animationSpeed: number,
   label: (imageNumber: number) => string,
+  groupLabel: string,
 ): void {
+  navigation.setAttribute("aria-label", groupLabel);
   getCurrent = currentIndexFn;
   changeTo = change;
   buttonSpeed = animationSpeed;
