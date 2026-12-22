@@ -13,7 +13,7 @@ A link with `data-ilb2-video` opens a video. Videos and images can be mixed in o
 </a>
 ```
 
-The value is a JSON object with the attributes of the [`<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video) element, such as `controls`, `autoplay`, `width` or `poster`. The video itself is given either by `src`, or by `sources`, which is a list of the attributes of each `<source>`.
+The value is a JSON object with attributes of the [`<video>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video) element. The supported ones are `autoplay`, `controls`, `loop`, `muted`, `poster`, `preload` and `src`, any others are ignored. This includes `width` and `height`, as the lightbox sizes videos on its own. The video itself is given either by `src`, or by `sources`, which is a list of the attributes of each `<source>`.
 
 ::: tip
 The value has to be valid JSON, so use double quotes inside and single quotes around it.
