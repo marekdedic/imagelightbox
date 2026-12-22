@@ -144,7 +144,7 @@ async function realFullscreenElement(page: Page): Promise<string | null> {
 test("makes the page fullscreen and back with the fullscreen button", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expect(
@@ -167,7 +167,7 @@ test("makes the page fullscreen and back with the fullscreen button", async ({
 test("keeps the lightbox open when clicking the fullscreen button", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page);
@@ -180,7 +180,7 @@ test("keeps the lightbox open when clicking the fullscreen button", async ({
 test("removes the fullscreen button when the lightbox closes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(
     page.getByRole("button", { name: "Toggle fullscreen" }),
@@ -192,7 +192,7 @@ test("removes the fullscreen button when the lightbox closes", async ({
 });
 
 test("leaves fullscreen when the lightbox closes", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page);
@@ -209,7 +209,7 @@ test("leaves fullscreen when the lightbox closes", async ({ page }) => {
 test("doesn't leave a fullscreen it didn't enter when the lightbox closes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await fakeFullscreenAPI(page, { initial: "html" });
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
@@ -223,7 +223,7 @@ test("doesn't leave a fullscreen it didn't enter when the lightbox closes", asyn
 test("does nothing when the page is already fullscreen on its own", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await fakeFullscreenAPI(page, { initial: "html" });
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
@@ -238,7 +238,7 @@ test("does nothing when the page is already fullscreen on its own", async ({
 test("makes the page fullscreen over another fullscreen element", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await fakeFullscreenAPI(page, { initial: "body" });
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
@@ -255,7 +255,7 @@ test("makes the page fullscreen over another fullscreen element", async ({
 test("survives the browser throwing from the fullscreen API", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await page.evaluate(() => {
@@ -273,7 +273,7 @@ test("survives the browser throwing from the fullscreen API", async ({
 test("keeps the lightbox over the page in real fullscreen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -286,7 +286,7 @@ test("keeps the lightbox over the page in real fullscreen", async ({
 });
 
 test("leaves real fullscreen when the lightbox closes", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
@@ -300,7 +300,7 @@ test("leaves real fullscreen when the lightbox closes", async ({ page }) => {
 test("leaves fullscreen granted after the lightbox closed", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true });
@@ -315,7 +315,7 @@ test("leaves fullscreen granted after the lightbox closed", async ({
 });
 
 test("ignores clicks while waiting for fullscreen", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true });
@@ -332,7 +332,7 @@ test("ignores clicks while waiting for fullscreen", async ({ page }) => {
 test("keeps the focus on the fullscreen button in real fullscreen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await page.getByRole("button", { name: "Toggle fullscreen" }).focus();
@@ -344,7 +344,7 @@ test("keeps the focus on the fullscreen button in real fullscreen", async ({
 });
 
 test("keeps a video in real fullscreen over the lightbox", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await addVideoFullscreenKey(page);
@@ -366,7 +366,7 @@ test("keeps a video in real fullscreen over the lightbox", async ({ page }) => {
 test("leaves real fullscreen after a video was fullscreen on top of it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await addVideoFullscreenKey(page);
@@ -387,7 +387,7 @@ test("leaves real fullscreen after a video was fullscreen on top of it", async (
 
 test("waits for the legacy API to grant fullscreen", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true, legacy: true });
@@ -409,7 +409,7 @@ test("waits for the legacy API to grant fullscreen", async ({ page }) => {
 test("enters fullscreen again after its fullscreen over another element was left", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await fakeFullscreenAPI(page, { initial: "body" });
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
@@ -431,7 +431,7 @@ test("enters fullscreen again after its fullscreen over another element was left
 test("leaves real fullscreen when closed while a video is fullscreen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await addVideoFullscreenKey(page);
@@ -450,7 +450,7 @@ test("leaves real fullscreen when closed while a video is fullscreen", async ({
 });
 
 test("notices the legacy fullscreen being left", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { legacy: true });
@@ -473,7 +473,7 @@ test("notices the legacy fullscreen being left", async ({ page }) => {
 test("ignores clicks while the previous fullscreen is being left", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferredExit: true });
@@ -497,7 +497,7 @@ test("ignores clicks while the previous fullscreen is being left", async ({
 test("gives up on a legacy request the browser never answers", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true, legacy: true });

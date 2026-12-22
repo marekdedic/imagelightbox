@@ -1,0 +1,188 @@
+<!doctype html>
+<html>
+<head>
+    <title>Imagelightbox tests - options</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <script type="module" src="./options.ts"></script>
+</head>
+
+<body>
+<!--
+    The look and behaviour of a gallery with the given options, and of its images.
+    This is the page to use unless a gallery belongs in one of the others.
+-->
+<h1>Imagelightbox tests - options</h1>
+
+<section>
+    <h2>Basic example</h2>
+    <ul data-testid="basic">
+        <li><a data-testid="basic-1" href="images/demo1.jpg" data-imagelightbox="basic"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="basic-2" href="images/demo2.jpg" data-imagelightbox="basic"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="basic-3" href="images/demo3.jpg" data-imagelightbox="basic"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>HTML5 responsive image example</h2>
+    <ul data-testid="responsive">
+        <li>
+            <a data-testid="responsive-1" data-ilb2-srcset="images/demo1.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                <img src="images/thumb1.jpg" alt="The sun setting behind a tree">
+            </a>
+        </li>
+        <li>
+            <a data-testid="responsive-2" data-ilb2-srcset="images/demo2.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                <img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road">
+            </a>
+        </li>
+        <li>
+            <a data-testid="responsive-3" data-ilb2-srcset="images/demo3.jpg 1200w" data-ilb2-sizes="(min-width: 30px) 1200px" data-imagelightbox="responsive">
+                <img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky">
+            </a>
+        </li>
+    </ul>
+</section>
+
+<section>
+    <h2>Minimal example</h2>
+    <ul data-testid="minimal">
+        <li><a data-testid="minimal-1" href="images/demo1.jpg" data-imagelightbox="minimal"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="minimal-2" href="images/demo2.jpg" data-imagelightbox="minimal"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="minimal-3" href="images/demo3.jpg" data-imagelightbox="minimal"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>With caption</h2>
+    <ul data-testid="caption">
+        <li><a data-testid="caption-1" href="images/demo1.jpg" data-imagelightbox="caption" data-ilb2-caption="Sunset in Tanzania"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="caption-2" href="images/demo2.jpg" data-imagelightbox="caption"><img src="images/thumb2.jpg"></a></li>
+        <li><a data-testid="caption-3" href="images/demo3.jpg" data-imagelightbox="caption"><img src="images/thumb3.jpg" alt="Just another sunset in Tanzania"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Caption with nothing to fall back on</h2>
+    <ul data-testid="caption-fallback">
+        <li><a data-testid="caption-fallback-1" href="images/demo1.jpg" data-imagelightbox="caption-fallback" data-ilb2-caption="A caption"><img src="images/thumb1.jpg" alt="A thumbnail alt"></a></li>
+        <li><a data-testid="caption-fallback-2" href="images/demo2.jpg" data-imagelightbox="caption-fallback">A link with no image inside it</a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>With navigation</h2>
+    <ul data-testid="navigation">
+        <li><a data-testid="navigation-1" href="images/demo1.jpg" data-imagelightbox="navigation"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="navigation-2" href="images/demo2.jpg" data-imagelightbox="navigation"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="navigation-3" href="images/demo3.jpg" data-imagelightbox="navigation"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Quit behavior</h2>
+    <ul data-testid="quit">
+        <li><a data-testid="quit-1" href="images/demo1.jpg" data-imagelightbox="quit"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="quit-2" href="images/demo2.jpg" data-imagelightbox="quit"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="quit-3" href="images/demo3.jpg" data-imagelightbox="quit"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>A single item that doesn't quit on end</h2>
+    <ul data-testid="single-item">
+        <li><a data-testid="single-item-1" href="images/demo1.jpg" data-imagelightbox="single-item"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Keyboard navigation disabled</h2>
+    <ul data-testid="no-keyboard">
+        <li><a data-testid="no-keyboard-1" href="images/demo1.jpg" data-imagelightbox="no-keyboard"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="no-keyboard-2" href="images/demo2.jpg" data-imagelightbox="no-keyboard"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="no-keyboard-3" href="images/demo3.jpg" data-imagelightbox="no-keyboard"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Filter images by extension</h2>
+    <h3>Allow gif only</h3>
+    <ul data-testid="allowedtypes">
+        <li><a data-testid="allowedtypes-1" href="images/demo1.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="allowedtypes-2" href="images/demo2.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="allowedtypes-3" href="images/demo3.jpg" data-imagelightbox="allowedtypes"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>allowedTypes matches only the extension</h2>
+    <ul data-testid="allowedtypes-extension">
+        <li><a data-testid="allowedtypes-extension-1" href="images/demo1.jpg" data-imagelightbox="allowedtypes-extension"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="allowedtypes-extension-2" href="images/notjpg" data-imagelightbox="allowedtypes-extension">A link ending in the extension without a dot</a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Alt text of the image</h2>
+    <ul data-testid="alt-text">
+        <li><a data-testid="alt-text-1" href="images/demo1.jpg" data-imagelightbox="alt-text" data-ilb2-caption="A caption"><img src="images/thumb1.jpg" alt="A thumbnail alt"></a></li>
+        <li><a data-testid="alt-text-2" href="images/demo2.jpg" data-imagelightbox="alt-text" data-ilb2-caption="A caption"><img src="images/thumb2.jpg" alt=""></a></li>
+        <li><a data-testid="alt-text-3" href="images/demo3.jpg" data-imagelightbox="alt-text"><img src="images/thumb3.jpg"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Custom labels</h2>
+    <ul data-testid="custom-labels">
+        <li><a data-testid="custom-labels-1" href="images/demo1.jpg" data-imagelightbox="custom-labels"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="custom-labels-2" href="images/demo2.jpg" data-imagelightbox="custom-labels"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Image whose narrow srcset candidate fails</h2>
+    <ul data-testid="srcset-fallback">
+        <li><a data-testid="srcset-fallback-1" href="images/demo3.jpg" data-ilb2-srcset="images/demo1.jpg?narrow 500w, images/demo2.jpg?wide 2000w" data-ilb2-sizes="100vw" data-imagelightbox="srcset-fallback"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>Two images kept loaded</h2>
+    <ul data-testid="cached-images">
+        <li><a data-testid="cached-images-1" href="images/demo1.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="cached-images-2" href="images/demo2.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="cached-images-3" href="images/demo3.jpg?cached" data-imagelightbox="cached-images"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+        <li><a data-testid="cached-images-4" href="images/demo4.jpg?retried" data-imagelightbox="cached-images"><img src="images/thumb4.jpg" alt="A surfer wading into the sea"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>No images kept loaded</h2>
+    <ul data-testid="uncached-images">
+        <li><a data-testid="uncached-images-1" href="images/demo1.jpg" data-imagelightbox="uncached-images"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="uncached-images-2" href="images/demo2.jpg" data-imagelightbox="uncached-images"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+    <ul data-testid="negative-cache">
+        <li><a data-testid="negative-cache-1" href="images/demo1.jpg" data-imagelightbox="negative-cache"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="negative-cache-2" href="images/demo2.jpg" data-imagelightbox="negative-cache"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>A slow transition</h2>
+    <ul data-testid="slow-transition">
+        <li><a data-testid="slow-transition-1" href="images/demo1.jpg" data-imagelightbox="slow-transition"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="slow-transition-2" href="images/demo2.jpg" data-imagelightbox="slow-transition"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="slow-transition-3" href="images/demo3.jpg" data-imagelightbox="slow-transition"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+</section>
+
+<section>
+    <h2>A slow caption</h2>
+    <ul data-testid="slow-caption">
+        <li><a data-testid="slow-caption-1" href="images/demo1.jpg" data-imagelightbox="slow-caption">An image with no caption</a></li>
+        <li><a data-testid="slow-caption-2" href="images/demo2.jpg" data-imagelightbox="slow-caption" data-ilb2-caption="A caption"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+    </ul>
+</section>
+</body>
+</html>

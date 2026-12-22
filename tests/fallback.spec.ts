@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("is hidden until opened", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
     1,
   );
@@ -51,7 +51,7 @@ test("is hidden until opened", async ({ page }) => {
 });
 
 test("opens, navigates and closes", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toHaveClass(/ilb-fallback/u);
@@ -77,7 +77,7 @@ test("opens, navigates and closes", async ({ page }) => {
 });
 
 test("can be opened again after closing", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");
@@ -87,7 +87,7 @@ test("can be opened again after closing", async ({ page }) => {
 });
 
 test("doesn't open another gallery from the page behind", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   // The page behind isn't inert, so a page script can still click its links
@@ -106,7 +106,7 @@ test("doesn't open another gallery from the page behind", async ({ page }) => {
 test("gives the overlay the role of a dialog, and names it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   // The test browsers know <dialog> even here, so the role is checked as the attribute
@@ -117,7 +117,7 @@ test("gives the overlay the role of a dialog, and names it", async ({
 });
 
 test("moves the focus into the overlay on opening", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
@@ -131,7 +131,7 @@ test("moves the focus into the overlay on opening", async ({ page }) => {
 });
 
 test("keeps tabbing inside the overlay", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
@@ -157,7 +157,7 @@ test("keeps tabbing inside the overlay", async ({ page }) => {
 test("keeps the focus on the overlay without any controls", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("minimal-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
@@ -168,7 +168,7 @@ test("keeps the focus on the overlay without any controls", async ({
 });
 
 test("returns the focus to the link on closing", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   const link = page.getByTestId("basic-2");
   await link.focus();
   await page.keyboard.press("Enter");
@@ -182,7 +182,7 @@ test("returns the focus to the link on closing", async ({ page }) => {
 test("brings back the focus that a page script moves to the page", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo1.jpg");
@@ -192,7 +192,7 @@ test("brings back the focus that a page script moves to the page", async ({
 });
 
 test("tabs past a button the page hides", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.addStyleTag({ content: "#ilb-arrow-right { display: none; }" });
   await page.getByTestId("basic-1").focus();
   await page.keyboard.press("Enter");
@@ -215,7 +215,7 @@ test("tabs past a button the page hides", async ({ page }) => {
 test("keeps the focus on the overlay when the page hides every button", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.addStyleTag({
     content: "#ilb-container button { display: none; }",
   });
@@ -227,7 +227,7 @@ test("keeps the focus on the overlay when the page hides every button", async ({
 });
 
 test("tabs to what the page adds to the overlay", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.evaluate(() => {
     document.addEventListener("ilb:start", () => {
       const link = document.createElement("a");

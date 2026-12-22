@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript({
     path: "tests/init.ts",
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
 });
 
 async function openAndMark(page: Page, index: number): Promise<void> {

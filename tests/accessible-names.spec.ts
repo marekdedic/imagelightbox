@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("names the buttons by default", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   const container = page.getByRole("dialog");
@@ -41,7 +41,7 @@ test("names the buttons by default", async ({ page }) => {
 test("names the buttons with the labels option, keeping the defaults of the labels left out", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("custom-labels-1").click();
   await expectImage(page, "images/demo1.jpg");
   const container = page.getByRole("dialog");
@@ -62,7 +62,7 @@ test("names the buttons with the labels option, keeping the defaults of the labe
 });
 
 test("takes the alt text from the thumbnail first", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("alt-text-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(media(page)).toHaveAttribute("alt", "A thumbnail alt");
@@ -71,7 +71,7 @@ test("takes the alt text from the thumbnail first", async ({ page }) => {
 test("takes the alt text from the caption when the thumbnail has none", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("alt-text-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(media(page)).toHaveAttribute("alt", "A caption");
@@ -80,14 +80,14 @@ test("takes the alt text from the caption when the thumbnail has none", async ({
 test("leaves the alt text empty when there is nothing to take it from", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("alt-text-3").click();
   await expectImage(page, "images/demo3.jpg");
   await expect(media(page)).toHaveAttribute("alt", "");
 });
 
 test("names the lightbox", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(
@@ -96,14 +96,14 @@ test("names the lightbox", async ({ page }) => {
 });
 
 test("names the lightbox with the labels option", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("custom-labels-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog", { name: "Galerie" })).toBeVisible();
 });
 
 test("describes the lightbox by the caption", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("caption-1").click();
   await expectImage(page, "images/demo1.jpg");
   const dialog = page.getByRole("dialog", { name: "Image gallery" });
@@ -115,7 +115,7 @@ test("describes the lightbox by the caption", async ({ page }) => {
 });
 
 test("marks the current navigation dot", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
   const container = page.getByRole("dialog");
@@ -135,7 +135,7 @@ test("marks the current navigation dot", async ({ page }) => {
 test("announces the position and description of each image", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("caption-1").click();
   await expectImage(page, "images/demo1.jpg");
   const status = page.getByRole("status");
@@ -152,7 +152,7 @@ test("announces the position and description of each image", async ({
 });
 
 test("announces the position with the labels option", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("custom-labels-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("status")).toHaveText(
@@ -161,7 +161,7 @@ test("announces the position with the labels option", async ({ page }) => {
 });
 
 test("tells that the links open a dialog", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await expect(page.getByTestId("basic-1")).toHaveAttribute(
     "aria-haspopup",
     "dialog",
@@ -169,7 +169,7 @@ test("tells that the links open a dialog", async ({ page }) => {
 });
 
 test("names a video by its description", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("video-description-1").click();
   await expect(
     page.getByRole("dialog").getByLabel("A video thumbnail alt"),
@@ -177,7 +177,7 @@ test("names a video by its description", async ({ page }) => {
 });
 
 test("leaves a video without a description unnamed", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("video-description-2").click();
   // Nothing to locate the video by, which is the point
   await expect(page.getByRole("status")).toHaveText("Image 2 of 2");
@@ -206,7 +206,7 @@ async function holdImage(page: Page, src: string): Promise<() => void> {
 
 test("announces an image that takes long to load", async ({ page }) => {
   const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-2").click();
   await expect(page.getByRole("status")).toHaveText("Loading");
   release();
@@ -218,7 +218,7 @@ test("announces an image that takes long to load", async ({ page }) => {
 
 test("announces loading with the labels option", async ({ page }) => {
   const release = await holdImage(page, "images/demo1.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("custom-labels-1").click();
   await expect(page.getByRole("status")).toHaveText("Načítání");
   release();
@@ -228,7 +228,7 @@ test("announces loading with the labels option", async ({ page }) => {
 test("doesn't announce loading for an image that loads at once", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   // Past the delay of the loading announcement
@@ -244,7 +244,7 @@ test("doesn't announce loading without the activity indicator", async ({
   page,
 }) => {
   const release = await holdImage(page, "images/demo1.jpg");
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("minimal-1").click();
   await new Promise((resolve) => {
     setTimeout(resolve, 1500);
@@ -261,7 +261,7 @@ test("stops announcing loading when the image fails", async ({ page }) => {
     });
     await route.abort();
   });
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-2").click();
   await expect(page.getByRole("status")).toHaveText("Loading");
   await expect(page.getByRole("status")).toHaveText("");
@@ -269,7 +269,7 @@ test("stops announcing loading when the image fails", async ({ page }) => {
 
 test("doesn't announce loading while the lightbox closes", async ({ page }) => {
   const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   // A slow gallery, so that the loading announcement would come during the closing transition
   await page.getByTestId("slow-transition-1").click();
   await expectImage(page, "images/demo1.jpg");

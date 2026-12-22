@@ -67,7 +67,7 @@ test("ignores an image that loads after the lightbox moved past it", async ({
   page,
 }) => {
   const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -91,7 +91,7 @@ test("ignores an image that fails after the lightbox moved past it", async ({
 }) => {
   const releaseSecond = await holdImage(page, "images/demo2.jpg");
   const releaseThird = await holdImage(page, "images/demo3.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -125,11 +125,11 @@ test("ignores an image of a closed gallery that fails while another one is open"
 }) => {
   const releaseClosed = await holdImage(page, "images/demo3.jpg");
   const releaseOpen = await holdImage(page, "images/demo1.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("no-keyboard-1").click();
+  await page.getByTestId("basic-1").click();
   const failed = page.waitForEvent("requestfailed", (request) =>
     request.url().endsWith("images/demo3.jpg"),
   );
@@ -150,7 +150,7 @@ test("ignores an image that loads after its gallery was closed and reopened", as
   page,
 }) => {
   const release = await holdImage(page, "images/demo3.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 2);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -172,7 +172,7 @@ test("ignores an image that the lightbox moved past while transitioning it in", 
   page,
 }) => {
   const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await page.evaluate(() => {
     document.addEventListener(
       "ilb:loaded",
@@ -198,7 +198,7 @@ test("ignores an image that the lightbox moved past while transitioning it in", 
 test("keeps navigating on a second click on the outgoing image", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -227,7 +227,7 @@ test("keeps navigating on a second click on the outgoing image", async ({
 test("keeps navigating on a second swipe on the outgoing image", async ({
   page,
 }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -262,7 +262,7 @@ test("keeps navigating on a second swipe on the outgoing image", async ({
 });
 
 test("ignores the shown image loading again", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
   await settle();
@@ -290,7 +290,7 @@ test("shows an image that loads another srcset candidate after failing", async (
     await route.abort();
   });
   await page.setViewportSize({ height: 600, width: 200 });
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("srcset-fallback").getByRole("link").click();
   await expect.poll(async () => events(page)).toStrictEqual(["ilb:error"]);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
@@ -318,7 +318,7 @@ test("doesn't report a failure overtaken by a load", async ({ page }) => {
       setAttribute.call(this, name, value);
     };
   });
-  await page.goto("/fixtures.html", { waitUntil: "domcontentloaded" });
+  await page.goto("/api.html", { waitUntil: "domcontentloaded" });
   await openProgrammatic(page, 0);
   // Both within one task, before the lightbox handles either
   await page.evaluate(() => {

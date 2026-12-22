@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("omits all decorations when they are disabled", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("minimal-1").click();
   await expect(media(page)).toBeVisible();
   await expect(page.locator("#ilb-activity-indicator")).toHaveCount(0);
@@ -27,7 +27,7 @@ test("omits all decorations when they are disabled", async ({ page }) => {
 test("stays open on document click when quitOnDocClick is disabled", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("minimal-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.getByRole("dialog").dispatchEvent("click");
@@ -40,7 +40,7 @@ test("stays open on document click when quitOnDocClick is disabled", async ({
 test("quits at both ends of the gallery when quitOnEnd is enabled", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
@@ -69,7 +69,7 @@ test("stays on the only item of a gallery when quitOnEnd is disabled", async ({
       });
     }
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("single-item").getByRole("link").click();
   await expectImage(page, "images/demo1.jpg");
   await media(page).evaluate((image) => {
@@ -89,7 +89,7 @@ test("stays on the only item of a gallery when quitOnEnd is disabled", async ({
 test("quits instead of navigating when quitOnImgClick is enabled", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
@@ -99,7 +99,7 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
 });
 
 test("ignores images not matching allowedTypes", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   const link = page.getByTestId("allowedtypes-1");
   await expect(link).toHaveAttribute("href", "images/demo1.jpg");
   await link.click();
@@ -109,7 +109,7 @@ test("ignores images not matching allowedTypes", async ({ page }) => {
 });
 
 test("requires a dot before an allowedTypes extension", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/options.html");
   await page.getByTestId("allowedtypes-extension-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.keyboard.press("Escape");

@@ -65,8 +65,8 @@ export async function settle(): Promise<void> {
 }
 
 /**
- * A video has no role, so it is located by the description that all the demo
- * and fixture videos share, except for those testing the description itself.
+ * A video has no role, so it is located by the description that all the
+ * videos of the test pages share, except for those testing the description itself.
  */
 export function video(page: Page): Locator {
   return lightbox(page).getByLabel("A lake at sunset");

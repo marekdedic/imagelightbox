@@ -88,18 +88,21 @@ async function holdVideo(page: Page): Promise<void> {
       name: string,
       value: string,
     ): void {
-      (window as unknown as { ilbSource: Element }).ilbSource = this;
+      if (value === "images/video.m4v?video") {
+        (window as unknown as { ilbSource: Element }).ilbSource = this;
+      }
       setAttribute.call(this, name, value);
     };
   });
   await page.route(
-    (url) => url.pathname.endsWith("/images/video.m4v") && url.search === "",
+    (url) =>
+      url.pathname.endsWith("/images/video.m4v") && url.search === "?video",
     () => undefined,
   );
 }
 
 test("doesn't report an error for a video that loads", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await settle();
@@ -107,8 +110,8 @@ test("doesn't report an error for a video that loads", async ({ page }) => {
 });
 
 test("reports a video whose sources fail to load", async ({ page }) => {
-  await blockVideo(page, "");
-  await page.goto("/");
+  await blockVideo(page, "?video");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect
     .poll(async () => errors(page))
@@ -125,13 +128,16 @@ test("reports a video whose sources fail to load", async ({ page }) => {
 test("loads a failed video again when it is opened again", async ({ page }) => {
   let failing = true;
   await page.route(
-    (url) => url.pathname.endsWith("/images/video.m4v") && url.search === "",
+    (url) =>
+      url.pathname.endsWith("/images/video.m4v") && url.search === "?video",
     async (route) => {
       await (failing ? route.abort() : route.continue());
     },
   );
-  const preloadFailed = page.waitForEvent("requestfailed");
-  await page.goto("/");
+  const preloadFailed = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("m4v?video"),
+  );
+  await page.goto("/video.html");
   await preloadFailed;
   failing = false;
   await page.getByTestId("video-2").click();
@@ -144,9 +150,11 @@ test("loads a failed video again when it is opened again", async ({ page }) => {
 test("reports an already failed video only once it is the current item", async ({
   page,
 }) => {
-  await blockVideo(page, "");
-  const preloadFailed = page.waitForEvent("requestfailed");
-  await page.goto("/");
+  await blockVideo(page, "?video");
+  const preloadFailed = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("m4v?video"),
+  );
+  await page.goto("/video.html");
   await preloadFailed;
   await page.getByTestId("video-2").click();
   await expect
@@ -173,7 +181,7 @@ test("reports a video that fails while opened twice only once", async ({
 }) => {
   await holdVideo(page);
   // The held video would hold up the load event
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/video.html", { waitUntil: "domcontentloaded" });
   await page.getByTestId("video-2").click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -190,7 +198,7 @@ test("reports a video that fails while opened twice only once", async ({
 test("keeps the indicator of the item an error listener moves on to", async ({
   page,
 }) => {
-  await blockVideo(page, "");
+  await blockVideo(page, "?video");
   // The next image never loads, so its indicator has to stay up
   await page.route("**/images/demo3.jpg", () => undefined);
   await page.addInitScript(() => {
@@ -198,7 +206,7 @@ test("keeps the indicator of the item an error listener moves on to", async ({
       document.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight" }));
     });
   });
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect
     .poll(async () => events(page))
@@ -209,7 +217,7 @@ test("keeps the indicator of the item an error listener moves on to", async ({
 
 test("reports a video given by src that fails to load", async ({ page }) => {
   await blockVideo(page, "?src");
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("src-video-1").click();
   await expect
     .poll(async () => errors(page))
@@ -221,7 +229,7 @@ test("reports a video with preload none that fails to load", async ({
   page,
 }) => {
   await blockVideo(page, "?preload-none-missing");
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("preload-none-video-3").click();
   await expect
     .poll(async () => errors(page))
@@ -231,7 +239,7 @@ test("reports a video with preload none that fails to load", async ({
 
 test("shows a video whose first source fails", async ({ page }) => {
   await blockVideo(page, "?broken");
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("fallback-source-video-1").click();
   await expect(video(page)).toBeVisible();
   await settle();
@@ -243,7 +251,7 @@ test("doesn't load the href of a video link as an image", async ({ page }) => {
   page.on("request", (request) => {
     requested.push(request.url());
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   // The video is next, so it would be preloaded as an image
   await page.getByTestId("video-with-href-1").click();
   await expect(image(page)).toBeVisible();
@@ -267,7 +275,7 @@ test("sets up a gallery with a video with malformed options", async ({
   page.on("pageerror", (error) => {
     pageErrors.push(error);
   });
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("malformed-video-1").click();
   await expect(image(page)).toBeVisible();
   expect(pageErrors).toStrictEqual([]);
@@ -286,7 +294,7 @@ for (const [index, kind] of [
   [6, "an empty list of sources"],
 ] as const) {
   test(`reports a video with ${kind}`, async ({ page }) => {
-    await page.goto("/fixtures.html");
+    await page.goto("/video.html");
     await page.getByTestId(`malformed-video-${(index + 1).toString()}`).click();
     await expect
       .poll(async () => errors(page))

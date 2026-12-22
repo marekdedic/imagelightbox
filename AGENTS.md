@@ -4,7 +4,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Commands
 
-- `npm start` — Vite dev server for the docs/demo page (`src/index.html`) at http://127.0.0.1:5173
+- `npm start` — Vite dev server at http://127.0.0.1:5173, for the docs/demo page (`src/index.html`) and the test pages (such as `/options.html`)
 - `npm run build` — builds docs (`docs/`) in parallel with the library bundles and type declarations (`dist/`)
 - `npm run lint` — everything: eslint (JS/TS/JSON/MD/CSS), stylelint, `tsc --noEmit`, `attw --pack`
 - `npm test` — Playwright (chromium, firefox, webkit) with nyc/istanbul coverage; auto-starts the dev server
@@ -45,7 +45,15 @@ Only `dist/`, `jquery/` and the README ship to npm — `docs/` is built for GitH
 
 ### Tests
 
-Playwright drives the real demo pages, not a unit harness. Two pages: `src/index.html` (+ `src/index.ts`) is the public demo; `src/fixtures.html` (+ `src/fixtures.ts`) holds galleries that only exist for tests, so keep test-only setup out of the docs page. Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Both check a global `TEST` flag and set `animationSpeed: 0`; specs inject it via `page.addInitScript({ path: "tests/init.ts" })` in `beforeEach`. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
+Playwright drives real pages, not a unit harness. They are served only by the dev server and split by what their galleries need from the page, each `src/*.html` with a script of the same name:
+
+- `options.html` — how a gallery with given options looks and behaves; the default place for a new one
+- `video.html` — everything with a video, as videos are preloaded as soon as the page is opened
+- `history.html` — galleries with history, which share the URL and one `popstate` listener; some are misconfigured and log warnings
+- `api.html` — galleries driven by scripts, through their methods or from event listeners
+- `no-viewport.html` — the only page without a device-width viewport, for `touch-gestures.spec.ts`
+
+The docs page (`src/index.html`) isn't tested, so keep test setup out of it. Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Galleries are created with `createGallery` (`src/createGallery.ts`), which sets `animationSpeed: 0` if there is a global `TEST` flag; specs inject it via `page.addInitScript({ path: "tests/init.ts" })` in `beforeEach`. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
 
 ## Conventions
 

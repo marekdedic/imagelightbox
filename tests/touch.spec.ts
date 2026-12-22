@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
  * either direction from the middle image stays inside the gallery.
  */
 async function openMiddleImage(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
   await settle();
@@ -114,7 +114,7 @@ test("slides a swiped image out from where it was released", async ({
 test("fades a swiped image out in place when it closes the lightbox", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/options.html");
   await page.getByTestId("basic-3").click();
   await expectImage(page, "images/demo3.jpg");
   await settle();
@@ -387,7 +387,7 @@ test("still drags the image out with a mouse", async ({
 });
 
 test("moves one item on a swipe of a video shown before", async ({ page }) => {
-  await page.goto("/fixtures.html");
+  await page.goto("/video.html");
   await page.getByTestId("video-without-controls-2").click();
   await expect(video(page)).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -412,7 +412,7 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
 });
 
 test("doesn't swipe a video with controls", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
   await settle();
