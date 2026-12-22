@@ -32,16 +32,11 @@ Write a set of links to images:
 </a>
 ```
 
-Import the styles from your CSS:
-
-```css
-@import "imagelightbox";
-```
-
-And turn the links into a gallery:
+Turn the links into a gallery:
 
 ```js
 import { ImageLightbox } from "imagelightbox";
+import "imagelightbox/dist/imagelightbox.css";
 
 new ImageLightbox(
   document.querySelectorAll('a[data-imagelightbox="holiday"]'),
