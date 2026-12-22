@@ -31,7 +31,7 @@ Goes to the previous image.
 
 ### `addImages(images)`
 
-Adds links to the end of the gallery. Those that are already in it are skipped.
+Adds links to the end of the gallery. Those that are already in it, or repeated in `images`, are skipped.
 
 ### `openHistory()`
 

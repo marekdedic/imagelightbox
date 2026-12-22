@@ -102,3 +102,16 @@ test("updates the navigation strip for an image added while open", async ({
   await expectImage(page, "images/demo3.jpg");
   await expect(item(page, 3)).toHaveClass(/ilb-navigation-active/u);
 });
+
+test("ignores links repeated within one array", async ({ page }) => {
+  await page.goto("/api.html");
+  await page.getByTestId("repeated-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(items(page)).toHaveCount(2);
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  await clickThroughModal(page, ".add_image_repeated");
+  await expect(items(page)).toHaveCount(3);
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo3.jpg");
+});

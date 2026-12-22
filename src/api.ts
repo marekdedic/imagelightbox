@@ -75,6 +75,15 @@ onClick("add_image_navigation", () => {
   dynamicNavigationGallery.addImages(links("dynamic-navigation"));
 });
 
+const repeatedLinks = Array.from(links("repeated"));
+const repeatedGallery = createGallery(
+  [repeatedLinks[0], repeatedLinks[0], repeatedLinks[1]],
+  { navigation: true },
+);
+onClick("add_image_repeated", () => {
+  repeatedGallery.addImages([repeatedLinks[2], repeatedLinks[2]]);
+});
+
 createGallery(links("events"));
 
 /* eslint-disable no-console -- The tests read the events from the console */
