@@ -384,6 +384,26 @@ test("keeps ids and set names with special characters in the URL", async ({
   await expectImage(page, "images/demo2.jpg");
 });
 
+test.describe("a gallery constructed without links", () => {
+  test("has the set name of the links added to it", async ({ page }) => {
+    await page.goto("/fixtures.html");
+    await page.getByTestId("history-initially-empty-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page).toHaveURL(/imageLightboxSet=history-initially-empty$/u);
+    await page.getByRole("button", { name: "Next image" }).click();
+    await expectImage(page, "images/demo2.jpg");
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("opens from a link once links are added", async ({ page }) => {
+    await page.goto(
+      "/fixtures.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
+    );
+    await expectImage(page, "images/demo2.jpg");
+  });
+});
+
 test.describe("a gallery without a set name", () => {
   test("opens from a link without a set", async ({ page }) => {
     await page.goto("/fixtures.html?imageLightboxIndex=2");

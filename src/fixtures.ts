@@ -179,6 +179,16 @@ new ImageLightbox(
   },
 );
 
+// Its links are only added after it is constructed
+const initiallyEmptyGallery = new ImageLightbox([], {
+  history: true,
+  ...(isTest && { animationSpeed: 0 }),
+});
+initiallyEmptyGallery.addImages(
+  document.querySelectorAll('a[data-imagelightbox="history-initially-empty"]'),
+);
+initiallyEmptyGallery.openHistory();
+
 // Without preloadNext, so that only showing an image puts it in the cache
 for (const [gallery, cachedImages] of [
   ["cached-images", 2],

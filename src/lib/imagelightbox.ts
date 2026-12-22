@@ -75,11 +75,7 @@ export class ImageLightbox {
         ),
       },
     );
-    this.s = State(
-      opts,
-      images.length > 0 ? (images[0].dataset["imagelightbox"] ?? "") : "",
-      Array.from(images),
-    );
+    this.s = State(opts, Array.from(images));
 
     if (opts.history) {
       this.openHistory();

@@ -55,8 +55,6 @@ export interface State {
 export function State(
   // The lightbox options
   configuredOptions: ResolvedOptions,
-  // The value of data-imagelightbox on the images
-  lightboxSet: string,
   initialImages: Array<HTMLAnchorElement>,
 ): State {
   /*
@@ -90,7 +88,10 @@ export function State(
   // !!! State initialization is at the bottom!
 
   function set(): string {
-    return lightboxSet;
+    // Not known until there is a link, which may only come with addImages
+    return targetImages.length > 0
+      ? (targetImages[0].dataset["imagelightbox"] ?? "")
+      : "";
   }
 
   function images(): Array<HTMLAnchorElement> {
