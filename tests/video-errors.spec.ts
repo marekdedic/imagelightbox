@@ -203,7 +203,9 @@ test("keeps the indicator of the item an error listener moves on to", async ({
   await page.route("**/images/demo3.jpg", () => undefined);
   await page.addInitScript(() => {
     document.addEventListener("ilb:error", () => {
-      document.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight" }));
+      for (const type of ["keydown", "keyup"]) {
+        document.dispatchEvent(new KeyboardEvent(type, { key: "ArrowRight" }));
+      }
     });
   });
   await page.goto("/video.html");

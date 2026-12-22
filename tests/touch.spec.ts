@@ -48,7 +48,7 @@ async function swipe(
  */
 async function touch(
   page: Page,
-  steps: Array<["keyup", string] | [string, number, number?]>,
+  steps: Array<["keydown" | "keyup", string] | [string, number, number?]>,
   pointerType = "touch",
 ): Promise<{ left: string; transitionProperty: string }> {
   return page.evaluate(
@@ -153,6 +153,7 @@ test("slides a dragged image out when the gallery moves on mid-drag", async ({
     await touch(page, [
       ["pointerdown", 300],
       ["pointermove", 100],
+      ["keydown", "ArrowRight"],
       ["keyup", "ArrowRight"],
     ]),
   ).toStrictEqual({ left: "-300px", transitionProperty: "left, opacity" });
@@ -166,6 +167,7 @@ test("doesn't move again on releasing a drag the gallery moved on from", async (
   await touch(page, [
     ["pointerdown", 300],
     ["pointermove", 100],
+    ["keydown", "ArrowRight"],
     ["keyup", "ArrowRight"],
     ["pointerup", 100],
   ]);

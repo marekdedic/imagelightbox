@@ -5,7 +5,7 @@ By default, the lightbox has arrows, a close button, a fullscreen button and a d
 - clicking on the arrows,
 - clicking on the left or right part of the image,
 - swiping, or
-- pressing the left and right arrow keys.
+- pressing the left and right arrow keys, which are left to the browser when pressed with Alt, Ctrl or Cmd.
 
 ## Showing the position in the gallery
 
