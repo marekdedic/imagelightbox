@@ -34,6 +34,7 @@
         "default": "./dist/imagelightbox.umd.cjs"
       }
     },
+    "./dist/imagelightbox.css": "./dist/imagelightbox.css",
     "./jquery": {
       "import": {
         "style": "./dist/imagelightbox.css",
@@ -77,7 +78,7 @@
     "lint:css:stylelint": "stylelint --report-needless-disables 'src/**/*.css' 'docs/.vitepress/theme/**/*.css'",
     "lint:eslint": "eslint",
     "lint:ts": "FORCE_COLOR=1 run-p -c --aggregate-output lint:ts:*",
-    "lint:ts:attw": "attw --pack",
+    "lint:ts:attw": "attw --pack --exclude-entrypoints dist/imagelightbox.css",
     "lint:ts:docs": "tsc --noEmit --project docs/.vitepress",
     "lint:ts:typecheck": "tsc --noEmit",
     "prepack": "npm run build",

@@ -31,13 +31,17 @@ The `alt` of the thumbnail also describes the full-size image to people using a 
 
 ### 2. Load the styles
 
-Import the styles from your CSS:
+Import the styles along with your scripts:
+
+```js
+import "imagelightbox/dist/imagelightbox.css";
+```
+
+Or, if your bundler supports the `style` field of packages, from your CSS:
 
 ```css
 @import "imagelightbox";
 ```
-
-This needs a bundler that supports the `style` field of packages, such as Vite. Otherwise, use the file `dist/imagelightbox.css` from the package.
 
 ### 3. Create the gallery
 
