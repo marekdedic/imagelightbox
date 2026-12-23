@@ -183,6 +183,22 @@ test("autoplays a video with autoplay enabled", async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
+test("mutes a video with muted enabled", async ({ page }) => {
+  await page.goto("/video.html");
+  await page.getByTestId("autoplay-video-1").click();
+  await expect(video(page)).toHaveJSProperty("muted", true);
+});
+
+for (const link of ["unmuted-video-1", "unmuted-video-2"]) {
+  test(`doesn't mute a video with muted disabled (${link})`, async ({
+    page,
+  }) => {
+    await page.goto("/video.html");
+    await page.getByTestId(link).click();
+    await expect(video(page)).toHaveJSProperty("muted", false);
+  });
+}
+
 test("stays open when clicking the video", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
