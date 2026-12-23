@@ -175,6 +175,45 @@ test("doesn't move again on releasing a drag the gallery moved on from", async (
   await expectImage(page, "images/demo3.jpg");
 });
 
+test("doesn't move again on releasing a drag from an image that has left again since", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  // All in one task, so the image is certainly still leaving each time
+  await touch(page, [
+    ["keydown", "ArrowRight"],
+    ["keyup", "ArrowRight"],
+    ["pointerdown", 300],
+    ["keydown", "ArrowLeft"],
+    ["keyup", "ArrowLeft"],
+    ["keydown", "ArrowRight"],
+    ["keyup", "ArrowRight"],
+    ["pointermove", 100],
+    ["pointerup", 100],
+  ]);
+  await settle();
+  await expectImage(page, "images/demo3.jpg");
+});
+
+test("snaps back on releasing a drag from an image that has left and come back since", async ({
+  page,
+}) => {
+  await openMiddleImage(page);
+  expect(
+    await touch(page, [
+      ["pointerdown", 300],
+      ["keydown", "ArrowRight"],
+      ["keyup", "ArrowRight"],
+      ["keydown", "ArrowLeft"],
+      ["keyup", "ArrowLeft"],
+      ["pointermove", 100],
+      ["pointerup", 100],
+    ]),
+  ).toStrictEqual({ left: "0px", transitionProperty: "left, opacity" });
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+});
+
 test("follows the finger while swiping", async ({ page }) => {
   await openMiddleImage(page);
   await touch(page, [

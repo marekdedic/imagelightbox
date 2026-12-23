@@ -59,6 +59,8 @@ export function Item(
   let detachGestures: (() => void) | undefined = undefined;
   // Counts the loads started, so that the result of an earlier one, already on its way, is told apart
   let loads = 0;
+  // Counts the times it started to leave, so that a swipe can tell whether it did since the swipe began
+  let departures = 0;
   const containerElement = document.createElement("div");
   containerElement.classList.add("ilb-image-container");
 
@@ -91,6 +93,7 @@ export function Item(
     getContainer().appendChild(containerElement);
     placeAt(element, -100 * direction, 0);
     detachGestures = attachGestures(shown, options, events, {
+      departures: () => departures,
       leaving: () => phase === ItemPhase.Leaving,
       swipeArmed: () => swipeArmed,
     });
@@ -159,6 +162,7 @@ export function Item(
       return;
     }
     phase = ItemPhase.Leaving;
+    departures++;
     const element = media.element();
     // Below the item coming in, whose container may be the older one when it turns back while leaving
     element.classList.add("ilb-leaving");
