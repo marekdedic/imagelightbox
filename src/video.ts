@@ -4,7 +4,6 @@ for (const set of [
   "video",
   "autoplay-video",
   "unmuted-video",
-  "two-videos",
   "src-video",
   "preload-none-video",
   "fallback-source-video",

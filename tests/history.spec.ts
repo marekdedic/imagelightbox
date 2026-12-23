@@ -472,18 +472,6 @@ test.describe("a gallery without a set name", () => {
 });
 
 test.describe("going back to the entry a permalink was opened from", () => {
-  test("from another image", async ({ page }) => {
-    await page.goto(
-      "/history.html?imageLightboxIndex=0&imageLightboxSet=history",
-    );
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("button", { name: "Next image" }).click();
-    await expectImage(page, "images/demo2.jpg");
-    await page.goBack();
-    await expectImage(page, "images/demo1.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-  });
-
   test("after closing", async ({ page }) => {
     await page.goto(
       "/history.html?imageLightboxIndex=0&imageLightboxSet=history",

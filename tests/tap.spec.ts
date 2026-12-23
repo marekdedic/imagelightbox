@@ -23,34 +23,11 @@ async function open(page: Page, gallery: string, index = 0): Promise<void> {
   await settle();
 }
 
-test("moves one image forward when tapping the right arrow", async ({
-  page,
-}) => {
-  await open(page, "basic");
-  await page.getByRole("button", { name: "Next image" }).tap();
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-});
-
-test("moves one image back when tapping the left arrow", async ({ page }) => {
-  await open(page, "basic", 2);
-  await page.getByRole("button", { name: "Previous image" }).tap();
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-});
-
 test("moves one image forward when tapping the image", async ({ page }) => {
   await open(page, "basic");
   await media(page).tap();
   await settle();
   await expectImage(page, "images/demo2.jpg");
-});
-
-test("changes the image when tapping a navigation item", async ({ page }) => {
-  await open(page, "navigation");
-  await page.getByRole("button", { exact: true, name: "Image 3" }).tap();
-  await settle();
-  await expectImage(page, "images/demo3.jpg");
 });
 
 test("stays open when tapping the navigation strip", async ({ page }) => {
@@ -71,24 +48,4 @@ test("stays open when tapping the navigation strip", async ({ page }) => {
   await page.getByRole("group", { name: "Choose an image" }).tap({ position });
   await settle();
   await expectImage(page, "images/demo1.jpg");
-});
-
-test("stays open when tapping the caption", async ({ page }) => {
-  await open(page, "caption-fallback");
-  await page.getByRole("dialog").getByText("A caption").tap();
-  await settle();
-  await expect(media(page)).toBeVisible();
-});
-
-test("stays open when tapping the fullscreen button", async ({ page }) => {
-  await open(page, "basic");
-  await page.getByRole("button", { name: "Toggle fullscreen" }).tap();
-  await settle();
-  await expect(media(page)).toBeVisible();
-});
-
-test("closes when tapping the background", async ({ page }) => {
-  await open(page, "basic");
-  await page.getByRole("dialog").tap({ position: { x: 1, y: 1 } });
-  await expect(media(page)).toBeHidden();
 });

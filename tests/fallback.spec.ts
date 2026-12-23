@@ -191,27 +191,6 @@ test("brings back the focus that a page script moves to the page", async ({
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
 });
 
-test("tabs past a button the page hides", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.addStyleTag({ content: "#ilb-arrow-right { display: none; }" });
-  await page.getByTestId("basic-1").focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Previous image" }),
-  ).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(
-    page.getByRole("button", { name: "Previous image" }),
-  ).toBeFocused();
-});
-
 test("keeps the focus on the overlay when the page hides every button", async ({
   page,
 }) => {

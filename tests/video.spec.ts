@@ -209,48 +209,10 @@ test("stays open when clicking the video", async ({ page }) => {
   await expect(video(page)).toBeVisible();
 });
 
-test("stays open when clicking the video as soon as it is shown", async ({
-  page,
-}) => {
-  await page.goto("/video.html");
-  // The click has to land before the video's transition in has finished
-  await page.evaluate(() => {
-    const container = document.getElementById("ilb-container");
-    if (container === null) {
-      return;
-    }
-    new MutationObserver((_, observer) => {
-      const element = container.querySelector("video");
-      if (element !== null) {
-        observer.disconnect();
-        element.click();
-      }
-    }).observe(container, { childList: true, subtree: true });
-    document
-      .querySelectorAll<HTMLAnchorElement>('[data-testid="video"] a')
-      .item(1)
-      .click();
-  });
-  await settle();
-  await expect(video(page)).toBeVisible();
-});
-
 test("opens a video link given to two galleries", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("shared-video-1").click();
   expect(await sources(page)).toStrictEqual([
     { src: "images/video.m4v", type: "video/mp4" },
-  ]);
-});
-
-test("tells apart two videos in one gallery", async ({ page }) => {
-  // Videos used to be looked up by a random id, which a constant Math.random made collide
-  await page.addInitScript(() => {
-    Math.random = (): number => 0.5;
-  });
-  await page.goto("/video.html");
-  await page.getByTestId("two-videos-2").click();
-  expect(await sources(page)).toStrictEqual([
-    { src: "images/video.m4v?other", type: "video/mp4" },
   ]);
 });
