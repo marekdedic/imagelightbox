@@ -121,7 +121,9 @@ export function PreloadedVideo(
 
   function shown(): void {
     if (autoplay) {
-      void videoElement.play();
+      videoElement.play().catch(() => {
+        // The browser blocked the autoplay, or the video was closed before it could start. Either way it just stays paused
+      });
     }
   }
 
