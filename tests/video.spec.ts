@@ -162,6 +162,24 @@ test("autoplays a video with autoplay enabled", async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
+test("handles autoplay blocked by the browser", async ({ page }) => {
+  const errors: Array<string> = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  // The browsers run by Playwright don't all block autoplay
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = async (): Promise<void> =>
+      Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
+  });
+  await page.goto("/video.html");
+  await page.getByTestId("autoplay-video-1").click();
+  await expect(video(page)).toBeVisible();
+  await settle();
+  await expect(video(page)).toHaveJSProperty("paused", true);
+  expect(errors).toStrictEqual([]);
+});
+
 test("mutes a video with muted enabled", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("autoplay-video-1").click();
