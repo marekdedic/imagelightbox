@@ -165,6 +165,48 @@ test("keeps the buttons' own styles over the reset", async ({ page }) => {
   );
 });
 
+for (const viewport of [
+  { height: 720, width: 1280 },
+  { height: 800, width: 390 },
+]) {
+  test(`keeps the decorations from overlapping on a screen ${viewport.width.toString()}px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/options.html");
+    await page.getByTestId("all-decorations-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    const dialog = page.getByRole("dialog");
+    const boxes = await Promise.all(
+      Object.entries({
+        caption: dialog.getByText("A caption"),
+        close: dialog.getByRole("button", { name: "Close" }),
+        fullscreen: dialog.getByRole("button", { name: "Toggle fullscreen" }),
+        navigation: dialog.getByRole("group"),
+        next: dialog.getByRole("button", { name: "Next image" }),
+        previous: dialog.getByRole("button", { name: "Previous image" }),
+      }).map(async ([name, decoration]) => {
+        await expect(decoration).toBeVisible();
+        const box = await decoration.boundingBox();
+        return { height: 0, width: 0, x: 0, y: 0, ...box, name };
+      }),
+    );
+    const overlapping = boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (b) =>
+            a.x < b.x + b.width &&
+            b.x < a.x + a.width &&
+            a.y < b.y + b.height &&
+            b.y < a.y + a.height,
+        )
+        .map((b) => `${a.name} and ${b.name}`),
+    );
+    expect(overlapping).toStrictEqual([]);
+  });
+}
+
 test("lets the page override the arrows' styles", async ({ page }) => {
   await page.goto("/options.html");
   await page.addStyleTag({ content: ".ilb-arrow { top: 80%; }" });

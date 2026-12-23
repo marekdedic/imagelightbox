@@ -17,6 +17,13 @@
   touch-action: manipulation;
 }
 
+#ilb-bottom-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
 .ilb-overlay {
   background-color: rgb(30, 30, 30, 90%);
 }

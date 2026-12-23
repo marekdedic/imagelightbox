@@ -19,6 +19,8 @@ for (const set of ["caption", "caption-fallback"]) {
 
 createGallery(links("navigation"), { navigation: true });
 
+createGallery(links("all-decorations"), { caption: true, navigation: true });
+
 createGallery(links("quit"), {
   quitOnDocClick: false,
   quitOnEnd: false,
