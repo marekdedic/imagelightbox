@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, media } from "./helpers";
+import { expectImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -64,6 +64,7 @@ test("stays open when clicking the caption", async ({ page }) => {
   await expect(page.getByRole("dialog").getByText("A caption")).toBeVisible();
   // The caption sits inside the container, but its clicks must not quit
   await page.getByRole("dialog").getByText("A caption").click();
+  await settle();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
 });

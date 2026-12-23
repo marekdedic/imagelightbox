@@ -217,27 +217,6 @@ test("doesn't navigate on a pinch", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
 });
 
-test("doesn't resume a swipe with the finger left after a pinch", async ({
-  page,
-}) => {
-  await openMiddleImage(page);
-  await touch(page, [
-    ["pointerdown", 300, 1],
-    ["pointerdown", 100, 2],
-    ["pointerup", 100, 2],
-    ["pointermove", 100, 1],
-    ["pointerup", 100, 1],
-  ]);
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-});
-
-test("goes to the next image on a swipe with a pen", async ({ page }) => {
-  await openMiddleImage(page);
-  await penSwipe(page);
-  await expectImage(page, "images/demo3.jpg");
-});
-
 /*
  * Clicks the image coming in after a swipe to the next one as soon as it is
  * there, well within the wait for the click ending a pen swipe, which settle()

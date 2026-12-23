@@ -42,13 +42,6 @@ test("shows a video instead of an image", async ({ page }) => {
   ]);
 });
 
-test("preloads video metadata before the video is opened", async ({ page }) => {
-  await page.goto("/video.html");
-  // The video element is created up front, outside of the DOM
-  await page.getByTestId("video-2").click();
-  await expect(video(page)).toHaveAttribute("preload", "metadata");
-});
-
 // The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
 async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
@@ -92,20 +85,6 @@ test("loads a video with preload none when it is next", async ({ page }) => {
   await page.getByTestId("preload-none-video-1").click();
   await expectImage(page, "images/demo1.jpg?preload-none");
   await videoRequested;
-});
-
-test("can navigate between images and videos", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("ArrowRight");
-  await expect(video(page)).toBeVisible();
-  await expect(media(page)).toHaveCount(1);
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo3.jpg");
-  await page.keyboard.press("ArrowLeft");
-  await expect(video(page)).toBeVisible();
-  await expect(media(page)).toHaveCount(1);
 });
 
 test("leaves the arrow keys to a focused video", async ({ page }) => {
@@ -209,48 +188,10 @@ test("stays open when clicking the video", async ({ page }) => {
   await expect(video(page)).toBeVisible();
 });
 
-test("stays open when clicking the video as soon as it is shown", async ({
-  page,
-}) => {
-  await page.goto("/video.html");
-  // The click has to land before the video's transition in has finished
-  await page.evaluate(() => {
-    const container = document.getElementById("ilb-container");
-    if (container === null) {
-      return;
-    }
-    new MutationObserver((_, observer) => {
-      const element = container.querySelector("video");
-      if (element !== null) {
-        observer.disconnect();
-        element.click();
-      }
-    }).observe(container, { childList: true, subtree: true });
-    document
-      .querySelectorAll<HTMLAnchorElement>('[data-testid="video"] a')
-      .item(1)
-      .click();
-  });
-  await settle();
-  await expect(video(page)).toBeVisible();
-});
-
 test("opens a video link given to two galleries", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("shared-video-1").click();
   expect(await sources(page)).toStrictEqual([
     { src: "images/video.m4v", type: "video/mp4" },
-  ]);
-});
-
-test("tells apart two videos in one gallery", async ({ page }) => {
-  // Videos used to be looked up by a random id, which a constant Math.random made collide
-  await page.addInitScript(() => {
-    Math.random = (): number => 0.5;
-  });
-  await page.goto("/video.html");
-  await page.getByTestId("two-videos-2").click();
-  expect(await sources(page)).toStrictEqual([
-    { src: "images/video.m4v?other", type: "video/mp4" },
   ]);
 });

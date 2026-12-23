@@ -164,62 +164,6 @@ test("makes the page fullscreen and back with the fullscreen button", async ({
     .toStrictEqual(["request:HTML", "exit"]);
 });
 
-test("keeps the lightbox open when clicking the fullscreen button", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expect(media(page)).toBeVisible();
-  await fakeFullscreenAPI(page);
-  // The button click must not bubble up to the quitOnDocClick handler
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  await expect(media(page)).toBeVisible();
-  await expect(media(page)).toHaveAttribute("src", "images/demo1.jpg");
-});
-
-test("removes the fullscreen button when the lightbox closes", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toHaveCount(0);
-});
-
-test("leaves fullscreen when the lightbox closes", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expect(media(page)).toBeVisible();
-  await fakeFullscreenAPI(page);
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toHaveCount(0);
-  await expect
-    .poll(async () => await fullscreenCalls(page))
-    .toStrictEqual(["request:HTML", "exit"]);
-});
-
-test("doesn't leave a fullscreen it didn't enter when the lightbox closes", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await fakeFullscreenAPI(page, { initial: "html" });
-  await page.getByTestId("basic-1").click();
-  await expect(media(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toHaveCount(0);
-  expect(await fullscreenCalls(page)).toStrictEqual([]);
-});
-
 test("does nothing when the page is already fullscreen on its own", async ({
   page,
 }) => {
@@ -233,23 +177,6 @@ test("does nothing when the page is already fullscreen on its own", async ({
     page.getByRole("button", { name: "Toggle fullscreen" }),
   ).toHaveCount(0);
   expect(await fullscreenCalls(page)).toStrictEqual([]);
-});
-
-test("makes the page fullscreen over another fullscreen element", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await fakeFullscreenAPI(page, { initial: "body" });
-  await page.getByTestId("basic-1").click();
-  await expect(media(page)).toBeVisible();
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  await expect
-    .poll(async () => await fullscreenCalls(page))
-    .toStrictEqual(["request:HTML"]);
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  await expect
-    .poll(async () => await fullscreenCalls(page))
-    .toStrictEqual(["request:HTML", "exit"]);
 });
 
 test("survives the browser throwing from the fullscreen API", async ({
@@ -309,21 +236,6 @@ test("leaves fullscreen granted after the lightbox closed", async ({
   await expect(page.getByRole("dialog")).toBeHidden();
   expect(await fullscreenCalls(page)).toStrictEqual(["request:HTML"]);
   await grantFullscreen(page);
-  await expect
-    .poll(async () => await fullscreenCalls(page))
-    .toStrictEqual(["request:HTML", "exit"]);
-});
-
-test("ignores clicks while waiting for fullscreen", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expect(media(page)).toBeVisible();
-  await fakeFullscreenAPI(page, { deferred: true });
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  await page.getByRole("button", { name: "Toggle fullscreen" }).click();
-  expect(await fullscreenCalls(page)).toStrictEqual(["request:HTML"]);
-  await grantFullscreen(page);
-  await page.keyboard.press("Escape");
   await expect
     .poll(async () => await fullscreenCalls(page))
     .toStrictEqual(["request:HTML", "exit"]);

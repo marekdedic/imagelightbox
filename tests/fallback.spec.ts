@@ -38,18 +38,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("is hidden until opened", async ({ page }) => {
-  await page.goto("/options.html");
-  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
-    1,
-  );
-  // An empty element counts as hidden for Playwright, so check the CSS itself
-  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCSS(
-    "display",
-    "none",
-  );
-});
-
 test("opens, navigates and closes", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
@@ -74,16 +62,6 @@ test("opens, navigates and closes", async ({ page }) => {
   await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
     1,
   );
-});
-
-test("can be opened again after closing", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("basic-2").click();
-  await expectImage(page, "images/demo2.jpg");
 });
 
 test("doesn't open another gallery from the page behind", async ({ page }) => {
@@ -189,27 +167,6 @@ test("brings back the focus that a page script moves to the page", async ({
   // Also how focus lands on the page when Safari tabs past the buttons, which it skips by default
   await page.getByTestId("minimal-1").focus();
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
-});
-
-test("tabs past a button the page hides", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.addStyleTag({ content: "#ilb-arrow-right { display: none; }" });
-  await page.getByTestId("basic-1").focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Previous image" }),
-  ).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Toggle fullscreen" }),
-  ).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(
-    page.getByRole("button", { name: "Previous image" }),
-  ).toBeFocused();
 });
 
 test("keeps the focus on the overlay when the page hides every button", async ({

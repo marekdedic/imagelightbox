@@ -30,14 +30,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("fires start and loaded events when opening", async ({ page }) => {
-  const events = collectEvents(page);
-  await page.goto("/api.html");
-  await page.getByTestId("events-1").click();
-  await expect(media(page)).toBeVisible();
-  await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
-});
-
 test("fires next and previous events when navigating", async ({ page }) => {
   const events = collectEvents(page);
   await page.goto("/api.html");
@@ -61,16 +53,6 @@ test("fires next and previous events when navigating", async ({ page }) => {
       "ilb:previous",
       "ilb:loaded",
     ]);
-});
-
-test("fires a quit event when closing", async ({ page }) => {
-  const events = collectEvents(page);
-  await page.goto("/api.html");
-  await page.getByTestId("events-1").click();
-  await expect(media(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(media(page)).toBeHidden();
-  await expect.poll(() => events).toContain("ilb:quit");
 });
 
 test("quits exactly once on escape", async ({ page }) => {

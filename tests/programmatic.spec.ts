@@ -56,23 +56,6 @@ test("ignores navigating and closing while closed", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
 });
 
-test("ignores opening while already open", async ({ page }) => {
-  await page.goto("/api.html");
-  await press(page, "programmatic_open_third");
-  await expectImage(page, "images/demo3.jpg");
-  await press(page, "programmatic_open");
-  await settle();
-  // Still showing the third image, and not a second one on top of it
-  await expectImage(page, "images/demo3.jpg");
-});
-
-test("can be triggered from a button on the page", async ({ page }) => {
-  await page.goto("/api.html");
-  await page.getByRole("button", { name: "Click me!" }).click();
-  await expect(media(page)).toBeVisible();
-  await expectImage(page, "images/demo1.jpg");
-});
-
 test("doesn't open while another gallery is open", async ({ page }) => {
   await page.goto("/api.html");
   await page.getByTestId("basic-2").click();

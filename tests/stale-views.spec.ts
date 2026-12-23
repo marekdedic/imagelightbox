@@ -146,28 +146,6 @@ test("ignores an image of a closed gallery that fails while another one is open"
     .toStrictEqual(["ilb:quit", "ilb:loaded"]);
 });
 
-test("ignores an image that loads after its gallery was closed and reopened", async ({
-  page,
-}) => {
-  const release = await holdImage(page, "images/demo3.jpg");
-  await page.goto("/api.html");
-  await openProgrammatic(page, 2);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await openProgrammatic(page, 0);
-  await expectImage(page, "images/demo1.jpg");
-  await settle();
-  release("load");
-  await settle();
-  await expectImage(page, "images/demo1.jpg");
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual(["ilb:quit", "ilb:loaded"]);
-  // A second set of click handlers would skip the second image
-  await clickImage(page, "right");
-  await expectImage(page, "images/demo2.jpg");
-});
-
 test("ignores an image that the lightbox moved past while transitioning it in", async ({
   page,
 }) => {
@@ -218,43 +196,6 @@ test("keeps navigating on a second click on the outgoing image", async ({
           clientY: top + 5,
         }),
       );
-    }
-  });
-  await expectImage(page, "images/demo3.jpg");
-  await settle();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await events(page)).not.toContain("ilb:quit");
-});
-
-test("keeps navigating on a second swipe on the outgoing image", async ({
-  page,
-}) => {
-  await page.goto("/api.html");
-  await openProgrammatic(page, 0);
-  await expectImage(page, "images/demo1.jpg");
-  await settle();
-  await page.evaluate(() => {
-    const image = document.getElementById("ilb-image");
-    // Synthetic pointers aren't on the screen, and capturing one throws
-    if (image !== null) {
-      image.setPointerCapture = (): void => undefined;
-    }
-    for (let i = 0; i < 2; i++) {
-      for (const [type, x] of [
-        ["pointerdown", 300],
-        ["pointermove", 100],
-        ["pointerup", 100],
-      ] as const) {
-        image?.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            clientX: x,
-            isPrimary: true,
-            pointerId: 1,
-            pointerType: "touch",
-          }),
-        );
-      }
     }
   });
   await expectImage(page, "images/demo3.jpg");

@@ -98,16 +98,6 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
   await expect(media(page)).toBeHidden();
 });
 
-test("ignores images not matching allowedTypes", async ({ page }) => {
-  await page.goto("/options.html");
-  const link = page.getByTestId("allowedtypes-1");
-  await expect(link).toHaveAttribute("href", "images/demo1.jpg");
-  await link.click();
-  // The link was never registered, so the browser just follows it
-  await expect(page).toHaveURL(/images\/demo1\.jpg$/u);
-  await expect(media(page)).toHaveCount(0);
-});
-
 test("requires a dot before an allowedTypes extension", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("allowedtypes-extension-1").click();

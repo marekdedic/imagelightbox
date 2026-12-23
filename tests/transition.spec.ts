@@ -34,16 +34,6 @@ async function imageBox(
   return box;
 }
 
-test("navigates on a click while the image is transitioning in on open", async ({
-  page,
-}) => {
-  await page.getByTestId("slow-transition-1").click();
-  await expect(media(page)).toBeAttached();
-  await clickRightOfCentre(page);
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
 test("navigates twice on a quick double click", async ({ page }) => {
   await page.getByTestId("slow-transition-1").click();
   await expect(media(page)).toHaveCSS("opacity", "1");

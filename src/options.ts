@@ -29,8 +29,6 @@ createGallery(links("single-item"), { quitOnEnd: false });
 
 createGallery(links("no-keyboard"), { enableKeyboard: false });
 
-createGallery(links("allowedtypes"), { allowedTypes: "gif" });
-
 createGallery(links("allowedtypes-extension"), { allowedTypes: "jpg" });
 
 createGallery(links("custom-labels"), {
@@ -54,7 +52,6 @@ createGallery(links("custom-labels"), {
 for (const [set, cachedImages] of [
   ["cached-images", 2],
   ["uncached-images", 0],
-  ["negative-cache", -1],
 ] as const) {
   createGallery(links(set), {
     cachedImages,

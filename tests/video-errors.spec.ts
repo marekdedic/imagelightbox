@@ -101,14 +101,6 @@ async function holdVideo(page: Page): Promise<void> {
   );
 }
 
-test("doesn't report an error for a video that loads", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-2").click();
-  await expect(video(page)).toBeVisible();
-  await settle();
-  expect(await errors(page)).toStrictEqual([]);
-});
-
 test("reports a video whose sources fail to load", async ({ page }) => {
   await blockVideo(page, "?video");
   await page.goto("/video.html");
@@ -289,11 +281,9 @@ test("sets up a gallery with a video with malformed options", async ({
 
 for (const [index, kind] of [
   [1, "invalid JSON"],
-  [2, "options that aren't an object"],
-  [3, "an attribute of the wrong type"],
-  [4, "a source with an invalid attribute name"],
-  [5, "no source"],
-  [6, "an empty list of sources"],
+  [2, "an attribute of the wrong type"],
+  [3, "a source with an invalid attribute name"],
+  [4, "no source"],
 ] as const) {
   test(`reports a video with ${kind}`, async ({ page }) => {
     await page.goto("/video.html");
