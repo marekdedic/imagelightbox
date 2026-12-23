@@ -3,7 +3,11 @@ import type { Media } from "./interfaces/Media";
 
 export interface GestureHooks {
   /**
-   * Whether the item is transitioning out. A swipe that started before it began to leave no longer navigates, and its position belongs to the transition.
+   * How many times the item has started to leave. A swipe during which it did no longer navigates, even if the item has come back since.
+   */
+  departures(): number;
+  /**
+   * Whether the item is transitioning out, and its position belongs to the transition.
    */
   leaving(): boolean;
   /**
@@ -36,7 +40,7 @@ export function attachGestures(
   const listeners: Array<Listener> = [];
   let swipePointer: number | undefined = undefined;
   // A swipe on a leaving item still moves on, but not one the gallery moved on from mid-drag
-  let swipeStartedLeaving = false;
+  let departuresAtStart = 0;
   let swipeStart = 0;
   let swipeDiff = 0;
 
@@ -85,7 +89,7 @@ export function attachGestures(
       // First, as it throws for a pointer that isn't on the screen, such as one dispatched by a script
       imageElement.setPointerCapture(pointerEvent.pointerId);
       swipePointer = pointerEvent.pointerId;
-      swipeStartedLeaving = hooks.leaving();
+      departuresAtStart = hooks.departures();
       swipeStart = pointerEvent.clientX;
       swipeDiff = 0;
       if (!hooks.leaving()) {
@@ -116,14 +120,12 @@ export function attachGestures(
       ) {
         swallowNextClick();
       }
-      if (hooks.leaving() && !swipeStartedLeaving) {
-        return;
-      }
-      if (swipeDiff > 50) {
-        navigation.previous();
-      }
-      if (swipeDiff < -50) {
-        navigation.next();
+      if (hooks.departures() === departuresAtStart) {
+        if (swipeDiff > 50) {
+          navigation.previous();
+        } else if (swipeDiff < -50) {
+          navigation.next();
+        }
       }
       // A swipe that navigated or closed the lightbox has made this item leave, which continues from where the finger left it
       if (!hooks.leaving()) {
