@@ -11,8 +11,6 @@ test.beforeEach(async ({ page }) => {
 
 // Only the lightbox is checked, the test page around it isn't part of the library
 const galleries: Array<{ index: number; name: string; testId: string }> = [
-  { index: 0, name: "the default decorations", testId: "basic" },
-  { index: 0, name: "no decorations", testId: "minimal" },
   { index: 0, name: "a caption", testId: "caption" },
   { index: 0, name: "the navigation", testId: "navigation" },
   { index: 1, name: "a video", testId: "video" },

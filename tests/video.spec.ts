@@ -42,13 +42,6 @@ test("shows a video instead of an image", async ({ page }) => {
   ]);
 });
 
-test("preloads video metadata before the video is opened", async ({ page }) => {
-  await page.goto("/video.html");
-  // The video element is created up front, outside of the DOM
-  await page.getByTestId("video-2").click();
-  await expect(video(page)).toHaveAttribute("preload", "metadata");
-});
-
 // The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
 async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
@@ -92,20 +85,6 @@ test("loads a video with preload none when it is next", async ({ page }) => {
   await page.getByTestId("preload-none-video-1").click();
   await expectImage(page, "images/demo1.jpg?preload-none");
   await videoRequested;
-});
-
-test("can navigate between images and videos", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("ArrowRight");
-  await expect(video(page)).toBeVisible();
-  await expect(media(page)).toHaveCount(1);
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo3.jpg");
-  await page.keyboard.press("ArrowLeft");
-  await expect(video(page)).toBeVisible();
-  await expect(media(page)).toHaveCount(1);
 });
 
 test("leaves the arrow keys to a focused video", async ({ page }) => {

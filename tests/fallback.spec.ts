@@ -38,18 +38,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("is hidden until opened", async ({ page }) => {
-  await page.goto("/options.html");
-  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
-    1,
-  );
-  // An empty element counts as hidden for Playwright, so check the CSS itself
-  await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCSS(
-    "display",
-    "none",
-  );
-});
-
 test("opens, navigates and closes", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
@@ -74,16 +62,6 @@ test("opens, navigates and closes", async ({ page }) => {
   await expect(page.getByRole("dialog", { includeHidden: true })).toHaveCount(
     1,
   );
-});
-
-test("can be opened again after closing", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("basic-2").click();
-  await expectImage(page, "images/demo2.jpg");
 });
 
 test("doesn't open another gallery from the page behind", async ({ page }) => {

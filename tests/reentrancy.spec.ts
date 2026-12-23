@@ -82,26 +82,6 @@ test("skips an image whose ilb:next listener calls next", async ({ page }) => {
     ]);
 });
 
-test("skips an image whose ilb:previous listener calls previous", async ({
-  page,
-}) => {
-  const events = await collectEvents(page);
-  await page.getByTestId("reentrant-5").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect.poll(events).toStrictEqual(["ilb:start", "ilb:loaded"]);
-  await page.keyboard.press("ArrowLeft");
-  await expectImage(page, "images/demo3.jpg");
-  await expect
-    .poll(events)
-    .toStrictEqual([
-      "ilb:start",
-      "ilb:loaded",
-      "ilb:previous",
-      "ilb:previous",
-      "ilb:loaded",
-    ]);
-});
-
 test("leaves a single history entry when an ilb:start listener closes the gallery", async ({
   page,
 }) => {

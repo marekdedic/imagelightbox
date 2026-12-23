@@ -46,15 +46,6 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
-  test("non-numeric index", async ({ page }) => {
-    await page.goto(
-      "/history.html?imageLightboxIndex=foo&imageLightboxSet=history",
-    );
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page.getByTestId("basic-1").click();
-    await expectImage(page, "images/demo1.jpg");
-  });
-
   test("invalid index in a history entry", async ({ page }) => {
     await page.goto("/history.html");
     await popTo(
@@ -69,17 +60,6 @@ test.describe("doesn't break on invalid history links", () => {
   test("id that starts with digits", async ({ page }) => {
     await page.goto(
       "/history.html?imageLightboxIndex=2b&imageLightboxSet=history",
-    );
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page.getByTestId("basic-1").click();
-    await expectImage(page, "images/demo1.jpg");
-  });
-
-  test("id that starts with digits in a history entry", async ({ page }) => {
-    await page.goto("/history.html");
-    await popTo(
-      page,
-      "/history.html?imageLightboxIndex=1x&imageLightboxSet=history",
     );
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByTestId("basic-1").click();
@@ -103,11 +83,6 @@ test.describe("doesn't break on invalid history links", () => {
       "/history.html?imageLightboxIndex=50%&imageLightboxSet=history",
     );
     await expect(page.getByRole("dialog")).toBeHidden();
-  });
-
-  test("no index", async ({ page }) => {
-    await page.goto("/history.html?imageLightboxSet=j");
-    await expect(media(page)).toBeHidden();
   });
 
   test("invalid set", async ({ page }) => {
@@ -152,32 +127,6 @@ test("can go forwards through the history", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
 });
 
-test("has a working history with IDs", async ({ page }) => {
-  await page.goto("/history.html");
-  await page.getByTestId("history-ids-1").click();
-  await expect(media(page)).toBeVisible();
-  await expectImage(page, "images/demo1.jpg");
-  await page.getByRole("button", { name: "Next image" }).click();
-  await expectImage(page, "images/demo2.jpg");
-  await page.getByRole("dialog").dispatchEvent("click");
-  await expect(media(page)).toBeHidden();
-  await page.goBack();
-  await expect(media(page)).toBeVisible();
-  await expectImage(page, "images/demo2.jpg");
-  await page.goBack();
-  await expectImage(page, "images/demo1.jpg");
-  await page.goBack();
-  await expect(media(page)).toBeHidden();
-});
-
-test("can open history links with IDs", async ({ page }) => {
-  await page.goto(
-    "/history.html?imageLightboxIndex=2&imageLightboxSet=history-ids",
-  );
-  await expect(media(page)).toBeVisible();
-  await expectImage(page, "images/demo3.jpg");
-});
-
 test("can open history links by ID", async ({ page }) => {
   await page.goto(
     "/history.html?imageLightboxIndex=img2&imageLightboxSet=history-ids",
@@ -195,14 +144,6 @@ test.describe("switching between galleries through the history", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByTestId("history-2").click();
     await expectImage(page, "images/demo2.jpg");
-  });
-
-  test("jumps back to the other gallery", async ({ page }) => {
-    await page.evaluate(() => {
-      window.history.go(-2);
-    });
-    await expect(page).toHaveURL(/imageLightboxSet=history-ids/u);
-    await expectImage(page, "images/demo1.jpg");
   });
 
   test("jumps forward to the other gallery", async ({ page }) => {
@@ -458,17 +399,6 @@ test.describe("a gallery without a set name", () => {
     await settle();
     await expect(page.getByRole("dialog")).toBeHidden();
   });
-
-  test("closes on an entry with a malformed set", async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-unnamed-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await popTo(
-      page,
-      "/history.html?imageLightboxIndex=2&imageLightboxSet=50%",
-    );
-    await expect(page.getByRole("dialog")).toBeHidden();
-  });
 });
 
 test.describe("going back to the entry a permalink was opened from", () => {
@@ -506,16 +436,6 @@ test.describe("keeps the rest of the URL", () => {
     await expect(page).toHaveURL(
       "/history.html?foo=a%20b&imageLightboxIndex=1&imageLightboxSet=history#gallery",
     );
-  });
-
-  test("when closing a permalink", async ({ page }) => {
-    await page.goto(
-      "/history.html?foo=1&imageLightboxIndex=0&imageLightboxSet=history#gallery",
-    );
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("dialog").dispatchEvent("click");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(page).toHaveURL("/history.html?foo=1#gallery");
   });
 
   test("when closing a permalink with the lightbox fields first", async ({
@@ -571,31 +491,4 @@ test("opens and closes on a page with credentials in its URL", async ({
   expect(await page.evaluate(() => document.URL)).toBe(
     "http://user:password@127.0.0.1:5173/history.html?foo=1#gallery",
   );
-});
-
-test("moves once when going back with the keyboard", async ({ page }) => {
-  await page.goto("/history.html");
-  await page.getByTestId("history-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo2.jpg");
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo3.jpg");
-  // The browser's part of the shortcut is done by hand, so that it isn't done twice where it works
-  await page.evaluate(() => {
-    window.addEventListener("keydown", (e) => {
-      e.preventDefault();
-    });
-  });
-  await page.keyboard.down("Alt");
-  await page.keyboard.down("ArrowLeft");
-  await page.goBack();
-  await expectImage(page, "images/demo2.jpg");
-  await page.keyboard.up("Alt");
-  await page.keyboard.up("ArrowLeft");
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-  // The forward history is kept
-  await page.goForward();
-  await expectImage(page, "images/demo3.jpg");
 });

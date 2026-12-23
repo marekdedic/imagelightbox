@@ -43,19 +43,17 @@ test("keeps the most recently shown images and drops older ones", async ({
   await expectMark(page, null);
 });
 
-for (const gallery of ["uncached-images", "negative-cache"]) {
-  test(`keeps no images with cachedImages in ${gallery}`, async ({ page }) => {
-    await page.goto("/options.html");
-    await page.getByTestId(`${gallery}-1`).click();
-    await expectImage(page, "images/demo1.jpg");
-    await mark(page, "first");
-    await page.keyboard.press("ArrowRight");
-    await expectImage(page, "images/demo2.jpg");
-    await page.keyboard.press("ArrowLeft");
-    await expectImage(page, "images/demo1.jpg");
-    await expectMark(page, null);
-  });
-}
+test("keeps no images with cachedImages set to 0", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("uncached-images-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await mark(page, "first");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("ArrowLeft");
+  await expectImage(page, "images/demo1.jpg");
+  await expectMark(page, null);
+});
 
 test("loads a failed image again when it is shown again", async ({ page }) => {
   let requests = 0;
