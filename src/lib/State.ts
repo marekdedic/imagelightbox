@@ -22,6 +22,7 @@ import {
   pushQuitToHistory,
   pushToHistory,
   registerHistoryGallery,
+  warnIfSetShared,
 } from "./history";
 import { Item, type ItemEvents } from "./Item";
 import {
@@ -336,6 +337,7 @@ export function State(
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
+    const wasEmpty = targetImages.length === 0;
     mediaCache.add(validImages);
     targetImages.push(...validImages);
     items.push(
@@ -351,6 +353,9 @@ export function State(
         open(targetImages.indexOf(image));
       });
     }
+    if (options.history && wasEmpty && targetImages.length > 0) {
+      warnIfSetShared(set());
+    }
     /*
      * The navigation is a single shared element, so it may only be touched
      * while this gallery is the open one. Otherwise it is built from scratch by
@@ -363,8 +368,7 @@ export function State(
 
   // State initialization
 
-  addImages(initialImages);
-
+  // Before adding the images, which checks the set name against the registered galleries
   if (options.history) {
     registerHistoryGallery({
       change,
@@ -376,6 +380,8 @@ export function State(
       set,
     });
   }
+
+  addImages(initialImages);
 
   return {
     addImages,

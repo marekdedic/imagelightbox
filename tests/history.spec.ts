@@ -304,7 +304,7 @@ test("closing again doesn't close the gallery opened from the history", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("warns about galleries sharing a set name", async ({ page }) => {
+test("warns only about galleries sharing a set name", async ({ page }) => {
   const warnings: Array<string> = [];
   page.on("console", (message) => {
     if (message.type() === "warning") {
@@ -312,9 +312,10 @@ test("warns about galleries sharing a set name", async ({ page }) => {
     }
   });
   await page.goto("/history.html");
-  expect(warnings).toContainEqual(
+  expect(warnings).toStrictEqual([
     expect.stringContaining('share the set name "duplicate-history"'),
-  );
+    expect.stringContaining('share the set name "late-duplicate-history"'),
+  ]);
 });
 
 test("keeps the open one of galleries sharing a set name on an entry it has", async ({

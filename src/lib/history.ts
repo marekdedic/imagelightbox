@@ -48,13 +48,20 @@ export function openHistory(
 }
 
 export function registerHistoryGallery(gallery: HistoryGallery): void {
-  if (galleries.some((other) => other.set() === gallery.set())) {
+  galleries.push(gallery);
+}
+
+// To be called once a registered gallery gets its first link, as it has no set name until then
+export function warnIfSetShared(set: string): void {
+  const sharing = galleries.filter(
+    (gallery) => gallery.images().length > 0 && gallery.set() === set,
+  );
+  if (sharing.length > 1) {
     // eslint-disable-next-line no-console -- The page is misconfigured, which only its author can fix
     console.warn(
-      `imagelightbox: Several galleries with history share the set name "${gallery.set()}", so their history entries can't be told apart. Give each of them its own data-imagelightbox value.`,
+      `imagelightbox: Several galleries with history share the set name "${set}", so their history entries can't be told apart. Give each of them its own data-imagelightbox value.`,
     );
   }
-  galleries.push(gallery);
 }
 
 // A link without the field belongs to a gallery without a set name, a malformed one to none
@@ -126,7 +133,7 @@ function resolveIndex(
 }
 
 /*
- * A set name belongs to one gallery (registerHistoryGallery warns otherwise).
+ * A set name belongs to one gallery (warnIfSetShared warns otherwise).
  * If several share one anyway, the open one wins if it has the image, so that
  * the entry changes its image instead of closing it. Otherwise the first one
  * created that has the image wins, as it does when the page is loaded.
