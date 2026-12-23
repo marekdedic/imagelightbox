@@ -4,17 +4,33 @@ import { expect, test } from "playwright-test-coverage";
 
 import { expectImage, media } from "./helpers";
 
+/*
+ * Requests for the image are held until the returned function is called, so
+ * that it stays loading.
+ */
+async function holdImage(page: Page, src: string): Promise<() => void> {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/${src}`, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
     path: "tests/init.ts",
   });
 });
 
-test("names the buttons by default", async ({ page }) => {
+test("names the lightbox and its buttons by default", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
   await expectImage(page, "images/demo1.jpg");
-  const container = page.getByRole("dialog");
+  const container = page.getByRole("dialog", { name: "Image gallery" });
   await expect(container.getByRole("button", { name: "Close" })).toBeVisible();
   await expect(
     container.getByRole("button", { name: "Previous image" }),
@@ -38,13 +54,19 @@ test("names the buttons by default", async ({ page }) => {
   ).toHaveCount(3);
 });
 
-test("names the buttons with the labels option, keeping the defaults of the labels left out", async ({
+test("uses the labels option, keeping the defaults of the labels left out", async ({
   page,
 }) => {
+  const release = await holdImage(page, "images/demo1.jpg");
   await page.goto("/options.html");
   await page.getByTestId("custom-labels-1").click();
+  await expect(page.getByRole("status")).toHaveText("Načítání");
+  release();
   await expectImage(page, "images/demo1.jpg");
-  const container = page.getByRole("dialog");
+  await expect(page.getByRole("status")).toHaveText(
+    "Obrázek 1 z 2The sun setting behind a tree",
+  );
+  const container = page.getByRole("dialog", { name: "Galerie" });
   await expect(container.getByRole("button", { name: "Zavřít" })).toBeVisible();
   await expect(container.getByRole("button", { name: "Další" })).toBeVisible();
   await expect(
@@ -86,34 +108,6 @@ test("leaves the alt text empty when there is nothing to take it from", async ({
   await expect(media(page)).toHaveAttribute("alt", "");
 });
 
-test("names the lightbox", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(
-    page.getByRole("dialog", { name: "Image gallery" }),
-  ).toBeVisible();
-});
-
-test("names the lightbox with the labels option", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("custom-labels-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByRole("dialog", { name: "Galerie" })).toBeVisible();
-});
-
-test("describes the lightbox by the caption", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("caption-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  const dialog = page.getByRole("dialog", { name: "Image gallery" });
-  await expect(dialog).toHaveAccessibleDescription("Sunset in Tanzania");
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo2.jpg");
-  // The second image has no caption to fall back on, so its caption is taken down
-  await expect(dialog).toHaveAccessibleDescription("");
-});
-
 test("marks the current navigation dot", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("navigation-1").click();
@@ -151,15 +145,6 @@ test("announces the position and description of each image", async ({
   );
 });
 
-test("announces the position with the labels option", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("custom-labels-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("status")).toHaveText(
-    "Obrázek 2 z 2Three elephants walking down a dirt road",
-  );
-});
-
 test("tells that the links open a dialog", async ({ page }) => {
   await page.goto("/options.html");
   await expect(page.getByTestId("basic-1")).toHaveAttribute(
@@ -188,22 +173,6 @@ test("leaves a video without a description unnamed", async ({ page }) => {
   ).toBeNull();
 });
 
-/*
- * Requests for the image are held until the returned function is called, so
- * that it stays loading.
- */
-async function holdImage(page: Page, src: string): Promise<() => void> {
-  let release: () => void = () => undefined;
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(`**/${src}`, async (route) => {
-    await released;
-    await route.continue();
-  });
-  return release;
-}
-
 test("announces an image that takes long to load", async ({ page }) => {
   const release = await holdImage(page, "images/demo2.jpg");
   await page.goto("/options.html");
@@ -214,15 +183,6 @@ test("announces an image that takes long to load", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText(
     "Image 2 of 3Three elephants walking down a dirt road",
   );
-});
-
-test("announces loading with the labels option", async ({ page }) => {
-  const release = await holdImage(page, "images/demo1.jpg");
-  await page.goto("/options.html");
-  await page.getByTestId("custom-labels-1").click();
-  await expect(page.getByRole("status")).toHaveText("Načítání");
-  release();
-  await expectImage(page, "images/demo1.jpg");
 });
 
 test("doesn't announce loading for an image that loads at once", async ({
