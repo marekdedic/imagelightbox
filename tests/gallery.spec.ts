@@ -17,6 +17,66 @@ test("can add images dynamically", async ({ page }) => {
   await expectImage(page, "images/demo4.jpg");
 });
 
+test("opens a gallery image in a new tab on Control/Command-click", async ({
+  context,
+  page,
+}) => {
+  await page.goto("/options.html");
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page.getByTestId("basic-1").click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await expect(tab).toHaveURL(/\/images\/demo1\.jpg$/u);
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
+
+for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"] as const) {
+  test(`leaves ${modifier} clicks on gallery links to the browser`, async ({
+    page,
+  }) => {
+    await page.goto("/options.html");
+    const canceled = await page.getByTestId("basic-1").evaluate((link, key) => {
+      // Observe whether the click bubbles uncanceled, then suppress the
+      // platform-specific browser action (such as a download or a new window).
+      let defaultPrevented: boolean | undefined;
+      document.addEventListener(
+        "click",
+        (event) => {
+          defaultPrevented = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      link.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+          [key]: true,
+        }),
+      );
+      return defaultPrevented;
+    }, modifier);
+    expect(canceled).toBe(false);
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+}
+
+test("opens a srcset-only gallery item on a modified click", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  await page
+    .getByTestId("responsive-1")
+    .click({ modifiers: ["ControlOrMeta"] });
+  await expect(media(page)).toBeVisible();
+  await expect(media(page)).toHaveAttribute("srcset", "images/demo1.jpg 1200w");
+});
+
 test("uses srcset and sizes for responsive images", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("responsive-1").click();

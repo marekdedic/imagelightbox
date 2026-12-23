@@ -348,6 +348,12 @@ export function State(
     for (const image of validImages) {
       image.setAttribute("aria-haspopup", "dialog");
       image.addEventListener("click", (e) => {
+        if (
+          image.hasAttribute("href") &&
+          (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+        ) {
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         open(targetImages.indexOf(image));
