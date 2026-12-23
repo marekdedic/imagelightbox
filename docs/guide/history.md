@@ -48,6 +48,8 @@ A link with the position of an image leads elsewhere once you add or reorder ima
 
 The IDs have to be unique within the gallery and must not change over time.
 
+Images without an ID are still linked to by their position. If the value in the URL matches both an ID and a position, the ID takes precedence. When only some of the images have an ID, avoid IDs that are just a number: with `data-ilb2-id="0"` on the third image, a link to the first one would open the third.
+
 ## Images added later
 
 The URL is read when the gallery is created. If you [add images](/guide/scripting#adding-images) after that and want links to them to work, call `openHistory()` once they are added:
