@@ -13,6 +13,7 @@ for (const list of [
   "history-encoding",
   "duplicate-history-1",
   "duplicate-history-2",
+  "late-duplicate-history-1",
 ]) {
   createGallery(document.querySelectorAll(`[data-testid="${list}"] a`), {
     history: true,
@@ -23,3 +24,7 @@ for (const list of [
 const initiallyEmptyGallery = createGallery([], { history: true });
 initiallyEmptyGallery.addImages(links("history-initially-empty"));
 initiallyEmptyGallery.openHistory();
+
+createGallery([], { history: true }).addImages(
+  document.querySelectorAll('[data-testid="late-duplicate-history-2"] a'),
+);
