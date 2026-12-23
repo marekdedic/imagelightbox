@@ -152,7 +152,7 @@ export function attachGestures(
     // From where the image comes to rest, as the incoming one takes clicks while it slides in. The outgoing one may be of another size, so a click near the boundary can still go the other way than its visible image suggests.
     const slideOffset = parseFloat(getComputedStyle(imageElement).left) || 0;
     const xPosRelativeToImage =
-      ((e as MouseEvent).pageX - (imageElement.offsetLeft - slideOffset)) /
+      ((e as MouseEvent).clientX - (imageElement.offsetLeft - slideOffset)) /
       (imageElement as HTMLImageElement).width;
     if (xPosRelativeToImage <= 1 / 3) {
       navigation.previous();
