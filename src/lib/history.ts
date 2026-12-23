@@ -183,9 +183,14 @@ export function pushToHistory(
 function writeHistory(query: string, replace: boolean): void {
   const url = new URL(document.URL);
   url.search = query;
-  if (replace) {
-    window.history.replaceState(null, "", url);
-  } else {
-    window.history.pushState(null, "", url);
+  // Browsers may refuse this, e.g. after too many calls in a short time. Only the URL is then out of date, whereas throwing would leave the gallery half-open or half-closed.
+  try {
+    if (replace) {
+      window.history.replaceState(null, "", url);
+    } else {
+      window.history.pushState(null, "", url);
+    }
+  } catch {
+    // The lightbox works without the entry
   }
 }

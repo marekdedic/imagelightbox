@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "playwright-test-coverage";
 
 import { expectImage, media, popTo, settle } from "./helpers";
@@ -125,6 +127,39 @@ test("can go forwards through the history", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
   await page.goForward();
   await expectImage(page, "images/demo2.jpg");
+});
+
+test.describe("keeps working when the browser refuses to change the history", () => {
+  async function refuseHistoryChanges(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      window.history.pushState = (): void => {
+        throw new DOMException("Too many calls", "SecurityError");
+      };
+    });
+  }
+
+  test("while opening", async ({ page }) => {
+    await page.goto("/history.html");
+    await refuseHistoryChanges(page);
+    await page.getByTestId("history-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await page.getByRole("button", { name: "Next image" }).click();
+    await expectImage(page, "images/demo2.jpg");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test("while closing", async ({ page }) => {
+    await page.goto("/history.html");
+    await page.getByTestId("history-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await refuseHistoryChanges(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    // The container is free for other galleries
+    await page.getByTestId("basic-1").click();
+    await expectImage(page, "images/demo1.jpg");
+  });
 });
 
 test("can open history links by ID", async ({ page }) => {
