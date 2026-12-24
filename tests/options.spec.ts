@@ -108,3 +108,20 @@ test("requires a dot before an allowedTypes extension", async ({ page }) => {
   await expect(page).toHaveURL(/images\/notjpg$/u);
   await expect(media(page)).toHaveCount(0);
 });
+
+test("falls back to the defaults of options set to undefined", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  await page.getByTestId("undefined-options-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("dialog", { name: "Image gallery" })).toHaveCSS(
+    "transition-duration",
+    "0.25s",
+  );
+  await page.keyboard.press("Escape");
+  await expect(media(page)).toHaveCount(0);
+  // The page isn't left inert, so another gallery can be opened
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+});
