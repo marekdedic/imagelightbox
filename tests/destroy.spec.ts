@@ -239,7 +239,110 @@ test("releases the lightbox after the page has replaced its body", async ({
   await destroy.evaluate((button) => {
     button?.click();
   });
+  // Also on the document, which the detached dialog wouldn't bubble to
+  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
   await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("can be destroyed by a listener of ilb:quit after the page has replaced its body", async ({
+  page,
+}) => {
+  await page.getByTestId("destroyed-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    const destroy =
+      document.querySelector<HTMLButtonElement>(".destroyed_destroy");
+    document.addEventListener("ilb:quit", () => {
+      destroy?.click();
+    });
+  });
+  await replaceBody(page, "basic");
+  await page.getByTestId("basic-2").click();
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await events(page)).toStrictEqual([
+    "ilb:start",
+    "ilb:quit",
+    "ilb:start",
+  ]);
+});
+
+for (const [description, closing] of [
+  ["open", false],
+  ["closing", true],
+] as const) {
+  test(`gives way to another gallery if the page replaced its body while it was ${description}`, async ({
+    page,
+  }) => {
+    await page.getByTestId("destroyed-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    // In one task, so that the closing can't finish
+    await page.evaluate((close) => {
+      const basic = document.querySelector('[data-testid="basic"]');
+      if (close) {
+        document.querySelector<HTMLButtonElement>(".destroyed_close")?.click();
+      }
+      const body = document.createElement("body");
+      if (basic !== null) {
+        body.append(basic);
+      }
+      document.body.replaceWith(body);
+      document
+        .querySelector<HTMLAnchorElement>('[data-testid="basic-2"]')
+        ?.click();
+    }, closing);
+    // Nothing left of the closing may take the new one down
+    await settle();
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(await events(page)).toStrictEqual([
+      "ilb:start",
+      "ilb:quit",
+      "ilb:start",
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+}
+
+for (const [description, link] of [
+  ["another gallery", "basic-2"],
+  ["the same gallery", "destroyed-2"],
+] as const) {
+  test(`lets a listener of ilb:quit replace the body and open ${description}`, async ({
+    page,
+  }) => {
+    const errors: Array<Error> = [];
+    page.on("pageerror", (error) => {
+      errors.push(error);
+    });
+    await page.getByTestId("destroyed-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await page.evaluate((testId) => {
+      document.addEventListener(
+        "ilb:quit",
+        () => {
+          const kept = document.querySelector<HTMLAnchorElement>(
+            `[data-testid="${testId}"]`,
+          );
+          const body = document.createElement("body");
+          if (kept !== null) {
+            body.append(kept);
+          }
+          document.body.replaceWith(body);
+          kept?.click();
+        },
+        { once: true },
+      );
+    }, link);
+    await page.keyboard.press("Escape");
+    // Nothing left of the closing may take the new one down
+    await settle();
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(errors).toStrictEqual([]);
+  });
+}
