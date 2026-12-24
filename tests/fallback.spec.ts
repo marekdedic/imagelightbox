@@ -227,3 +227,66 @@ test("opens after the page has replaced its body while open", async ({
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("opens a history entry before a focus listener of the page can open a gallery", async ({
+  page,
+}) => {
+  await page.goto("/history.html");
+  await page.getByTestId("history-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const link = page.getByTestId("basic-1");
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await link.evaluate((element) => {
+    element.addEventListener("focus", () => {
+      document
+        .querySelector<HTMLAnchorElement>('[data-testid="history-ids-3"]')
+        ?.click();
+    });
+  });
+  await page.goBack();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page).toHaveURL(/imageLightboxSet=history$/u);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(link).toBeFocused();
+});
+
+test("closes cleanly when a focus listener opens a gallery after the page has replaced its body", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const link = page.getByTestId("basic-1");
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    document.addEventListener(
+      "ilb:quit",
+      () => {
+        const list = document.querySelector('[data-testid="basic"]');
+        const body = document.createElement("body");
+        if (list !== null) {
+          body.append(list);
+        }
+        document.body.replaceWith(body);
+        document
+          .querySelector('[data-testid="basic-1"]')
+          ?.addEventListener("focus", () => {
+            document
+              .querySelector<HTMLAnchorElement>('[data-testid="basic-3"]')
+              ?.click();
+          });
+      },
+      { once: true },
+    );
+  });
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
