@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, media, popTo, settle } from "./helpers";
+import { expectImage, media, popTo, replaceBody, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -595,4 +595,89 @@ test("opens and closes on a page with credentials in its URL", async ({
   expect(await page.evaluate(() => document.URL)).toBe(
     "http://user:password@127.0.0.1:5173/history.html?foo=1#gallery",
   );
+});
+
+test.describe("after the page has replaced its body while a lightbox is open", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/history.html");
+    await page.getByTestId("history-1").click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("shows another image of the gallery", async ({ page }) => {
+    await page.getByRole("button", { name: "Next image" }).click();
+    await expectImage(page, "images/demo2.jpg");
+    await replaceBody(page, "history");
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page).toHaveURL(/imageLightboxIndex=0/u);
+  });
+
+  test("shows the image that was open", async ({ page }) => {
+    await replaceBody(page, "history");
+    await page.evaluate(() => {
+      window.history.pushState(null, "", "/history.html?other");
+    });
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  test("takes the gallery down on an entry without an image", async ({
+    page,
+  }) => {
+    await replaceBody(page, "history");
+    await page.goBack();
+    await expect(page).toHaveURL("/history.html");
+    await expect(media(page)).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test.describe("shows a modal dialog if the old body is put back", () => {
+    // Listeners on the window run in the order they were added in
+    const restoreOnPopstate = (): void => {
+      window.addEventListener("popstate", () => {
+        document.dispatchEvent(new Event("test:restore"));
+      });
+    };
+
+    async function expectModalAfterRestore(page: Page): Promise<void> {
+      await page.evaluate(() => {
+        const oldBody = document.body;
+        oldBody.replaceWith(document.createElement("body"));
+        document.addEventListener("test:restore", () => {
+          document.body.replaceWith(oldBody);
+        });
+        window.history.pushState(null, "", "/history.html?other");
+      });
+      await page.goBack();
+      await expect
+        .poll(async () =>
+          page
+            .getByRole("dialog")
+            .evaluateAll((dialogs) =>
+              dialogs.map((dialog) => dialog.matches(":modal")),
+            ),
+        )
+        .toStrictEqual([true]);
+      await expectImage(page, "images/demo1.jpg");
+    }
+
+    test("before the entry is handled", async ({ page }) => {
+      await page.addInitScript(restoreOnPopstate);
+      await page.reload();
+      await expectImage(page, "images/demo1.jpg");
+      await expectModalAfterRestore(page);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    });
+
+    test("after the listener of the library", async ({ page }) => {
+      await page.evaluate(restoreOnPopstate);
+      await expectModalAfterRestore(page);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    });
+  });
 });

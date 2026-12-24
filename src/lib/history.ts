@@ -1,7 +1,9 @@
 import {
   closeContainerGallery,
   isContainerClosing,
+  isContainerDetached,
   isContainerInUse,
+  releaseDetachedContainer,
   setContainerReleaseCallback,
 } from "./container";
 import { addQueryField, getQueryField, removeQueryField } from "./query";
@@ -107,6 +109,8 @@ function parseIndex(id: string): number | null {
 function popHistory(): void {
   // Only the latest history entry may still be opened
   setContainerReleaseCallback(null);
+  // Before looking for the open gallery, as one that can't be seen doesn't count
+  releaseDetachedContainer();
   const openGallery = galleries.find(
     (gallery) => gallery.currentImage() !== null && !isContainerClosing(),
   );
@@ -199,7 +203,14 @@ function resolveTarget(
   return null;
 }
 
-window.addEventListener("popstate", popHistory);
+window.addEventListener("popstate", (): void => {
+  if (isContainerDetached()) {
+    // A later listener of the page may put the old body back, taking away the one the entry would be opened in
+    setTimeout(popHistory);
+  } else {
+    popHistory();
+  }
+});
 
 export function pushQuitToHistory(replace = false): void {
   let newQuery = removeQueryField(
