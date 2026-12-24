@@ -284,6 +284,51 @@ test.describe("a gallery without history", () => {
   });
 });
 
+test.describe("opening a history link while another gallery is closing", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/history.html");
+    await page.getByTestId("basic-1").click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  async function openPendingLink(page: Page, clear: boolean): Promise<void> {
+    const wasClosing = await page.evaluate((clearLink) => {
+      const dialog =
+        document.querySelector<HTMLDialogElement>("#ilb-container");
+      dialog?.click();
+      const wasOpen = dialog?.open ?? false;
+      window.history.replaceState(
+        null,
+        "",
+        "/history.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
+      );
+      document.getElementById("open-history")?.click();
+      if (clearLink) {
+        window.history.replaceState(null, "", "/history.html");
+      }
+      return wasOpen;
+    }, clear);
+    expect(wasClosing).toBe(true);
+  }
+
+  test("opens the linked image after the closing transition", async ({
+    page,
+  }) => {
+    await openPendingLink(page, false);
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(media(page)).toHaveCount(1);
+  });
+
+  test("does not open a link removed before the container is released", async ({
+    page,
+  }) => {
+    await openPendingLink(page, true);
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(media(page)).toHaveCount(0);
+  });
+});
+
 test("closing again doesn't close the gallery opened from the history", async ({
   page,
 }) => {
