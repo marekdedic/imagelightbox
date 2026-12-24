@@ -59,6 +59,13 @@ export function registerHistoryGallery(gallery: HistoryGallery): void {
   galleries.push(gallery);
 }
 
+export function unregisterHistoryGallery(gallery: HistoryGallery): void {
+  const index = galleries.indexOf(gallery);
+  if (index >= 0) {
+    galleries.splice(index, 1);
+  }
+}
+
 // To be called once a registered gallery gets its first link, as it has no set name until then
 export function warnIfSetShared(set: string): void {
   const sharing = galleries.filter(
@@ -77,6 +84,21 @@ function getSetField(): string | undefined {
   return getQueryField("imageLightboxSet", "");
 }
 
+function isEntryOpen(): boolean {
+  const target = resolveEntry()?.target;
+  return (
+    target !== undefined &&
+    target.currentImage() !== null &&
+    !isContainerClosing()
+  );
+}
+
+// Finds the gallery anew, as a listener of ilb:quit may have destroyed the one found before closing
+function openEntry(): void {
+  const resolved = resolveEntry();
+  resolved?.target.open(resolved.index, true);
+}
+
 // A bare parseInt would read an id that merely starts with digits ("3rd") as an index
 function parseIndex(id: string): number | null {
   return /^\d+$/u.test(id) ? parseInt(id, 10) : null;
@@ -88,11 +110,7 @@ function popHistory(): void {
   const openGallery = galleries.find(
     (gallery) => gallery.currentImage() !== null && !isContainerClosing(),
   );
-  const resolved = resolveTarget(
-    getQueryField("imageLightboxIndex"),
-    getSetField(),
-    openGallery,
-  );
+  const resolved = resolveEntry(openGallery);
 
   if (resolved !== null && resolved.target === openGallery) {
     const { index } = resolved;
@@ -119,13 +137,25 @@ function popHistory(): void {
    * Whichever gallery holds the container may also be one still closing.
    */
   if (isContainerInUse()) {
-    setContainerReleaseCallback(() => {
-      resolved.target.open(resolved.index, true);
-    });
+    // Unless a listener of ilb:quit has replaced the galleries, and the new one has already opened the entry
+    if (isEntryOpen()) {
+      return;
+    }
+    setContainerReleaseCallback(openEntry);
     closeContainerGallery();
   } else {
-    resolved.target.open(resolved.index, true);
+    openEntry();
   }
+}
+
+function resolveEntry(
+  openGallery?: HistoryGallery,
+): { index: number; target: HistoryGallery } | null {
+  return resolveTarget(
+    getQueryField("imageLightboxIndex"),
+    getSetField(),
+    openGallery,
+  );
 }
 
 function resolveIndex(

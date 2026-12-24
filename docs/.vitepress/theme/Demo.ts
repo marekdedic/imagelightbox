@@ -133,7 +133,7 @@ export const Demo = defineComponent({
 
     onBeforeUnmount(() => {
       unmounted = true;
-      gallery.value?.close();
+      gallery.value?.destroy();
       for (const type of eventTypes) {
         document.removeEventListener(type, logEvent);
       }

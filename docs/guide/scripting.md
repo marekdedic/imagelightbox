@@ -51,4 +51,20 @@ document.querySelector("#gallery").append(link);
 gallery.addImages([link]);
 ```
 
+## Removing a gallery
+
+If the page removes the links of a gallery or renders them anew, for example in a component of a framework or when navigating without a full page load, call `destroy()` before creating another gallery in its place:
+
+```js
+gallery.destroy();
+gallery = new ImageLightbox(newLinks, { history: true });
+```
+
+This leaves the URL as it is, so with [`history`](/guide/history) on, the new gallery opens the image that was open in the old one. To remove the image from the URL instead, close the gallery first:
+
+```js
+gallery.close();
+gallery.destroy();
+```
+
 See the [API reference](/reference/api) for all of the methods.

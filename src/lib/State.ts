@@ -20,9 +20,11 @@ import { mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
+  type HistoryGallery,
   pushQuitToHistory,
   pushToHistory,
   registerHistoryGallery,
+  unregisterHistoryGallery,
   warnIfSetShared,
 } from "./history";
 import { Item, type ItemEvents } from "./Item";
@@ -47,12 +49,16 @@ import { TransitionDirection } from "./TransitionDirection";
 export interface State {
   addImages(images: Array<HTMLAnchorElement>): void;
   close(skipHistory?: boolean): void;
+  destroy(): void;
   images(): Array<HTMLAnchorElement>;
   next(): void;
   open(index: number, skipHistory?: boolean): void;
   previous(): void;
   set(): string;
 }
+
+// How many galleries have the link, as it opens a dialog until the last of them is destroyed
+const galleryCounts = new WeakMap<HTMLAnchorElement, number>();
 
 export function State(
   // The lightbox options
@@ -83,6 +89,26 @@ export function State(
    * replaces that change's history entry instead of adding one after it.
    */
   let dispatching = 0;
+
+  let destroyed = false;
+
+  // The pending end of the closing transition
+  let closeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+
+  // By the link they are on
+  const clickListeners = new Map<HTMLAnchorElement, (e: MouseEvent) => void>();
+
+  // Null without history
+  const historyGallery: HistoryGallery | null = options.history
+    ? {
+        change,
+        close,
+        currentImage: () => currentImage,
+        images,
+        open,
+        set,
+      }
+    : null;
 
   // !!! State initialization is at the bottom!
 
@@ -158,35 +184,82 @@ export function State(
 
   // Public functions wrapping the state transition functions
 
+  function startClosing(): void {
+    // First, as it marks the container as closing, which the listeners of ilb:quit rely on
+    transitionOutContainer();
+    removeKeyboardNavigation();
+    leaveFullscreen();
+    cancelLoadingAnnouncement();
+  }
+
+  function dispatchQuit(): void {
+    getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
+  }
+
+  function finishClosing(): void {
+    // Emptying the container takes the items that are still leaving out of it too
+    for (const item of items) {
+      item.hide();
+    }
+    currentImage = null;
+    removeContainerFromDOM();
+  }
+
   function close(skipHistory = false): void {
     if (currentImage === null || isContainerClosing()) {
       return;
     }
-    // First, as it marks the container as closing, which the listeners of ilb:quit rely on
-    transitionOutContainer();
+    startClosing();
     if (options.activity) {
       addActivityIndicatorToDOM();
     }
-
-    removeKeyboardNavigation();
-    leaveFullscreen();
-    cancelLoadingAnnouncement();
 
     if (options.history && !skipHistory) {
       pushQuitToHistory(dispatching > 0);
     }
 
-    getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
-
+    dispatchQuit();
+    // By a listener, which has finished the closing too
+    if (destroyed) {
+      return;
+    }
     items[currentImage].leave(TransitionDirection.None);
-    setTimeout(() => {
-      // Emptying the container takes the items that are still leaving out of it too
-      for (const item of items) {
-        item.hide();
+    closeTimer = setTimeout(finishClosing, options.animationSpeed);
+  }
+
+  /**
+   * Leaves the URL alone, so that a gallery constructed in place of this one opens the same image.
+   */
+  function destroy(): void {
+    if (destroyed) {
+      return;
+    }
+    destroyed = true;
+    if (historyGallery !== null) {
+      unregisterHistoryGallery(historyGallery);
+    }
+    for (const [link, listener] of clickListeners) {
+      link.removeEventListener("click", listener);
+      const count = (galleryCounts.get(link) ?? 1) - 1;
+      galleryCounts.set(link, count);
+      if (count === 0) {
+        link.removeAttribute("aria-haspopup");
       }
-      currentImage = null;
-      removeContainerFromDOM();
-    }, options.animationSpeed);
+    }
+    clickListeners.clear();
+    // Leaves nothing to open, also for an opening that waits for the container
+    targetImages.length = 0;
+
+    if (currentImage === null) {
+      return;
+    }
+    if (!isContainerClosing()) {
+      startClosing();
+      dispatchQuit();
+    }
+    clearTimeout(closeTimer);
+    // Without a transition, so that another gallery can be opened straight away
+    finishClosing();
   }
 
   function isCurrent(index: number): boolean {
@@ -273,6 +346,12 @@ export function State(
       close,
       options.labels.dialog,
     );
+    // By a focus listener of the page, while the dialog was being shown
+    if (destroyed) {
+      transitionOutContainer();
+      removeContainerFromDOM();
+      return;
+    }
     addStatusToDOM();
     if (options.activity) {
       addActivityIndicatorToDOM();
@@ -322,6 +401,9 @@ export function State(
   }
 
   function addImages(newImages: Array<HTMLAnchorElement>): void {
+    if (destroyed) {
+      return;
+    }
     const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
     const validImages = Array.from(new Set(newImages))
       .filter((x) => !targetImages.includes(x))
@@ -344,7 +426,8 @@ export function State(
     );
     for (const image of validImages) {
       image.setAttribute("aria-haspopup", "dialog");
-      image.addEventListener("click", (e) => {
+      galleryCounts.set(image, (galleryCounts.get(image) ?? 0) + 1);
+      const listener = (e: MouseEvent): void => {
         if (
           image.hasAttribute("href") &&
           (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
@@ -354,7 +437,9 @@ export function State(
         e.preventDefault();
         e.stopPropagation();
         open(targetImages.indexOf(image));
-      });
+      };
+      image.addEventListener("click", listener);
+      clickListeners.set(image, listener);
     }
     if (options.history && wasEmpty && targetImages.length > 0) {
       warnIfSetShared(set());
@@ -372,15 +457,8 @@ export function State(
   // State initialization
 
   // Before adding the images, which checks the set name against the registered galleries
-  if (options.history) {
-    registerHistoryGallery({
-      change,
-      close,
-      currentImage: () => currentImage,
-      images,
-      open,
-      set,
-    });
+  if (historyGallery !== null) {
+    registerHistoryGallery(historyGallery);
   }
 
   addImages(initialImages);
@@ -388,6 +466,7 @@ export function State(
   return {
     addImages,
     close,
+    destroy,
     images,
     next,
     open,
