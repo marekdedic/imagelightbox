@@ -11,6 +11,9 @@ import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 const container = document.createElement("dialog");
 container.setAttribute("id", "ilb-container");
 document.body.appendChild(container);
+// As tall as the caption, so that the fullscreen button can be placed above it
+const bottomBar = document.createElement("div");
+bottomBar.setAttribute("id", "ilb-bottom-bar");
 /*
  * Safari < 15.4 and Firefox < 98 have no <dialog>, the element is unknown to
  * them. They get a plain overlay instead, without the top layer and the inert
@@ -197,6 +200,14 @@ export function darkenOverlay(): void {
   container.classList.add("ilb-overlay");
 }
 
+export function getBottomBar(): HTMLElement {
+  // Adding it again would take the focus from the fullscreen button
+  if (!container.contains(bottomBar)) {
+    container.appendChild(bottomBar);
+  }
+  return bottomBar;
+}
+
 export function getContainer(): HTMLElement {
   return container;
 }
@@ -216,6 +227,7 @@ export function removeContainerFromDOM(): void {
     container.classList.remove("ilb-fallback-open");
   }
   container.textContent = "";
+  bottomBar.textContent = "";
   document.body.classList.remove("ilb-body");
   inUse = false;
   closeLightbox = null;

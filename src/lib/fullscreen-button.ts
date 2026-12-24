@@ -1,5 +1,5 @@
 import "./button.css";
-import { getContainer } from "./container";
+import { getBottomBar } from "./container";
 import { toggleFullscreen } from "./fullscreen";
 import "./fullscreen-button.css";
 
@@ -15,5 +15,5 @@ fullscreenButton.addEventListener("click", (e): void => {
 
 export function addFullscreenButtonToDOM(label: string): void {
   fullscreenButton.setAttribute("aria-label", label);
-  getContainer().appendChild(fullscreenButton);
+  getBottomBar().appendChild(fullscreenButton);
 }
