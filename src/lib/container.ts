@@ -108,8 +108,8 @@ document.addEventListener(
   "focusin",
   (e): void => {
     if (
-      modal ||
-      !inUse ||
+      // Not while the focus is being returned on closing, when the container is still in use
+      !container.classList.contains("ilb-fallback-open") ||
       (e.target instanceof Node && container.contains(e.target))
     ) {
       return;
@@ -246,26 +246,26 @@ export function releaseDetachedContainer(): void {
 }
 
 export function removeContainerFromDOM(): void {
+  // First, as a focus listener may try to open a gallery, which would release a detached container again
+  closeLightbox = null;
+  releaseLightbox = null;
+  // Returns the focus while the container is still in use, so that a focus listener of the page can't open a gallery ahead of the release callback
   if (modal) {
     container.close();
   } else {
     container.classList.remove("ilb-fallback-open");
+    const returnFocusTo = focusBeforeOpening;
+    focusBeforeOpening = null;
+    // Unless the page has taken the element away
+    if (returnFocusTo instanceof HTMLElement && returnFocusTo.isConnected) {
+      returnFocusTo.focus({ preventScroll: true });
+    }
   }
   container.textContent = "";
   bottomBar.textContent = "";
   document.body.classList.remove("ilb-body");
   inUse = false;
   closing = false;
-  closeLightbox = null;
-  releaseLightbox = null;
-  // Once the overlay no longer keeps the focus, and before the release callback may open the next gallery. Unless the page has taken the element away.
-  if (
-    focusBeforeOpening instanceof HTMLElement &&
-    focusBeforeOpening.isConnected
-  ) {
-    focusBeforeOpening.focus({ preventScroll: true });
-  }
-  focusBeforeOpening = null;
   const callback = releaseCallback;
   releaseCallback = null;
   callback?.();
