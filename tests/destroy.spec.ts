@@ -15,6 +15,10 @@ interface WithEvents {
   ilbEvents: Array<string>;
 }
 
+async function bodyOverflow(page: Page): Promise<string> {
+  return page.evaluate(() => getComputedStyle(document.body).overflow);
+}
+
 async function events(page: Page): Promise<Array<string>> {
   return page.evaluate(() => (window as unknown as WithEvents).ilbEvents);
 }
@@ -346,3 +350,23 @@ for (const [description, link] of [
     expect(errors).toStrictEqual([]);
   });
 }
+
+test("lets a replaced body scroll again once the page puts it back", async ({
+  page,
+}) => {
+  await page.getByTestId("destroyed-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  expect(await bodyOverflow(page)).toBe("hidden");
+  const oldBody = await page.evaluateHandle(() => document.body);
+  await replaceBody(page, "basic");
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  expect(await bodyOverflow(page)).toBe("hidden");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await bodyOverflow(page)).toBe("visible");
+  await oldBody.evaluate((body) => {
+    document.body.replaceWith(body);
+  });
+  expect(await bodyOverflow(page)).toBe("visible");
+});
