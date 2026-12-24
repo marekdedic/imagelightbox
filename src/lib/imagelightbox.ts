@@ -95,6 +95,10 @@ export class ImageLightbox {
     this.s.close();
   }
 
+  public destroy(): void {
+    this.s.destroy();
+  }
+
   public next(): void {
     this.s.next();
   }

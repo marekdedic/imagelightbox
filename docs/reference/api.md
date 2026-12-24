@@ -37,6 +37,10 @@ Adds links to the end of the gallery. Those that are already in it, or repeated 
 
 Opens the image given by the URL of the page, if it is in this gallery. With the `history` option, this is done when the gallery is created, so you only need to call it after [adding images](/guide/history#images-added-later). It does nothing while a gallery is open.
 
+### `destroy()`
+
+Takes the gallery off its links, for when the page removes or replaces them. See [Removing a gallery](/guide/scripting#removing-a-gallery). An open lightbox disappears at once, without a transition, and dispatches `ilb:quit`, but the URL stays as it is. The other methods do nothing afterwards.
+
 ## Events
 
 All of the events bubble, so you can listen to them on `document`.
@@ -48,7 +52,7 @@ All of the events bubble, so you can listen to them on `document`.
 | `ilb:next`     | The lightbox goes to the next image                                                       | The link of that image |
 | `ilb:previous` | The lightbox goes to the previous image                                                   | The link of that image |
 | `ilb:error`    | An image or video fails to load                                                           | The lightbox           |
-| `ilb:quit`     | The lightbox is closed                                                                    | The lightbox           |
+| `ilb:quit`     | The lightbox is closed, or its gallery is destroyed while it is open                      | The lightbox           |
 
 `ilb:next` and `ilb:previous` aren't dispatched when the image is changed in another way, such as by the navigation dots.
 

@@ -137,3 +137,42 @@ for (const [type, key] of [
     }
   });
 }
+
+let destroyedGallery = createGallery(links("destroyed"), { history: true });
+onClick("destroyed_open", () => {
+  destroyedGallery.open();
+});
+onClick("destroyed_next", () => {
+  destroyedGallery.next();
+});
+onClick("destroyed_close", () => {
+  destroyedGallery.close();
+});
+onClick("destroyed_add", () => {
+  destroyedGallery.addImages(links("destroyed"));
+});
+onClick("destroyed_destroy", () => {
+  destroyedGallery.destroy();
+});
+onClick("destroyed_close_destroy", () => {
+  destroyedGallery.close();
+  destroyedGallery.destroy();
+});
+// As a framework rendering the links anew does, here in the reverse order
+onClick("destroyed_replace", () => {
+  destroyedGallery.destroy();
+  const list = document.querySelector('[data-testid="destroyed"]');
+  list?.replaceChildren(
+    ...Array.from(list.children, (item) => item.cloneNode(true)).reverse(),
+  );
+  destroyedGallery = createGallery(links("destroyed"), { history: true });
+});
+onClick("destroyed_other_destroy", () => {
+  reentrantGalleries["reentrant-history"].destroy();
+});
+
+const sharedLinksGallery = createGallery(links("destroyed-shared"));
+createGallery(links("destroyed-shared"));
+onClick("destroyed_shared_destroy", () => {
+  sharedLinksGallery.destroy();
+});
