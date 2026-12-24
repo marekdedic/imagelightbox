@@ -1,5 +1,6 @@
 import {
   closeContainerGallery,
+  isContainerClosing,
   isContainerInUse,
   setContainerReleaseCallback,
 } from "./container";
@@ -42,7 +43,15 @@ export function openHistory(
     return;
   }
   const index = resolveIndex(images, id);
-  if (index !== null) {
+  if (index === null) {
+    return;
+  }
+  if (isContainerClosing()) {
+    // Read the URL again after the transition, in case it has changed.
+    setContainerReleaseCallback(() => {
+      openHistory(set, images, open);
+    });
+  } else {
     open(index, true);
   }
 }
