@@ -50,6 +50,13 @@ createGallery(links("custom-labels"), {
   navigation: true,
 });
 
+// @ts-expect-error -- Not allowed by the types, but it may come from JavaScript
+createGallery(links("undefined-options"), {
+  allowedTypes: undefined,
+  animationSpeed: undefined,
+  labels: undefined,
+});
+
 // Without preloadNext, so that only showing an image puts it in the cache
 for (const [set, cachedImages] of [
   ["cached-images", 2],

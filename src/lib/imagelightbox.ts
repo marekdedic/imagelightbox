@@ -54,7 +54,7 @@ export class ImageLightbox {
         quitOnEnd: true,
         quitOnImgClick: false,
       },
-      options,
+      definedOnly(options),
       {
         // Merged on their own, so that setting one of them keeps the defaults of the others
         labels: Object.assign(
@@ -71,7 +71,7 @@ export class ImageLightbox {
               `Image ${imageNumber.toString()} of ${imageCount.toString()}`,
             previous: "Previous image",
           },
-          definedLabels(options?.labels),
+          definedOnly(options?.labels),
         ),
       },
     );
@@ -123,19 +123,14 @@ export class ImageLightbox {
 }
 
 /*
- * Object.assign would copy a label set to undefined, which plain JavaScript
+ * Object.assign would copy a value set to undefined, which plain JavaScript
  * can pass, over its default.
  */
-function definedLabels(
-  labels: Partial<ILBLabels> | undefined,
-): Partial<ILBLabels> {
-  const defined: Partial<ILBLabels> = {};
-  if (labels === undefined) {
-    return defined;
-  }
-  for (const key of Object.keys(labels) as Array<keyof ILBLabels>) {
-    if (labels[key] !== undefined) {
-      Object.assign(defined, { [key]: labels[key] });
+function definedOnly<T extends object>(values: T | undefined): Partial<T> {
+  const defined: Partial<T> = {};
+  for (const [key, value] of Object.entries(values ?? {})) {
+    if (value !== undefined) {
+      Object.assign(defined, { [key]: value });
     }
   }
   return defined;
