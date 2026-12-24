@@ -192,6 +192,10 @@ export function State(
     }, options.animationSpeed);
   }
 
+  function isClosing(): boolean {
+    return closing;
+  }
+
   function isCurrent(index: number): boolean {
     return currentImage === index && !closing;
   }
@@ -274,6 +278,7 @@ export function State(
       options.animationSpeed,
       options.quitOnDocClick,
       close,
+      isClosing,
       options.labels.dialog,
     );
     addStatusToDOM();
@@ -381,7 +386,7 @@ export function State(
       close,
       currentImage: () => currentImage,
       images,
-      isClosing: () => closing,
+      isClosing,
       open,
       set,
     });

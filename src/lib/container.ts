@@ -38,6 +38,7 @@ let inUse = false;
 let focusBeforeOpening: Element | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
+let galleryIsClosing: (() => boolean) | null = null;
 /*
  * A modal dialog is closed by the browser on a close request (escape, the
  * Android back button). Closing is driven by the lightbox itself instead - on
@@ -165,12 +166,14 @@ export function addContainerToDOM(
   animationSpeed: number,
   attachOnclick: boolean,
   close: () => void,
+  isClosing: () => boolean,
   label: string,
 ): void {
   container.setAttribute("aria-label", label);
   container.classList.remove("ilb-overlay");
   inUse = true;
   closeLightbox = close;
+  galleryIsClosing = isClosing;
   document.body.classList.add("ilb-body");
   if (modal) {
     container.showModal();
@@ -212,6 +215,10 @@ export function getContainer(): HTMLElement {
   return container;
 }
 
+export function isContainerClosing(): boolean {
+  return galleryIsClosing?.() ?? false;
+}
+
 /*
  * The decorations are shared by all galleries, so only one of them may be open
  * at a time - in the fallback, the page behind the lightbox isn't inert.
@@ -231,6 +238,7 @@ export function removeContainerFromDOM(): void {
   document.body.classList.remove("ilb-body");
   inUse = false;
   closeLightbox = null;
+  galleryIsClosing = null;
   // Once the overlay no longer keeps the focus, and before the release callback may open the next gallery. Unless the page has taken the element away.
   if (
     focusBeforeOpening instanceof HTMLElement &&

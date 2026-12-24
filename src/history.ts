@@ -24,6 +24,9 @@ for (const list of [
 const initiallyEmptyGallery = createGallery([], { history: true });
 initiallyEmptyGallery.addImages(links("history-initially-empty"));
 initiallyEmptyGallery.openHistory();
+document.getElementById("open-history")?.addEventListener("click", () => {
+  initiallyEmptyGallery.openHistory();
+});
 
 createGallery([], { history: true }).addImages(
   document.querySelectorAll('[data-testid="late-duplicate-history-2"] a'),
