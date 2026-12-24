@@ -230,6 +230,11 @@ export function isContainerClosing(): boolean {
   return closing;
 }
 
+// Whether the page has removed it along with its old body, while a gallery was using it
+export function isContainerDetached(): boolean {
+  return inUse && !container.isConnected;
+}
+
 /*
  * The decorations are shared by all galleries, so only one of them may be open
  * at a time - in the fallback, the page behind the lightbox isn't inert.
@@ -238,9 +243,14 @@ export function isContainerInUse(): boolean {
   return inUse;
 }
 
-// The gallery open when the page replaced its body can't be seen any more, so it must not block the others
+/*
+ * The gallery open when the page replaced its body can't be seen any more, so it
+ * must not block the others. If the page has put the old body back since, the
+ * dialog is shown again, but not as a modal one. One that is already closing is
+ * then left to finish.
+ */
 export function releaseDetachedContainer(): void {
-  if (!container.isConnected) {
+  if (!container.isConnected || (!closing && hasLostModality())) {
     releaseLightbox?.();
   }
 }
@@ -291,4 +301,15 @@ function attachContainer(): void {
   if (!container.isConnected) {
     document.body.appendChild(container);
   }
+}
+
+// Removing an open dialog from the document takes it out of the top layer, but leaves it its open attribute
+function hasLostModality(): boolean {
+  return (
+    modal &&
+    container.open &&
+    // Safari < 15.6, Chrome < 105 and Firefox < 103 can't tell
+    CSS.supports("selector(:modal)") &&
+    !container.matches(":modal")
+  );
 }
