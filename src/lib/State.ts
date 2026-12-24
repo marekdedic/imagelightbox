@@ -13,6 +13,7 @@ import {
   getContainer,
   isContainerClosing,
   isContainerInUse,
+  releaseDetachedContainer,
   removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
@@ -192,8 +193,12 @@ export function State(
     cancelLoadingAnnouncement();
   }
 
-  function dispatchQuit(): void {
+  /**
+   * Returns whether there is still a closing to finish. A listener may have finished it, by destroying the gallery or by opening one after replacing the body, and that may even be this gallery again.
+   */
+  function dispatchQuit(): boolean {
     getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
+    return currentImage !== null && isContainerClosing();
   }
 
   function finishClosing(): void {
@@ -218,13 +223,25 @@ export function State(
       pushQuitToHistory(dispatching > 0);
     }
 
-    dispatchQuit();
-    // By a listener, which has finished the closing too
-    if (destroyed) {
+    if (!dispatchQuit()) {
       return;
     }
     items[currentImage].leave(TransitionDirection.None);
     closeTimer = setTimeout(finishClosing, options.animationSpeed);
+  }
+
+  /**
+   * Closes without a transition and leaves the URL alone, so that another gallery can be opened straight away.
+   */
+  function release(): void {
+    if (!isContainerClosing()) {
+      startClosing();
+      if (!dispatchQuit()) {
+        return;
+      }
+    }
+    clearTimeout(closeTimer);
+    finishClosing();
   }
 
   /**
@@ -250,16 +267,9 @@ export function State(
     // Leaves nothing to open, also for an opening that waits for the container
     targetImages.length = 0;
 
-    if (currentImage === null) {
-      return;
+    if (currentImage !== null) {
+      release();
     }
-    if (!isContainerClosing()) {
-      startClosing();
-      dispatchQuit();
-    }
-    clearTimeout(closeTimer);
-    // Without a transition, so that another gallery can be opened straight away
-    finishClosing();
   }
 
   function isCurrent(index: number): boolean {
@@ -331,6 +341,8 @@ export function State(
   }
 
   function open(index: number, skipHistory = false): void {
+    // First, as a listener of ilb:quit may open or destroy a gallery
+    releaseDetachedContainer();
     // An invalid index, also of an image not in the gallery, would throw only after the shared container is taken
     if (isContainerInUse() || !(index >= 0 && index < targetImages.length)) {
       return;
@@ -344,6 +356,7 @@ export function State(
       options.animationSpeed,
       options.quitOnDocClick,
       close,
+      release,
       options.labels.dialog,
     );
     // By a focus listener of the page, while the dialog was being shown

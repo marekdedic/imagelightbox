@@ -40,6 +40,8 @@ let closing = false;
 let focusBeforeOpening: Element | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
+// Unlike closing, frees the container synchronously
+let releaseLightbox: (() => void) | null = null;
 /*
  * A modal dialog is closed by the browser on a close request (escape, the
  * Android back button). Closing is driven by the lightbox itself instead - on
@@ -167,14 +169,12 @@ export function addContainerToDOM(
   animationSpeed: number,
   attachOnclick: boolean,
   close: () => void,
+  release: () => void,
   label: string,
 ): void {
   container.setAttribute("aria-label", label);
   container.classList.remove("ilb-overlay");
-  // The page may have replaced its body since, e.g. on a Turbo navigation
-  if (!container.isConnected) {
-    document.body.appendChild(container);
-  }
+  attachContainer();
   // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
   inUse = true;
   if (modal) {
@@ -191,6 +191,7 @@ export function addContainerToDOM(
     container.focus({ preventScroll: true });
   }
   closeLightbox = close;
+  releaseLightbox = release;
   document.body.classList.add("ilb-body");
   container.onclick = attachOnclick
     ? (e): void => {
@@ -237,6 +238,13 @@ export function isContainerInUse(): boolean {
   return inUse;
 }
 
+// The gallery open when the page replaced its body can't be seen any more, so it must not block the others
+export function releaseDetachedContainer(): void {
+  if (!container.isConnected) {
+    releaseLightbox?.();
+  }
+}
+
 export function removeContainerFromDOM(): void {
   if (modal) {
     container.close();
@@ -249,6 +257,7 @@ export function removeContainerFromDOM(): void {
   inUse = false;
   closing = false;
   closeLightbox = null;
+  releaseLightbox = null;
   // Once the overlay no longer keeps the focus, and before the release callback may open the next gallery. Unless the page has taken the element away.
   if (
     focusBeforeOpening instanceof HTMLElement &&
@@ -271,6 +280,15 @@ export function setContainerReleaseCallback(
 
 export function transitionOutContainer(): void {
   closing = true;
+  // So that ilb:quit bubbles to the document
+  attachContainer();
   clearTimeout(fadeIn);
   container.style.opacity = "0";
+}
+
+// The page may have replaced its body since, e.g. on a Turbo navigation
+function attachContainer(): void {
+  if (!container.isConnected) {
+    document.body.appendChild(container);
+  }
 }

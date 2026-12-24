@@ -215,3 +215,15 @@ test("opens after the page has replaced its body", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("opens after the page has replaced its body while open", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await replaceBody(page, "basic");
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
