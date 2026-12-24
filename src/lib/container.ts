@@ -171,16 +171,27 @@ export function addContainerToDOM(
 ): void {
   container.setAttribute("aria-label", label);
   container.classList.remove("ilb-overlay");
+  // The page may have replaced its body since, e.g. on a Turbo navigation
+  if (!container.isConnected) {
+    document.body.appendChild(container);
+  }
+  // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
   inUse = true;
-  closeLightbox = close;
-  document.body.classList.add("ilb-body");
   if (modal) {
-    container.showModal();
+    try {
+      container.showModal();
+    } catch (e) {
+      // Otherwise no gallery could be opened any more
+      inUse = false;
+      throw e;
+    }
   } else {
     focusBeforeOpening = document.activeElement;
     container.classList.add("ilb-fallback-open");
     container.focus({ preventScroll: true });
   }
+  closeLightbox = close;
+  document.body.classList.add("ilb-body");
   container.onclick = attachOnclick
     ? (e): void => {
         e.stopPropagation();

@@ -55,6 +55,18 @@ export async function popTo(page: Page, ...urls: Array<string>): Promise<void> {
 }
 
 /**
+ * Stands in for a navigation that swaps the body, such as that of Turbo. Of the
+ * old one, only the element with the test id is kept, with its listeners.
+ */
+export async function replaceBody(page: Page, kept: string): Promise<void> {
+  await page.getByTestId(kept).evaluate((element) => {
+    const body = document.createElement("body");
+    body.append(element);
+    document.body.replaceWith(body);
+  });
+}
+
+/**
  * The image swipe handlers are only attached once the image has transitioned
  * in, which there is no observable signal for.
  */

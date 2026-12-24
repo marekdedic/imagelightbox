@@ -1,6 +1,6 @@
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, media } from "./helpers";
+import { expectImage, media, replaceBody } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -88,4 +88,43 @@ test("uses srcset and sizes for responsive images", async ({ page }) => {
   );
   // Responsive images have no href to fall back on
   await expect(media(page)).toHaveAttribute("src", "");
+});
+
+test("opens after the page has replaced its body", async ({ page }) => {
+  await page.goto("/options.html");
+  // Opened before as well, so that the container has been used
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await replaceBody(page, "basic");
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("can be opened again after the dialog couldn't be shown", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const error = page.waitForEvent("pageerror");
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog");
+    if (dialog !== null) {
+      dialog.showModal = (): void => {
+        // Only once, the next call is the browser's own again
+        Reflect.deleteProperty(dialog, "showModal");
+        throw new Error("Can't be shown");
+      };
+    }
+  });
+  await page.getByTestId("basic-1").click();
+  expect((await error).message).toContain("Can't be shown");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
 });

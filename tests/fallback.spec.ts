@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, settle } from "./helpers";
+import { expectImage, replaceBody, settle } from "./helpers";
 
 /*
  * The overlay is the last thing in the page, so Tab past its end leaves it, as
@@ -206,4 +206,12 @@ test("tabs to what the page adds to the overlay", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Share" })).toBeFocused();
   await tabPastTheEnd(page);
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
+});
+
+test("opens after the page has replaced its body", async ({ page }) => {
+  await page.goto("/options.html");
+  await replaceBody(page, "basic");
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
