@@ -34,11 +34,12 @@ if (!modal) {
 container.setAttribute("aria-describedby", "ilb-caption");
 // From opening until the closing transition has finished
 let inUse = false;
+// From the start of the closing transition until it has finished
+let closing = false;
 // What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
 let focusBeforeOpening: Element | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
-let galleryIsClosing: (() => boolean) | null = null;
 /*
  * A modal dialog is closed by the browser on a close request (escape, the
  * Android back button). Closing is driven by the lightbox itself instead - on
@@ -166,14 +167,12 @@ export function addContainerToDOM(
   animationSpeed: number,
   attachOnclick: boolean,
   close: () => void,
-  isClosing: () => boolean,
   label: string,
 ): void {
   container.setAttribute("aria-label", label);
   container.classList.remove("ilb-overlay");
   inUse = true;
   closeLightbox = close;
-  galleryIsClosing = isClosing;
   document.body.classList.add("ilb-body");
   if (modal) {
     container.showModal();
@@ -216,7 +215,7 @@ export function getContainer(): HTMLElement {
 }
 
 export function isContainerClosing(): boolean {
-  return galleryIsClosing?.() ?? false;
+  return closing;
 }
 
 /*
@@ -237,8 +236,8 @@ export function removeContainerFromDOM(): void {
   bottomBar.textContent = "";
   document.body.classList.remove("ilb-body");
   inUse = false;
+  closing = false;
   closeLightbox = null;
-  galleryIsClosing = null;
   // Once the overlay no longer keeps the focus, and before the release callback may open the next gallery. Unless the page has taken the element away.
   if (
     focusBeforeOpening instanceof HTMLElement &&
@@ -260,6 +259,7 @@ export function setContainerReleaseCallback(
 }
 
 export function transitionOutContainer(): void {
+  closing = true;
   clearTimeout(fadeIn);
   container.style.opacity = "0";
 }

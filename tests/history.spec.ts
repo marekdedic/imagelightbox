@@ -320,6 +320,29 @@ test.describe("opening a history link while another gallery is closing", () => {
     await expect(media(page)).toHaveCount(1);
   });
 
+  test("opens the linked image from a listener of ilb:quit", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.addEventListener(
+        "ilb:quit",
+        () => {
+          window.history.replaceState(
+            null,
+            "",
+            "/history.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
+          );
+          document.getElementById("open-history")?.click();
+        },
+        { once: true },
+      );
+      document.getElementById("ilb-container")?.click();
+    });
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(media(page)).toHaveCount(1);
+  });
+
   test("does not open a link removed before the container is released", async ({
     page,
   }) => {
