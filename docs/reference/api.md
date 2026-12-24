@@ -35,7 +35,7 @@ Adds links to the end of the gallery. Those that are already in it, or repeated 
 
 ### `openHistory()`
 
-Opens the image given by the URL of the page, if it is in this gallery. With the `history` option, this is done when the gallery is created, so you only need to call it after [adding images](/guide/history#images-added-later).
+Opens the image given by the URL of the page, if it is in this gallery. With the `history` option, this is done when the gallery is created, so you only need to call it after [adding images](/guide/history#images-added-later). It does nothing while a gallery is open.
 
 ## Events
 

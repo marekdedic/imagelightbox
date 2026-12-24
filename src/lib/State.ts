@@ -11,6 +11,7 @@ import {
   addContainerToDOM,
   darkenOverlay,
   getContainer,
+  isContainerClosing,
   isContainerInUse,
   removeContainerFromDOM,
   transitionOutContainer,
@@ -75,9 +76,6 @@ export function State(
 
   // One for each of the targetImages, at the same index
   const items: Array<Item> = [];
-
-  // Closing again or changing the image during the transition would affect the next gallery opened right after it
-  let closing = false;
 
   /*
    * Above zero while a listener of ilb:start, ilb:next or ilb:previous runs. A
@@ -161,10 +159,11 @@ export function State(
   // Public functions wrapping the state transition functions
 
   function close(skipHistory = false): void {
-    if (currentImage === null || closing) {
+    if (currentImage === null || isContainerClosing()) {
       return;
     }
-    closing = true;
+    // First, as it marks the container as closing, which the listeners of ilb:quit rely on
+    transitionOutContainer();
     if (options.activity) {
       addActivityIndicatorToDOM();
     }
@@ -179,7 +178,6 @@ export function State(
 
     getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
 
-    transitionOutContainer();
     items[currentImage].leave(TransitionDirection.None);
     setTimeout(() => {
       // Emptying the container takes the items that are still leaving out of it too
@@ -187,17 +185,12 @@ export function State(
         item.hide();
       }
       currentImage = null;
-      closing = false;
       removeContainerFromDOM();
     }, options.animationSpeed);
   }
 
-  function isClosing(): boolean {
-    return closing;
-  }
-
   function isCurrent(index: number): boolean {
-    return currentImage === index && !closing;
+    return currentImage === index && !isContainerClosing();
   }
 
   function change(
@@ -206,7 +199,7 @@ export function State(
     skipHistory = false,
     navigationEvent?: "ilb:next" | "ilb:previous",
   ): void {
-    if (currentImage === null || closing) {
+    if (currentImage === null || isContainerClosing()) {
       return;
     }
 
@@ -236,7 +229,7 @@ export function State(
   function step(
     direction: TransitionDirection.Left | TransitionDirection.Right,
   ): void {
-    if (currentImage === null || closing) {
+    if (currentImage === null || isContainerClosing()) {
       return;
     }
 
@@ -278,7 +271,6 @@ export function State(
       options.animationSpeed,
       options.quitOnDocClick,
       close,
-      isClosing,
       options.labels.dialog,
     );
     addStatusToDOM();
@@ -386,7 +378,6 @@ export function State(
       close,
       currentImage: () => currentImage,
       images,
-      isClosing,
       open,
       set,
     });

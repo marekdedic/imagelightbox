@@ -23,7 +23,6 @@ export interface HistoryGallery {
   // Non-null from opening until the closing transition has finished
   currentImage(): number | null;
   images(): Array<HTMLAnchorElement>;
-  isClosing(): boolean;
   open(index: number, skipHistory?: boolean): void;
   set(): string;
 }
@@ -87,7 +86,7 @@ function popHistory(): void {
   // Only the latest history entry may still be opened
   setContainerReleaseCallback(null);
   const openGallery = galleries.find(
-    (gallery) => gallery.currentImage() !== null && !gallery.isClosing(),
+    (gallery) => gallery.currentImage() !== null && !isContainerClosing(),
   );
   const resolved = resolveTarget(
     getQueryField("imageLightboxIndex"),
