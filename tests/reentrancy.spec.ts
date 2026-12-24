@@ -127,3 +127,22 @@ test("leaves no history entry for a skipped image", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("ignores a call to open while the dialog is being shown", async ({
+  page,
+}) => {
+  await page.goto("/api.html");
+  await page.getByTestId("basic-1").focus();
+  await page.evaluate(() => {
+    // Showing the dialog moves the focus, which fires this before it returns
+    document.activeElement?.addEventListener("blur", () => {
+      document
+        .querySelector<HTMLButtonElement>(".programmatic_open_third")
+        ?.click();
+    });
+  });
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
