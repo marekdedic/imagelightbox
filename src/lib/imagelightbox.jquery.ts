@@ -44,6 +44,10 @@ $.fn.imageLightbox = function (opts?: Partial<ILBOptions>): JQuery {
   };
 
   this.startImageLightbox = (image?: JQuery<HTMLAnchorElement>): void => {
+    // An empty object has no element, which open() would take as a call without an image
+    if (image?.length === 0) {
+      return;
+    }
     lightbox.open(image?.get(0));
   };
 
