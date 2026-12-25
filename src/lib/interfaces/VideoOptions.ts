@@ -2,10 +2,10 @@ import type { VideoSourceOptions } from "./VideoSourceOptions";
 
 export interface VideoOptions {
   autoplay?: "autoplay" | boolean;
-  controls?: "controls";
+  controls?: "controls" | boolean;
   height?: number;
-  loop?: "loop";
-  muted?: "muted";
+  loop?: "loop" | boolean;
+  muted?: "muted" | boolean;
   poster?: string;
   preload?: "auto" | "metadata" | "none";
   sources?: Array<VideoSourceOptions>;
