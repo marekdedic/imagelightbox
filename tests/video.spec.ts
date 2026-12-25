@@ -42,6 +42,26 @@ test("shows a video instead of an image", async ({ page }) => {
   ]);
 });
 
+test("leaves controls and loop off when they are set to false", async ({
+  page,
+}) => {
+  await page.goto("/video.html");
+  await page.getByTestId("controls-off-video-1").click();
+  await expect(video(page)).toBeVisible();
+  await expect(video(page)).toHaveJSProperty("controls", false);
+  await expect(video(page)).toHaveJSProperty("loop", false);
+});
+
+test("leaves controls and loop off when they are set to the string false", async ({
+  page,
+}) => {
+  await page.goto("/video.html");
+  await page.getByTestId("controls-off-video-2").click();
+  await expect(video(page)).toBeVisible();
+  await expect(video(page)).toHaveJSProperty("controls", false);
+  await expect(video(page)).toHaveJSProperty("loop", false);
+});
+
 // The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
 async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
