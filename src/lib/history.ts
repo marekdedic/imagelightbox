@@ -220,6 +220,10 @@ export function pushQuitToHistory(replace = false): void {
     "imageLightboxIndex",
   );
   newQuery = removeQueryField(newQuery, "imageLightboxSet");
+  // The page may have changed the URL while the gallery was open, the entry is then its own
+  if (newQuery === document.location.search) {
+    return;
+  }
   writeHistory(newQuery, replace);
 }
 
