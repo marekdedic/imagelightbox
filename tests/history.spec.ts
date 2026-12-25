@@ -462,6 +462,27 @@ test("doesn't change the image of a gallery that is closing", async ({
   expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
 });
 
+test("doesn't add an entry on closing if the page has changed the URL", async ({
+  page,
+}) => {
+  await page.goto("/history.html");
+  await page.getByTestId("history-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  const historyLength = await page.evaluate(() => {
+    window.history.pushState({ page: "other" }, "", "?other");
+    return window.history.length;
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).toHaveURL("/history.html?other");
+  expect(
+    await page.evaluate((): unknown => [
+      window.history.length,
+      window.history.state,
+    ]),
+  ).toStrictEqual([historyLength, { page: "other" }]);
+});
+
 test("goes to an index entry of an image with an id", async ({ page }) => {
   await page.goto("/history.html");
   await page.getByTestId("history-ids-1").click();
