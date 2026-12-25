@@ -157,6 +157,11 @@ addFullscreenChangeListener((): void => {
     // Closing the dialog moves the focus out of it
     const focused = document.activeElement;
     container.close();
+    // Closing also returns the focus to the page, where a focus listener may have destroyed the gallery, or even opened another one
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that close() changes it
+    if (!inUse || container.open) {
+      return;
+    }
     container.showModal();
     if (focused instanceof HTMLElement && container.contains(focused)) {
       focused.focus({ preventScroll: true });

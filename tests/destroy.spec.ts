@@ -15,6 +15,31 @@ interface WithEvents {
   ilbEvents: Array<string>;
 }
 
+/**
+ * Opens the gallery and stands in for the page becoming fullscreen, with the
+ * buttons clicked once the focus returns to the link.
+ */
+async function becomeFullscreen(
+  page: Page,
+  buttons: Array<string>,
+): Promise<void> {
+  const link = page.getByTestId("destroyed-1");
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await link.evaluate((element, selectors) => {
+    element.addEventListener("focus", () => {
+      for (const selector of selectors) {
+        document.querySelector<HTMLButtonElement>(selector)?.click();
+      }
+    });
+    Object.defineProperty(document, "fullscreenElement", {
+      value: document.documentElement,
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+  }, buttons);
+}
+
 async function bodyOverflow(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).overflow);
 }
@@ -149,6 +174,32 @@ test("can be destroyed while the dialog is being shown", async ({ page }) => {
   expect(await events(page)).toStrictEqual([]);
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
+});
+
+test("can be destroyed while the dialog is being shown again over the fullscreen page", async ({
+  page,
+}) => {
+  await becomeFullscreen(page, [".destroyed_destroy"]);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("can be replaced by another gallery while the dialog is being shown again over the fullscreen page", async ({
+  page,
+}) => {
+  const errors: Array<string> = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  await becomeFullscreen(page, [
+    ".destroyed_destroy",
+    ".programmatic_open_third",
+  ]);
+  await expectImage(page, "images/demo3.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(errors).toStrictEqual([]);
 });
 
 test("opens the history entries in the gallery that replaced it", async ({
