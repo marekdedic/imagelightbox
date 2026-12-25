@@ -128,6 +128,40 @@ test("leaves no history entry for a skipped image", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
+test.describe("leaves no history entry for a broken image", () => {
+  async function openBrokenSecondImage(
+    page: Page,
+    button: string,
+  ): Promise<void> {
+    await page.route("**/images/demo2.jpg", async (route) => route.abort());
+    await page.evaluate((selector) => {
+      document.addEventListener("ilb:error", () => {
+        document.querySelector<HTMLButtonElement>(selector)?.click();
+      });
+    }, button);
+    await page.getByTestId("destroyed-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await page.keyboard.press("ArrowRight");
+  }
+
+  test("skipped by an ilb:error listener", async ({ page }) => {
+    await openBrokenSecondImage(page, ".destroyed_next");
+    await expectImage(page, "images/demo3.jpg");
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test("closed by an ilb:error listener", async ({ page }) => {
+    await openBrokenSecondImage(page, ".destroyed_close");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+    await page.goBack();
+    await expectImage(page, "images/demo1.jpg");
+  });
+});
+
 test("ignores a call to open while the dialog is being shown", async ({
   page,
 }) => {

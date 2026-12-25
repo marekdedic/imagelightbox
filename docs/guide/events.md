@@ -45,6 +45,8 @@ document.addEventListener("ilb:error", (e) => {
 });
 ```
 
+A listener can also move the gallery on or close it. With `history` on, this replaces the history entry of the broken image, as [above](#changing-the-image-from-a-listener), but only if the listener does so synchronously.
+
 - Only the image or video that is currently open is reported. If one fails while being preloaded, it is reported once the visitor gets to it.
 - It is requested again each time it is opened, and reported again if it still fails.
 - A video is also reported if its `data-ilb2-video` isn't valid or names no source. The rest of the gallery keeps working.
