@@ -40,10 +40,13 @@ export function PreloadedVideo(
           break;
         case "controls":
         case "loop":
-        case "poster":
-        case "preload":
-        case "src":
-          videoElement.setAttribute(key, (value as number | string).toString());
+          // Both are boolean attributes, so any value at all would turn them on
+          if (value !== false && value !== "false") {
+            videoElement.setAttribute(
+              key,
+              (value as number | string).toString(),
+            );
+          }
           break;
         case "muted":
           if (value !== false && value !== "false") {
@@ -54,6 +57,11 @@ export function PreloadedVideo(
             // On an existing element, the attribute only sets the default
             videoElement.muted = true;
           }
+          break;
+        case "poster":
+        case "preload":
+        case "src":
+          videoElement.setAttribute(key, (value as number | string).toString());
           break;
         default:
       }
