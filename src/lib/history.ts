@@ -3,6 +3,7 @@ import {
   isContainerClosing,
   isContainerDetached,
   isContainerInUse,
+  isContainerOpening,
   releaseDetachedContainer,
   setContainerReleaseCallback,
 } from "./container";
@@ -47,8 +48,9 @@ export function openHistory(
   if (index === null) {
     return;
   }
-  if (isContainerClosing()) {
-    // Read the URL again after the transition, in case it has changed.
+  // One that is still opening may have been destroyed by the listener calling this, but releases the container only later
+  if (isContainerClosing() || isContainerOpening()) {
+    // Read the URL again once the container is released, in case it has changed.
     setContainerReleaseCallback(() => {
       openHistory(set, images, open);
     });

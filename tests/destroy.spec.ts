@@ -56,6 +56,25 @@ async function press(page: Page, action: string): Promise<void> {
   await clickThroughModal(page, `.destroyed_${action}`);
 }
 
+/**
+ * Focuses the link and replaces the gallery once a dialog being shown takes the
+ * focus from it.
+ */
+async function replaceOnBlur(page: Page, link: string): Promise<void> {
+  await page.getByTestId(link).focus();
+  await page.evaluate(() => {
+    document.activeElement?.addEventListener(
+      "blur",
+      () => {
+        document
+          .querySelector<HTMLButtonElement>(".destroyed_replace")
+          ?.click();
+      },
+      { once: true },
+    );
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
     path: "tests/init.ts",
@@ -174,6 +193,42 @@ test("can be destroyed while the dialog is being shown", async ({ page }) => {
   expect(await events(page)).toStrictEqual([]);
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
+});
+
+test("is reopened from the URL by the gallery that replaced it while the dialog was being shown", async ({
+  page,
+}) => {
+  await replaceOnBlur(page, "destroyed-1");
+  await popTo(
+    page,
+    "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
+  );
+  // The links are in the reverse order
+  await expectImage(page, "images/demo3.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page).toHaveURL(/imageLightboxIndex=0&/u);
+  expect(await events(page)).toStrictEqual(["ilb:start"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("isn't reopened from the URL after another gallery that was being shown is closed", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.history.replaceState(
+      null,
+      "",
+      "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
+    );
+  });
+  await replaceOnBlur(page, "basic-1");
+  await page.keyboard.press("Enter");
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
 });
 
 test("can be destroyed while the dialog is being shown again over the fullscreen page", async ({

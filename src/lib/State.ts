@@ -15,6 +15,7 @@ import {
   isContainerInUse,
   releaseDetachedContainer,
   removeContainerFromDOM,
+  setContainerReleaseCallback,
   transitionOutContainer,
 } from "./container";
 import { mediaDescription } from "./description";
@@ -367,6 +368,8 @@ export function State(
       removeContainerFromDOM();
       return;
     }
+    // Set by a focus listener in case this gallery was destroyed, it would otherwise run once this one is closed
+    setContainerReleaseCallback(null);
     addStatusToDOM();
     if (options.activity) {
       addActivityIndicatorToDOM();
