@@ -227,6 +227,8 @@ export function State(
       return;
     }
     items[currentImage].leave(TransitionDirection.None);
+    // A listener of ilb:quit may have opened and closed this gallery again
+    clearTimeout(closeTimer);
     closeTimer = setTimeout(finishClosing, options.animationSpeed);
   }
 

@@ -372,6 +372,45 @@ test("closing again doesn't close the gallery opened from the history", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test("closing from a listener of ilb:quit doesn't close the image opened from the history", async ({
+  page,
+}) => {
+  await page.goto("/history.html");
+  await page.getByTestId("history-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  // In one task, so that the history entry comes before the closing has finished
+  await page.evaluate(() => {
+    const link = document.querySelector<HTMLAnchorElement>(
+      '[data-testid="history-1"]',
+    );
+    const container = document.getElementById("ilb-container");
+    document.addEventListener(
+      "ilb:quit",
+      () => {
+        const body = document.createElement("body");
+        if (link !== null) {
+          body.append(link);
+        }
+        document.body.replaceWith(body);
+        link?.click();
+        // Browsers ignore a click() made while another one is being handled
+        container?.dispatchEvent(new MouseEvent("click"));
+      },
+      { once: true },
+    );
+    container?.click();
+    window.history.replaceState(
+      null,
+      "",
+      "/history.html?imageLightboxIndex=1&imageLightboxSet=history",
+    );
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("warns only about galleries sharing a set name", async ({ page }) => {
   const warnings: Array<string> = [];
   page.on("console", (message) => {
