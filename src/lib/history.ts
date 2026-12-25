@@ -32,6 +32,9 @@ export interface HistoryGallery {
 
 const galleries: Array<HistoryGallery> = [];
 
+// While an entry is being written, when a router wrapping pushState may dispatch a popstate of its own
+let writing = false;
+
 export function openHistory(
   set: string,
   images: Array<HTMLAnchorElement>,
@@ -48,7 +51,7 @@ export function openHistory(
   if (index === null) {
     return;
   }
-  // One that is still opening may have been destroyed by the listener calling this, but releases the container only later
+  // One that is still opening may have been destroyed by the code calling this, but releases the container only later
   if (isContainerClosing() || isContainerOpening()) {
     // Read the URL again once the container is released, in case it has changed.
     setContainerReleaseCallback(() => {
@@ -206,6 +209,10 @@ function resolveTarget(
 }
 
 window.addEventListener("popstate", (): void => {
+  // The gallery writing the entry is already on its way to what the entry names
+  if (writing) {
+    return;
+  }
   if (isContainerDetached()) {
     // A later listener of the page may put the old body back, taking away the one the entry would be opened in
     setTimeout(popHistory);
@@ -239,12 +246,18 @@ export function pushToHistory(
     "imageLightboxSet",
     set,
   );
+  if (replace && newQuery === document.location.search) {
+    return;
+  }
   writeHistory(newQuery, replace);
 }
 
 function writeHistory(query: string, replace: boolean): void {
   const url = new URL(document.URL);
   url.search = query;
+  // Code run by the write may write another entry
+  const nested = writing;
+  writing = true;
   // Browsers may refuse this, e.g. after too many calls in a short time. Only the URL is then out of date, whereas throwing would leave the gallery half-open or half-closed.
   try {
     if (replace) {
@@ -254,5 +267,7 @@ function writeHistory(query: string, replace: boolean): void {
     }
   } catch {
     // The lightbox works without the entry
+  } finally {
+    writing = nested;
   }
 }
