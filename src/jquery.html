@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+    <title>Imagelightbox tests - jquery</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <script type="module" src="./jquery.ts"></script>
+</head>
+
+<body>
+<!--
+    Galleries created through the jQuery version of the library.
+-->
+<h1>Imagelightbox tests - jquery</h1>
+
+<section>
+    <h2>Programmatic control</h2>
+    <ul data-testid="jquery">
+        <li><a data-testid="jquery-1" href="images/demo1.jpg" data-imagelightbox="jquery"><img src="images/thumb1.jpg" alt="The sun setting behind a tree"></a></li>
+        <li><a data-testid="jquery-2" href="images/demo2.jpg" data-imagelightbox="jquery"><img src="images/thumb2.jpg" alt="Three elephants walking down a dirt road"></a></li>
+        <li><a data-testid="jquery-3" href="images/demo3.jpg" data-imagelightbox="jquery"><img src="images/thumb3.jpg" alt="A path through dry grass under a cloudy sky"></a></li>
+    </ul>
+    <button class="jquery_start">Start</button>
+    <button class="jquery_start_third">Start on the third image</button>
+    <button class="jquery_start_empty">Start on an empty jQuery object</button>
+</section>
+</body>
+</html>
