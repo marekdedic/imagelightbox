@@ -38,6 +38,8 @@ let inUse = false;
 let closing = false;
 // What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
 let focusBeforeOpening: Element | null = null;
+// The body that can't be scrolled while a gallery is open, which the page may replace before it is closed
+let lockedBody: HTMLElement | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
 // Unlike closing, frees the container synchronously
@@ -192,7 +194,8 @@ export function addContainerToDOM(
   }
   closeLightbox = close;
   releaseLightbox = release;
-  document.body.classList.add("ilb-body");
+  lockedBody = document.body;
+  lockedBody.classList.add("ilb-body");
   container.onclick = attachOnclick
     ? (e): void => {
         e.stopPropagation();
@@ -273,7 +276,8 @@ export function removeContainerFromDOM(): void {
   }
   container.textContent = "";
   bottomBar.textContent = "";
-  document.body.classList.remove("ilb-body");
+  lockedBody?.classList.remove("ilb-body");
+  lockedBody = null;
   inUse = false;
   closing = false;
   const callback = releaseCallback;
