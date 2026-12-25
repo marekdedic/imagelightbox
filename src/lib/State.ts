@@ -94,6 +94,9 @@ export function State(
 
   let destroyed = false;
 
+  // By a focus listener of the page, which runs before the opening sets currentImage
+  let closedWhileOpening = false;
+
   // The pending end of the closing transition
   let closeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
@@ -212,7 +215,12 @@ export function State(
   }
 
   function close(skipHistory = false): void {
-    if (currentImage === null || isContainerClosing()) {
+    if (currentImage === null) {
+      // Has an effect only during an opening, which resets it first. A gallery destroyed before that leaves the URL alone.
+      closedWhileOpening ||= !destroyed;
+      return;
+    }
+    if (isContainerClosing()) {
       return;
     }
     startClosing();
@@ -355,6 +363,7 @@ export function State(
     ).matches
       ? 0
       : configuredOptions.animationSpeed;
+    closedWhileOpening = false;
     addContainerToDOM(
       options.animationSpeed,
       options.quitOnDocClick,
@@ -363,8 +372,14 @@ export function State(
       options.labels.dialog,
     );
     // By a focus listener of the page, while the dialog was being shown
-    if (destroyed) {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that addContainerToDOM() may change it
+    if (destroyed || closedWhileOpening) {
       transitionOutContainer();
+      // An image opened from the URL is still in it, any other hasn't been added yet
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
+      if (closedWhileOpening && options.history && skipHistory) {
+        pushQuitToHistory(true);
+      }
       removeContainerFromDOM();
       return;
     }

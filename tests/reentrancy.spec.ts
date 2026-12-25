@@ -146,3 +146,54 @@ test("ignores a call to open while the dialog is being shown", async ({
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
 });
+
+test.describe("closing while the dialog is being shown", () => {
+  async function closeOnBlur(page: Page, link: string): Promise<void> {
+    await page.getByTestId(link).focus();
+    await page.evaluate(() => {
+      document.activeElement?.addEventListener(
+        "blur",
+        () => {
+          document
+            .querySelector<HTMLButtonElement>(".destroyed_close")
+            ?.click();
+        },
+        { once: true },
+      );
+    });
+  }
+
+  test("closes the gallery, which can be opened again", async ({ page }) => {
+    const events = await collectEvents(page);
+    const historyLength = await page.evaluate(() => window.history.length);
+    await closeOnBlur(page, "destroyed-1");
+    await page.keyboard.press("Enter");
+    await settle();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(media(page)).toHaveCount(0);
+    expect(await events()).toStrictEqual([]);
+    await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+    expect(await page.evaluate(() => window.history.length)).toBe(
+      historyLength,
+    );
+    await page.getByTestId("destroyed-1").click();
+    await expectImage(page, "images/demo1.jpg");
+  });
+
+  test("removes an image opened from the history from the URL", async ({
+    page,
+  }) => {
+    const historyLength = await page.evaluate(() => window.history.length);
+    await closeOnBlur(page, "destroyed-1");
+    await popTo(
+      page,
+      "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
+    );
+    await settle();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+    expect(await page.evaluate(() => window.history.length)).toBe(
+      historyLength,
+    );
+  });
+});
