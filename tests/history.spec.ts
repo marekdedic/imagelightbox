@@ -519,6 +519,35 @@ test.describe("going back to the entry a permalink was opened from", () => {
   });
 });
 
+test.describe("replaces a field without a value in the URL", () => {
+  for (const field of ["imageLightboxIndex", "imageLightboxSet"]) {
+    test(field, async ({ page }) => {
+      await page.goto(`/history.html?${field}&x=1`);
+      await page.getByTestId("history-2").click();
+      await expectImage(page, "images/demo2.jpg");
+      const { searchParams } = new URL(page.url());
+      expect(searchParams.getAll("imageLightboxIndex")).toStrictEqual(["1"]);
+      expect(searchParams.getAll("imageLightboxSet")).toStrictEqual([
+        "history",
+      ]);
+      await page.getByRole("button", { name: "Next image" }).click();
+      await expectImage(page, "images/demo3.jpg");
+      await page.goBack();
+      await expectImage(page, "images/demo2.jpg");
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
+
+  test("at the end of the query", async ({ page }) => {
+    await page.goto("/history.html?x=1&imageLightboxIndex");
+    await page.getByTestId("history-2").click();
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page).toHaveURL(
+      "/history.html?x=1&imageLightboxIndex=1&imageLightboxSet=history",
+    );
+  });
+});
+
 test.describe("keeps the rest of the URL", () => {
   test("when opening, changing and closing", async ({ page }) => {
     await page.goto("/history.html?foo=a%20b#gallery");
