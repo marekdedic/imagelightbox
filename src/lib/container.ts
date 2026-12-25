@@ -34,6 +34,8 @@ if (!modal) {
 container.setAttribute("aria-describedby", "ilb-caption");
 // From opening until the closing transition has finished
 let inUse = false;
+// While the container is being shown, when a focus listener of the page may still destroy its gallery
+let opening = false;
 // From the start of the closing transition until it has finished
 let closing = false;
 // What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
@@ -184,12 +186,14 @@ export function addContainerToDOM(
   attachContainer();
   // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
   inUse = true;
+  opening = true;
   if (modal) {
     try {
       container.showModal();
     } catch (e) {
       // Otherwise no gallery could be opened any more
       inUse = false;
+      opening = false;
       throw e;
     }
   } else {
@@ -197,6 +201,7 @@ export function addContainerToDOM(
     container.classList.add("ilb-fallback-open");
     container.focus({ preventScroll: true });
   }
+  opening = false;
   closeLightbox = close;
   releaseLightbox = release;
   lockedBody = document.body;
@@ -251,6 +256,10 @@ export function isContainerInUse(): boolean {
   return inUse;
 }
 
+export function isContainerOpening(): boolean {
+  return opening;
+}
+
 /*
  * The gallery open when the page replaced its body can't be seen any more, so it
  * must not block the others. If the page has put the old body back since, the
@@ -290,7 +299,7 @@ export function removeContainerFromDOM(): void {
   callback?.();
 }
 
-// Runs once, after the closing transition of the open gallery has finished
+// Runs once, when the gallery using the container releases it
 export function setContainerReleaseCallback(
   callback: (() => void) | null,
 ): void {
