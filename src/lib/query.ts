@@ -7,7 +7,7 @@ export function addQueryField(
   let newQuery = `?${newField}`;
 
   if (query) {
-    const keyRegex = new RegExp(`([?&])${key}=[^&]*`, "u");
+    const keyRegex = new RegExp(`([?&])${key}(=[^&]*)?(?=&|$)`, "u");
     if (keyRegex.exec(query) === null) {
       newQuery = `${query}&${newField}`;
     } else {
