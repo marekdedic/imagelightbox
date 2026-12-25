@@ -86,9 +86,10 @@ export function State(
   const items: Array<Item> = [];
 
   /*
-   * Above zero while a listener of ilb:start, ilb:next or ilb:previous runs. A
-   * call the listener makes redirects the change that fired the event, so it
-   * replaces that change's history entry instead of adding one after it.
+   * Above zero while a listener of ilb:start, ilb:next, ilb:previous or
+   * ilb:error runs. A call the listener makes redirects the change that led to
+   * the event, so it replaces that change's history entry instead of adding one
+   * after it.
    */
   let dispatching = 0;
 
@@ -134,11 +135,18 @@ export function State(
    * Every image has an Item for as long as the gallery exists, which does its own transitions. Changing the image makes the current item leave and the new one enter: it loads, is added to the DOM and transitions in. An item entering while it is still leaving turns back from where it is. Only the current item tells the gallery about its loading, failing and having transitioned in (itemEvents).
    */
 
-  function dispatchNavigationEvent(index: number, type: string): void {
+  function dispatchRedirectable(target: HTMLElement, event: Event): void {
     // DispatchEvent reports a throwing listener instead of rethrowing, so the counter always comes back down
     dispatching++;
-    targetImages[index].dispatchEvent(new Event(type, { bubbles: true }));
+    target.dispatchEvent(event);
     dispatching--;
+  }
+
+  function dispatchNavigationEvent(index: number, type: string): void {
+    dispatchRedirectable(
+      targetImages[index],
+      new Event(type, { bubbles: true }),
+    );
   }
 
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
@@ -152,7 +160,8 @@ export function State(
           // The one shown belongs to the previous image
           setCaption("", options.animationSpeed);
         }
-        getContainer().dispatchEvent(
+        dispatchRedirectable(
+          getContainer(),
           new CustomEvent("ilb:error", {
             bubbles: true,
             detail: { anchor: image, target },
