@@ -34,7 +34,7 @@ if (!modal) {
 container.setAttribute("aria-describedby", "ilb-caption");
 // From opening until the closing transition has finished
 let inUse = false;
-// While the container is being shown, when a focus listener of the page may still destroy its gallery
+// While its gallery is only being opened, when code of the page that runs in between may still close or destroy it
 let opening = false;
 // From the start of the closing transition until it has finished
 let closing = false;
@@ -201,7 +201,6 @@ export function addContainerToDOM(
     container.classList.add("ilb-fallback-open");
     container.focus({ preventScroll: true });
   }
-  opening = false;
   closeLightbox = close;
   releaseLightbox = release;
   lockedBody = document.body;
@@ -225,6 +224,15 @@ export function closeContainerGallery(): void {
 
 export function darkenOverlay(): void {
   container.classList.add("ilb-overlay");
+}
+
+/*
+ * Drops the release callback, as one set during the opening waits for the
+ * opening to be abandoned, and would otherwise run once the gallery is closed.
+ */
+export function finishContainerOpening(): void {
+  opening = false;
+  releaseCallback = null;
 }
 
 export function getBottomBar(): HTMLElement {
@@ -293,6 +301,7 @@ export function removeContainerFromDOM(): void {
   lockedBody?.classList.remove("ilb-body");
   lockedBody = null;
   inUse = false;
+  opening = false;
   closing = false;
   const callback = releaseCallback;
   releaseCallback = null;

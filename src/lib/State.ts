@@ -10,12 +10,12 @@ import { addCloseButtonToDOM } from "./close-button";
 import {
   addContainerToDOM,
   darkenOverlay,
+  finishContainerOpening,
   getContainer,
   isContainerClosing,
   isContainerInUse,
   releaseDetachedContainer,
   removeContainerFromDOM,
-  setContainerReleaseCallback,
   transitionOutContainer,
 } from "./container";
 import { mediaDescription } from "./description";
@@ -95,7 +95,7 @@ export function State(
 
   let destroyed = false;
 
-  // By a focus listener of the page, which runs before the opening sets currentImage
+  // By a focus listener of the page or by code that runs when the history entry is written, both before the opening sets currentImage
   let closedWhileOpening = false;
 
   // The pending end of the closing transition
@@ -307,7 +307,22 @@ export function State(
     }
 
     if (options.history && !skipHistory) {
+      const previousImage = currentImage;
       pushToHistory(index, set(), images(), dispatching > 0);
+      // A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery
+      if (isContainerClosing()) {
+        // The entry may have been written only after the closing cleaned the URL
+        pushQuitToHistory(true);
+        return;
+      }
+      if (currentImage !== previousImage) {
+        // The entry may have been written only after that of the image moved to
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that pushToHistory() may change it
+        if (currentImage !== null) {
+          pushToHistory(currentImage, set(), images(), true);
+        }
+        return;
+      }
     }
 
     if (options.activity) {
@@ -380,20 +395,25 @@ export function State(
       release,
       options.labels.dialog,
     );
-    // By a focus listener of the page, while the dialog was being shown
+    let inURL = skipHistory;
+    // A focus listener of the page may have abandoned the opening while the dialog was being shown
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that addContainerToDOM() may change it
+    if (options.history && !skipHistory && !destroyed && !closedWhileOpening) {
+      pushToHistory(index, set(), images());
+      inURL = true;
+    }
+    // By a focus listener, or by a navigate listener or a router wrapping pushState
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
     if (destroyed || closedWhileOpening) {
       transitionOutContainer();
-      // An image opened from the URL is still in it, any other hasn't been added yet
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
-      if (closedWhileOpening && options.history && skipHistory) {
+      if (closedWhileOpening && options.history && inURL) {
         pushQuitToHistory(true);
       }
       removeContainerFromDOM();
       return;
     }
-    // Set by a focus listener in case this gallery was destroyed, it would otherwise run once this one is closed
-    setContainerReleaseCallback(null);
+    finishContainerOpening();
     addStatusToDOM();
     if (options.activity) {
       addActivityIndicatorToDOM();
@@ -417,10 +437,6 @@ export function State(
     }
     if (options.overlay) {
       darkenOverlay();
-    }
-
-    if (options.history && !skipHistory) {
-      pushToHistory(index, set(), images());
     }
 
     currentImage = index;

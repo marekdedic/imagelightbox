@@ -231,3 +231,189 @@ test.describe("closing while the dialog is being shown", () => {
     );
   });
 });
+
+for (const [description, hook] of [
+  ["a navigate listener", "navigate"],
+  ["a router, before the entry is written", "before"],
+  ["a router, after the entry is written", "after"],
+] as const) {
+  test.describe(`writing a history entry runs ${description}`, () => {
+    // Clicks the button once, while the next entry is being written
+    async function clickOnWrite(page: Page, action: string): Promise<void> {
+      await page.evaluate(
+        ([when, selector]) => {
+          const click = (): void => {
+            document.querySelector<HTMLButtonElement>(selector)?.click();
+          };
+          if (when === "navigate") {
+            (
+              window as unknown as { navigation: EventTarget }
+            ).navigation.addEventListener("navigate", click, { once: true });
+            return;
+          }
+          const pushState = window.history.pushState.bind(window.history);
+          window.history.pushState = (...args): void => {
+            window.history.pushState = pushState;
+            if (when === "before") {
+              click();
+            }
+            pushState(...args);
+            if (when === "after") {
+              click();
+            }
+          };
+        },
+        [hook, `.destroyed_${action}`] as const,
+      );
+    }
+
+    async function expectClosed(page: Page): Promise<void> {
+      await settle();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(media(page)).toHaveCount(0);
+    }
+
+    const errors: Array<string> = [];
+
+    test.beforeEach(({ page }) => {
+      errors.length = 0;
+      page.on("pageerror", (error) => {
+        errors.push(error.message);
+      });
+    });
+
+    test.afterEach(() => {
+      expect(errors).toStrictEqual([]);
+    });
+
+    test("destroys the gallery while opening", async ({ page }) => {
+      const events = await collectEvents(page);
+      await clickOnWrite(page, "destroy");
+      await page.getByTestId("destroyed-1").click();
+      await expectClosed(page);
+      expect(await events()).toStrictEqual([]);
+      await page.getByTestId("basic-1").click();
+      await expectImage(page, "images/demo1.jpg");
+    });
+
+    test("closes the gallery while opening", async ({ page }) => {
+      const events = await collectEvents(page);
+      await clickOnWrite(page, "close");
+      await page.getByTestId("destroyed-1").click();
+      await expectClosed(page);
+      expect(await events()).toStrictEqual([]);
+      await expect(page).not.toHaveURL(/imageLightbox/u);
+      await page.getByTestId("destroyed-1").click();
+      await expectImage(page, "images/demo1.jpg");
+    });
+
+    test("destroys the gallery while changing the image", async ({ page }) => {
+      const events = await collectEvents(page);
+      await page.getByTestId("destroyed-1").click();
+      await expectImage(page, "images/demo1.jpg");
+      await clickOnWrite(page, "destroy");
+      await page.keyboard.press("ArrowRight");
+      await expectClosed(page);
+      expect(await events()).toStrictEqual([
+        "ilb:start",
+        "ilb:loaded",
+        "ilb:quit",
+      ]);
+      await page.getByTestId("basic-1").click();
+      await expectImage(page, "images/demo1.jpg");
+    });
+
+    test("closes the gallery while changing the image", async ({ page }) => {
+      const events = await collectEvents(page);
+      await page.getByTestId("destroyed-1").click();
+      await expectImage(page, "images/demo1.jpg");
+      await clickOnWrite(page, "close");
+      await page.keyboard.press("ArrowRight");
+      await expectClosed(page);
+      expect(await events()).toStrictEqual([
+        "ilb:start",
+        "ilb:loaded",
+        "ilb:quit",
+      ]);
+      await expect(page).not.toHaveURL(/imageLightbox/u);
+      await page.getByTestId("destroyed-1").click();
+      await expectImage(page, "images/demo1.jpg");
+    });
+
+    test("changes the image while changing it", async ({ page }) => {
+      const events = await collectEvents(page);
+      await page.getByTestId("destroyed-1").click();
+      await expectImage(page, "images/demo1.jpg");
+      await clickOnWrite(page, "next");
+      await page.keyboard.press("ArrowRight");
+      await expectImage(page, "images/demo2.jpg");
+      await expect(page).toHaveURL(/imageLightboxIndex=1&/u);
+      await expect
+        .poll(events)
+        .toStrictEqual(["ilb:start", "ilb:loaded", "ilb:next", "ilb:loaded"]);
+    });
+
+    if (hook === "after") {
+      test("replaces the gallery while opening, which reopens the image", async ({
+        page,
+      }) => {
+        await clickOnWrite(page, "replace");
+        await page.getByTestId("destroyed-1").click();
+        // The links are in the reverse order
+        await expectImage(page, "images/demo3.jpg");
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await expect(page).toHaveURL(/imageLightboxIndex=0&/u);
+      });
+    }
+  });
+}
+
+test("keeps the URL in step when a router changes to another image before the entry is written", async ({
+  page,
+}) => {
+  await page.getByTestId("destroyed-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.evaluate(() => {
+    const pushState = window.history.pushState.bind(window.history);
+    window.history.pushState = (...args): void => {
+      window.history.pushState = pushState;
+      // The gallery is still at the second image, so this goes to the third one
+      document.querySelector<HTMLButtonElement>(".destroyed_next")?.click();
+      pushState(...args);
+    };
+  });
+  await page.keyboard.press("ArrowLeft");
+  await expectImage(page, "images/demo3.jpg");
+  await expect(page).toHaveURL(/imageLightboxIndex=2&/u);
+});
+
+test("works with a router that dispatches popstate after writing an entry", async ({
+  page,
+}) => {
+  const events = await collectEvents(page);
+  await page.evaluate(() => {
+    const pushState = window.history.pushState.bind(window.history);
+    window.history.pushState = (...args): void => {
+      pushState(...args);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+  });
+  await page.getByTestId("destroyed-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+  await expect(page).toHaveURL(/imageLightboxIndex=1&/u);
+  await page.goBack();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page).not.toHaveURL(/imageLightbox/u);
+  expect(await events()).toStrictEqual([
+    "ilb:start",
+    "ilb:loaded",
+    "ilb:next",
+    "ilb:loaded",
+    "ilb:loaded",
+    "ilb:quit",
+  ]);
+});
