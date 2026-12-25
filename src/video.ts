@@ -9,6 +9,7 @@ for (const set of [
   "fallback-source-video",
   "video-with-href",
   "video-without-controls",
+  "controls-off-video",
   "malformed-video",
   "video-description",
 ]) {
