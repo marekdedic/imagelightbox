@@ -24,6 +24,14 @@
   right: 0;
 }
 
+/*
+ * Browsers give a <dialog> an opaque background. By attribute, as an id
+ * selector would override the background of the overlay too.
+ */
+[id="ilb-container"] {
+  background-color: transparent;
+}
+
 .ilb-overlay {
   background-color: rgb(30, 30, 30, 90%);
 }

@@ -25,6 +25,10 @@ test("shows the overlay", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveClass("ilb-overlay");
+  await expect(page.getByRole("dialog")).toHaveCSS(
+    "background-color",
+    "rgba(30, 30, 30, 0.9)",
+  );
   await page.getByRole("dialog").dispatchEvent("click");
   await expect(media(page)).toBeHidden();
 });
