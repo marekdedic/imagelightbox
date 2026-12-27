@@ -470,7 +470,7 @@ export function State(
           element.tagName.toLowerCase() === "a" &&
           ((options.allowedTypes === ""
             ? element.href !== ""
-            : allowedTypesRegex.test(element.href)) ||
+            : allowedTypesRegex.test(element.pathname)) ||
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
