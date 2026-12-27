@@ -121,6 +121,23 @@ test("requires a dot before an allowedTypes extension", async ({ page }) => {
   await expect(media(page)).toHaveCount(0);
 });
 
+test("ignores the query and the fragment when matching allowedTypes", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  await page.getByTestId("allowedtypes-extension-3").click();
+  await expectImage(page, "images/demo2.jpg?v=2");
+  await page.keyboard.press("Escape");
+  await expect(media(page)).toHaveCount(0);
+  await page.getByTestId("allowedtypes-extension-4").click();
+  await expectImage(page, "images/demo3.jpg#a");
+  await page.keyboard.press("Escape");
+  await expect(media(page)).toHaveCount(0);
+  await page.getByTestId("allowedtypes-extension-5").click();
+  await expect(page).toHaveURL(/images\/notjpg\?file=demo1\.jpg$/u);
+  await expect(media(page)).toHaveCount(0);
+});
+
 test("falls back to the defaults of options set to undefined", async ({
   page,
 }) => {

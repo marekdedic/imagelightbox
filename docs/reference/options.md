@@ -12,7 +12,7 @@ new ImageLightbox(links, {
 | Option           | Type      | Default value | Description |
 | ---------------- | --------- | ------------- | --- |
 | `activity`       | `boolean` | `true`        | Whether to show an activity indicator when loading or changing the images |
-| `allowedTypes`   | `string`  | `""`          | The allowed file extensions of images, separated by `\|`, such as `"jpg\|png"`. Links to other files are left out of the gallery. An empty string allows any of them. |
+| `allowedTypes`   | `string`  | `""`          | The allowed file extensions of images, separated by `\|`, such as `"jpg\|png"`. Links to other files are left out of the gallery. The query and the fragment of a URL are ignored. An empty string allows any of them. |
 | `animationSpeed` | `number`  | `250`         | The duration (in milliseconds) of all animations. When the user prefers reduced motion, there are no animations at all. |
 | `arrows`         | `boolean` | `true`        | Whether to show navigation arrows |
 | `button`         | `boolean` | `true`        | Whether to show a close button |
