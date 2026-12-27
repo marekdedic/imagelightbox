@@ -24,7 +24,7 @@ Two fields are added to the query of the URL, and the rest of it is kept:
 | `imageLightboxIndex` | The position of the image, counted from 0, or [its ID](#stable-links)  |
 | `imageLightboxSet`   | The name of the gallery, which is the value of `data-imagelightbox`    |
 
-If there are more galleries with history on a page, each of them needs its own name. Otherwise, the URL can't tell them apart, and the library logs a warning in the console. At most one of the galleries may have no name at all, and its URLs then have no `imageLightboxSet`.
+If there are more galleries with history on a page, each of them needs its own name. Otherwise, the URL can't tell them apart, and the library logs a warning in the console. At most one of the galleries may have no name at all, and `imageLightboxSet` is then empty in its URLs. A link that leaves the field out works as well.
 
 ## Stable links
 
