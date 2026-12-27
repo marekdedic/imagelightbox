@@ -8,17 +8,11 @@ import { openHistory } from "./history";
 import { State } from "./State";
 
 declare global {
-  interface Document {
-    addEventListener(
-      type: "ilb:error",
-      listener: (
-        this: Document,
-        ev: CustomEvent<{
-          anchor: HTMLAnchorElement;
-          target: HTMLImageElement | HTMLVideoElement;
-        }>,
-      ) => void,
-    ): void;
+  interface DocumentEventMap {
+    "ilb:error": CustomEvent<{
+      anchor: HTMLAnchorElement;
+      target: HTMLImageElement | HTMLVideoElement;
+    }>;
   }
 }
 

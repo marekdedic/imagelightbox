@@ -91,9 +91,18 @@ test("identifies the failed image and its link in the error event", async ({
   await page.goto("/api.html");
   const link = page.getByTestId("events-4");
   await page.evaluate(() => {
-    document.addEventListener("ilb:error", (e) => {
-      Object.assign(window, { ilbErrorDetail: e.detail });
-    });
+    const removed = (e: DocumentEventMap["ilb:error"]): void => {
+      Object.assign(window, { ilbErrorDetail: e.type });
+    };
+    document.addEventListener(
+      "ilb:error",
+      (e) => {
+        Object.assign(window, { ilbErrorDetail: e.detail });
+      },
+      { once: true },
+    );
+    document.addEventListener("ilb:error", removed);
+    document.removeEventListener("ilb:error", removed);
   });
   await link.click();
   await expect
