@@ -14,3 +14,11 @@ $(".jquery_start_third").on("click", () => {
 $(".jquery_start_empty").on("click", () => {
   gallery.startImageLightbox($<HTMLAnchorElement>("a.missing"));
 });
+
+$(document).on("error.ilb2", (e, detail: { anchor: HTMLAnchorElement }) => {
+  // eslint-disable-next-line no-console -- Used in tests
+  console.log(
+    `${e.type}.${e.namespace ?? ""}`,
+    detail.anchor.dataset["testid"],
+  );
+});

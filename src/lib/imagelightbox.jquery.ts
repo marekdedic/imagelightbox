@@ -54,6 +54,10 @@ $.fn.imageLightbox = function (opts?: Partial<ILBOptions>): JQuery {
   return this;
 };
 
+// The trigger() method also calls on<type> handlers, which for "error" include window.onerror.
+// It skips them for types with a colon, so an alias delivered as "error" is triggered instead.
+$.event.special["ilb2:error"] = { bindType: "error", delegateType: "error" };
+
 const doc = $(document);
 doc.on("ilb:start", (e) => {
   $("#ilb-container").trigger("start.ilb2", e.target);
@@ -71,5 +75,5 @@ doc.on("ilb:next", (e) => {
   $("#ilb-container").trigger("next.ilb2", e.target);
 });
 doc.on("ilb:error", (e) => {
-  $("#ilb-container").trigger("error.ilb2", e.detail);
+  $("#ilb-container").trigger("ilb2:error.ilb2", e.detail);
 });
