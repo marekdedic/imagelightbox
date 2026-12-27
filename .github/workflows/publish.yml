@@ -55,7 +55,7 @@ jobs:
           name: "build-artifact"
           path: |
             dist
-            !dist/webpack-stats.json
+            !dist/webpack-stats.*.json
             types
             LICENSE
             package.json
