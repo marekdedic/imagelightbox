@@ -8,6 +8,9 @@
   width: 100%;
   opacity: 0;
 
+  /* Browsers let a <dialog> scroll, which the images sliding past its edge would show a scrollbar for */
+  overflow: hidden;
+
   /*
    * Taps are handled as clicks, which mobile browsers delay by ~300 ms for
    * double-tap zooming on pages without a device-width viewport. This also
