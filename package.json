@@ -90,6 +90,14 @@
     "baseline 2019",
     "not edge 18"
   ],
+  "peerDependencies": {
+    "jquery": ">=1.12.4 <5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "jquery": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",
     "@axe-core/playwright": "^4.14.1",
