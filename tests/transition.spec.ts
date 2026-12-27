@@ -13,15 +13,15 @@ test.beforeEach(async ({ page }) => {
 
 /*
  * By coordinates, as a locator click waits for the image to stop moving. All
- * the images are the same size, so the point is on whichever one is on top,
- * and clear of the activity indicator in the middle.
+ * the images are the same size, so the point is on whichever one is on top. The
+ * default offset is clear of the activity indicator in the middle.
  */
-async function clickRightOfCentre(page: Page): Promise<void> {
+async function clickRightOfCentre(page: Page, offset = 100): Promise<void> {
   const viewport = page.viewportSize();
   if (viewport === null) {
     throw new Error("The page has no viewport");
   }
-  await page.mouse.click(viewport.width / 2 + 100, viewport.height / 2);
+  await page.mouse.click(viewport.width / 2 + offset, viewport.height / 2);
 }
 
 async function imageBox(
@@ -40,6 +40,19 @@ test("navigates twice on a quick double click", async ({ page }) => {
   await clickRightOfCentre(page);
   await expect(media(page)).toHaveCount(2);
   await clickRightOfCentre(page);
+  await expectImage(page, "images/demo3.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("navigates on a click through the activity indicator", async ({
+  page,
+}) => {
+  await page.getByTestId("slow-transition-1").click();
+  await expect(media(page)).toHaveCSS("opacity", "1");
+  await page.keyboard.press("ArrowRight");
+  await expect(media(page)).toHaveCount(2);
+  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  await clickRightOfCentre(page, 0);
   await expectImage(page, "images/demo3.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
 });
