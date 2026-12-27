@@ -135,5 +135,13 @@
     "vite-plugin-istanbul": "^9.0.1",
     "vitepress": "^1.6.4",
     "vue": "^3.5.48"
+  },
+  "peerDependencies": {
+    "jquery": ">=1.12.4 <5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "jquery": {
+      "optional": true
+    }
   }
 }
