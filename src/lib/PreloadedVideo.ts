@@ -36,7 +36,7 @@ export function PreloadedVideo(
       switch (key) {
         case "autoplay":
           // The value comes from untyped JSON, so an explicit negative must be honoured
-          autoplay = value !== false && value !== "false" && value !== "";
+          autoplay = value !== false && value !== "false";
           break;
         case "controls":
         case "loop":

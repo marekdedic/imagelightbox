@@ -169,18 +169,22 @@ test("doesn't autoplay a video with autoplay disabled", async ({ page }) => {
   });
 });
 
-test("autoplays a video with autoplay enabled", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("autoplay-video-1").click();
-  await expect(video(page)).toBeVisible();
-  /*
-   * Playback making progress is the signal to wait for - paused flips to false
-   * a moment before currentTime actually starts moving.
-   */
-  await expect
-    .poll(async () => (await playbackState(page)).currentTime)
-    .toBeGreaterThan(0);
-});
+for (const link of ["autoplay-video-1", "autoplay-video-2"]) {
+  test(`autoplays a video with autoplay enabled (${link})`, async ({
+    page,
+  }) => {
+    await page.goto("/video.html");
+    await page.getByTestId(link).click();
+    await expect(video(page)).toBeVisible();
+    /*
+     * Playback making progress is the signal to wait for - paused flips to false
+     * a moment before currentTime actually starts moving.
+     */
+    await expect
+      .poll(async () => (await playbackState(page)).currentTime)
+      .toBeGreaterThan(0);
+  });
+}
 
 test("handles autoplay blocked by the browser", async ({ page }) => {
   const errors: Array<string> = [];
