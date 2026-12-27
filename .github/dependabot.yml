@@ -16,6 +16,10 @@ updates:
     assignees:
       - marekdedic
     groups:
+      playwright:
+        patterns:
+          - "@playwright/test"
+          - playwright
       stylelint:
         patterns:
           - stylelint
