@@ -17,9 +17,7 @@ jobs:
       - name: "Cache NPM dependencies"
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            "~/.npm"
-            "~/.cache/puppeteer"
+          path: "~/.npm"
           key: >-
             npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-${{
             hashFiles('package.json') }}
@@ -127,9 +125,7 @@ jobs:
       - name: "Cache NPM dependencies"
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            "~/.npm"
-            "~/.cache/puppeteer"
+          path: "~/.npm"
           key: >-
             npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-${{
             hashFiles('package.json') }}
@@ -161,9 +157,7 @@ jobs:
       - name: "Cache NPM dependencies"
         uses: actions/cache@v6.1.0
         with:
-          path: |
-            "~/.npm"
-            "~/.cache/puppeteer"
+          path: "~/.npm"
           key: >-
             npm-dependencies-${{ runner.os }}-${{ env.cache-version }}-${{
             hashFiles('package.json') }}
