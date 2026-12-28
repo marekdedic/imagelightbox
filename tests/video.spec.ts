@@ -62,6 +62,16 @@ test("leaves controls and loop off when they are set to the string false", async
   await expect(video(page)).toHaveJSProperty("loop", false);
 });
 
+test("leaves controls and loop off when they are set to null", async ({
+  page,
+}) => {
+  await page.goto("/video.html");
+  await page.getByTestId("controls-off-video-3").click();
+  await expect(video(page)).toBeVisible();
+  await expect(video(page)).toHaveJSProperty("controls", false);
+  await expect(video(page)).toHaveJSProperty("loop", false);
+});
+
 // The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
 async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
@@ -158,29 +168,37 @@ test("reuses the same preloaded video element", async ({ page }) => {
   await expect(video(page)).toHaveAttribute("data-ilb-test-marker", "marked");
 });
 
-test("doesn't autoplay a video with autoplay disabled", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-2").click();
-  await expect(video(page)).toBeVisible();
-  await settle();
-  expect(await playbackState(page)).toStrictEqual({
-    currentTime: 0,
-    paused: true,
+for (const link of ["video-2", "autoplay-off-video-1"]) {
+  test(`doesn't autoplay a video with autoplay disabled (${link})`, async ({
+    page,
+  }) => {
+    await page.goto("/video.html");
+    await page.getByTestId(link).click();
+    await expect(video(page)).toBeVisible();
+    await settle();
+    expect(await playbackState(page)).toStrictEqual({
+      currentTime: 0,
+      paused: true,
+    });
   });
-});
+}
 
-test("autoplays a video with autoplay enabled", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("autoplay-video-1").click();
-  await expect(video(page)).toBeVisible();
-  /*
-   * Playback making progress is the signal to wait for - paused flips to false
-   * a moment before currentTime actually starts moving.
-   */
-  await expect
-    .poll(async () => (await playbackState(page)).currentTime)
-    .toBeGreaterThan(0);
-});
+for (const link of ["autoplay-video-1", "autoplay-video-2"]) {
+  test(`autoplays a video with autoplay enabled (${link})`, async ({
+    page,
+  }) => {
+    await page.goto("/video.html");
+    await page.getByTestId(link).click();
+    await expect(video(page)).toBeVisible();
+    /*
+     * Playback making progress is the signal to wait for - paused flips to false
+     * a moment before currentTime actually starts moving.
+     */
+    await expect
+      .poll(async () => (await playbackState(page)).currentTime)
+      .toBeGreaterThan(0);
+  });
+}
 
 test("handles autoplay blocked by the browser", async ({ page }) => {
   const errors: Array<string> = [];
@@ -206,7 +224,7 @@ test("mutes a video with muted enabled", async ({ page }) => {
   await expect(video(page)).toHaveJSProperty("muted", true);
 });
 
-for (const link of ["unmuted-video-1", "unmuted-video-2"]) {
+for (const link of ["unmuted-video-1", "unmuted-video-2", "unmuted-video-3"]) {
   test(`doesn't mute a video with muted disabled (${link})`, async ({
     page,
   }) => {

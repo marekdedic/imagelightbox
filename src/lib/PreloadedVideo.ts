@@ -35,13 +35,11 @@ export function PreloadedVideo(
     for (const [key, value] of Object.entries(options)) {
       switch (key) {
         case "autoplay":
-          // The value comes from untyped JSON, so an explicit negative must be honoured
-          autoplay = value !== false && value !== "false" && value !== "";
+          autoplay = isTurnedOn(value);
           break;
         case "controls":
         case "loop":
-          // Both are boolean attributes, so any value at all would turn them on
-          if (value !== false && value !== "false") {
+          if (isTurnedOn(value)) {
             videoElement.setAttribute(
               key,
               (value as number | string).toString(),
@@ -49,7 +47,7 @@ export function PreloadedVideo(
           }
           break;
         case "muted":
-          if (value !== false && value !== "false") {
+          if (isTurnedOn(value)) {
             videoElement.setAttribute(
               key,
               (value as number | string).toString(),
@@ -143,4 +141,9 @@ export function PreloadedVideo(
     shown,
     swipeable: () => !videoElement.controls,
   };
+}
+
+// In HTML, any value at all turns a boolean attribute on, so the negative ones have to be told apart
+function isTurnedOn(value: unknown): boolean {
+  return value !== false && value !== "false" && value !== null;
 }
