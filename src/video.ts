@@ -11,6 +11,7 @@ for (const set of [
   "video-with-href",
   "video-without-controls",
   "controls-off-video",
+  "null-attributes-video",
   "malformed-video",
   "video-description",
 ]) {

@@ -72,6 +72,26 @@ test("leaves controls and loop off when they are set to null", async ({
   await expect(video(page)).toHaveJSProperty("loop", false);
 });
 
+test("leaves out attributes that are set to null", async ({ page }) => {
+  await page.goto("/video.html");
+  await page.getByTestId("null-attributes-video-1").click();
+  await expect(video(page)).toBeVisible();
+  await expect(video(page)).not.toHaveAttribute("poster");
+  await expect(video(page)).toHaveAttribute("preload", "metadata");
+});
+
+test("leaves out attributes of a source that are set to null", async ({
+  page,
+}) => {
+  await page.goto("/video.html");
+  await page.getByTestId("null-attributes-video-2").click();
+  await expect(video(page)).toBeVisible();
+  await expect(video(page)).not.toHaveAttribute("src");
+  expect(await sources(page)).toStrictEqual([
+    { src: "images/video.m4v?null-type", type: null },
+  ]);
+});
+
 // The videos are created up front together, so by the time this one is answered, one with preload none would have been requested too. Not requestfinished, as the browser may cancel the request once it has the metadata.
 async function gotoAfterVideosPreloaded(page: Page): Promise<void> {
   const preloaded = page.waitForResponse((response) =>
