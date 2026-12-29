@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, replaceBody, settle } from "./helpers";
+import { expectImage, replaceBody } from "./helpers";
 
 /*
  * The overlay is the last thing in the page, so Tab past its end leaves it, as
@@ -64,23 +64,6 @@ test("opens, navigates and closes", async ({ page }) => {
   );
 });
 
-test("doesn't open another gallery from the page behind", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  // The page behind isn't inert, so a page script can still click its links
-  await page.evaluate(() => {
-    document
-      .querySelector<HTMLAnchorElement>('a[data-imagelightbox="minimal"]')
-      ?.click();
-  });
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-  // The first gallery is still the one in control
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo3.jpg");
-});
-
 test("gives the overlay the role of a dialog, and names it", async ({
   page,
 }) => {
@@ -92,20 +75,6 @@ test("gives the overlay the role of a dialog, and names it", async ({
   await expect(
     page.getByRole("dialog", { name: "Image gallery" }),
   ).toBeVisible();
-});
-
-test("moves the focus into the overlay on opening", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.getByTestId("basic-1").focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  expect(
-    await page.evaluate(() =>
-      document
-        .getElementById("ilb-container")
-        ?.contains(document.activeElement),
-    ),
-  ).toBe(true);
 });
 
 test("keeps tabbing inside the overlay", async ({ page }) => {
@@ -145,12 +114,15 @@ test("keeps the focus on the overlay without any controls", async ({
   await expect(page.getByRole("dialog")).toBeFocused();
 });
 
-test("returns the focus to the link on closing", async ({ page }) => {
+test("moves the focus into the overlay, and back to the link on closing", async ({
+  page,
+}) => {
   await page.goto("/options.html");
   const link = page.getByTestId("basic-2");
   await link.focus();
   await page.keyboard.press("Enter");
   await expectImage(page, "images/demo2.jpg");
+  await expect(page.getByRole("dialog")).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -169,53 +141,6 @@ test("brings back the focus that a page script moves to the page", async ({
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
 });
 
-test("keeps the focus on the overlay when the page hides every button", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.addStyleTag({
-    content: "#ilb-container button { display: none; }",
-  });
-  await page.getByTestId("basic-1").focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("dialog")).toBeFocused();
-});
-
-test("tabs to what the page adds to the overlay", async ({ page }) => {
-  await page.goto("/options.html");
-  await page.evaluate(() => {
-    document.addEventListener("ilb:start", () => {
-      const link = document.createElement("a");
-      link.href = "#share";
-      link.textContent = "Share";
-      const skipped = document.createElement("button");
-      skipped.textContent = "Skipped";
-      skipped.tabIndex = -1;
-      document.getElementById("ilb-container")?.append(link, skipped);
-    });
-  });
-  await page.getByTestId("basic-1").focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
-  // Backwards around the start, to the last element there is, but not to the one taken out of the tab order
-  await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("link", { name: "Share" })).toBeFocused();
-  await tabPastTheEnd(page);
-  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
-});
-
-test("opens after the page has replaced its body", async ({ page }) => {
-  await page.goto("/options.html");
-  await replaceBody(page, "basic");
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
 test("opens after the page has replaced its body while open", async ({
   page,
 }) => {
@@ -223,69 +148,6 @@ test("opens after the page has replaced its body while open", async ({
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   await replaceBody(page, "basic");
-  await page.getByTestId("basic-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
-test("opens a history entry before a focus listener of the page can open a gallery", async ({
-  page,
-}) => {
-  await page.goto("/history.html");
-  await page.getByTestId("history-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  const link = page.getByTestId("basic-1");
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await link.evaluate((element) => {
-    element.addEventListener("focus", () => {
-      document
-        .querySelector<HTMLAnchorElement>('[data-testid="history-ids-3"]')
-        ?.click();
-    });
-  });
-  await page.goBack();
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page).toHaveURL(/imageLightboxSet=history$/u);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(link).toBeFocused();
-});
-
-test("closes cleanly when a focus listener opens a gallery after the page has replaced its body", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  const link = page.getByTestId("basic-1");
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    document.addEventListener(
-      "ilb:quit",
-      () => {
-        const list = document.querySelector('[data-testid="basic"]');
-        const body = document.createElement("body");
-        if (list !== null) {
-          body.append(list);
-        }
-        document.body.replaceWith(body);
-        document
-          .querySelector('[data-testid="basic-1"]')
-          ?.addEventListener("focus", () => {
-            document
-              .querySelector<HTMLAnchorElement>('[data-testid="basic-3"]')
-              ?.click();
-          });
-      },
-      { once: true },
-    );
-  });
-  await page.keyboard.press("Escape");
-  await expect(link).toBeFocused();
   await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();

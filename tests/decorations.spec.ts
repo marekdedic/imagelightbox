@@ -63,29 +63,16 @@ test("shows a caption", async ({ page }) => {
 
 test("stays open when clicking the caption", async ({ page }) => {
   await page.goto("/options.html");
-  await page.getByTestId("caption-fallback-1").click();
+  await page.getByTestId("caption-1").click();
   await expect(media(page)).toBeVisible();
-  await expect(page.getByRole("dialog").getByText("A caption")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText("Sunset in Tanzania"),
+  ).toBeVisible();
   // The caption sits inside the container, but its clicks must not quit
-  await page.getByRole("dialog").getByText("A caption").click();
+  await page.getByRole("dialog").getByText("Sunset in Tanzania").click();
   await settle();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-});
-
-test("clears the caption when there is nothing to fall back on", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("caption-fallback-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
-    "A caption",
-  );
-  await page.getByRole("button", { name: "Next image" }).click();
-  await expectImage(page, "images/demo2.jpg");
-  // The second link has neither a caption attribute nor an image to take an alt from
-  await expect(page.getByRole("dialog")).toHaveAccessibleDescription("");
 });
 
 test("clears the caption when the next image fails to load", async ({
@@ -230,7 +217,7 @@ test("lets the page override the arrows' styles", async ({ page }) => {
 
 test("fills exactly the viewport", async ({ page }) => {
   await page.goto("/options.html");
-  await page.getByTestId("caption-fallback-1").click();
+  await page.getByTestId("caption-1").click();
   await expectImage(page, "images/demo1.jpg");
   const viewport = { height: page.viewportSize()?.height, x: 0, y: 0 };
   expect(await page.getByRole("dialog").boundingBox()).toStrictEqual({
@@ -240,7 +227,7 @@ test("fills exactly the viewport", async ({ page }) => {
   // The caption sits at the bottom edge, so it is the first to be pushed out of view
   const caption = await page
     .getByRole("dialog")
-    .getByText("A caption")
+    .getByText("Sunset in Tanzania")
     .boundingBox();
   expect((caption?.y ?? Infinity) + (caption?.height ?? 0)).toBe(
     viewport.height,

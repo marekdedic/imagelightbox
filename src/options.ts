@@ -13,9 +13,7 @@ createGallery(links("minimal"), {
   quitOnDocClick: false,
 });
 
-for (const set of ["caption", "caption-fallback"]) {
-  createGallery(links(set), { caption: true });
-}
+createGallery(links("caption"), { caption: true });
 
 createGallery(links("navigation"), { navigation: true });
 

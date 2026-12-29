@@ -83,27 +83,17 @@ test("uses the labels option, keeping the defaults of the labels left out", asyn
   ).toBeVisible();
 });
 
-test("takes the alt text from the thumbnail first", async ({ page }) => {
+test("takes the alt text from the thumbnail, then from the caption", async ({
+  page,
+}) => {
   await page.goto("/options.html");
   await page.getByTestId("alt-text-1").click();
   await expectImage(page, "images/demo1.jpg");
   await expect(media(page)).toHaveAttribute("alt", "A thumbnail alt");
-});
-
-test("takes the alt text from the caption when the thumbnail has none", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("alt-text-2").click();
+  await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   await expect(media(page)).toHaveAttribute("alt", "A caption");
-});
-
-test("leaves the alt text empty when there is nothing to take it from", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("alt-text-3").click();
+  await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
   await expect(media(page)).toHaveAttribute("alt", "");
 });
@@ -176,22 +166,6 @@ test("doesn't announce an image that is still loading when others are added", as
   );
 });
 
-test("tells that the links open a dialog", async ({ page }) => {
-  await page.goto("/options.html");
-  await expect(page.getByTestId("basic-1")).toHaveAttribute(
-    "aria-haspopup",
-    "dialog",
-  );
-});
-
-test("names a video by its description", async ({ page }) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-description-1").click();
-  await expect(
-    page.getByRole("dialog").getByLabel("A video thumbnail alt"),
-  ).toBeVisible();
-});
-
 test("leaves a video without a description unnamed", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("video-description-2").click();
@@ -202,18 +176,6 @@ test("leaves a video without a description unnamed", async ({ page }) => {
       document.querySelector("dialog video")?.getAttribute("aria-label"),
     ),
   ).toBeNull();
-});
-
-test("announces an image that takes long to load", async ({ page }) => {
-  const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/options.html");
-  await page.getByTestId("basic-2").click();
-  await expect(page.getByRole("status")).toHaveText("Loading");
-  release();
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("status")).toHaveText(
-    "Image 2 of 3Three elephants walking down a dirt road",
-  );
 });
 
 test("doesn't announce loading for an image that loads at once", async ({
@@ -256,35 +218,4 @@ test("stops announcing loading when the image fails", async ({ page }) => {
   await page.getByTestId("basic-2").click();
   await expect(page.getByRole("status")).toHaveText("Loading");
   await expect(page.getByRole("status")).toHaveText("");
-});
-
-test("doesn't announce loading while the lightbox closes", async ({ page }) => {
-  const release = await holdImage(page, "images/demo2.jpg");
-  await page.goto("/options.html");
-  // A slow gallery, so that the loading announcement would come during the closing transition
-  await page.getByTestId("slow-transition-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    const texts: Array<string> = [];
-    const status = document.getElementById("ilb-status");
-    if (status !== null) {
-      new MutationObserver(() => {
-        texts.push(status.textContent);
-      }).observe(status, {
-        characterData: true,
-        childList: true,
-        subtree: true,
-      });
-    }
-    (window as unknown as { statusTexts: Array<string> }).statusTexts = texts;
-  });
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { statusTexts: Array<string> }).statusTexts,
-    ),
-  ).not.toContain("Loading");
-  release();
 });

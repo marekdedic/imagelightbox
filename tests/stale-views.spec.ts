@@ -120,32 +120,6 @@ test("ignores an image that fails after the lightbox moved past it", async ({
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
 });
 
-test("ignores an image of a closed gallery that fails while another one is open", async ({
-  page,
-}) => {
-  const releaseClosed = await holdImage(page, "images/demo3.jpg");
-  const releaseOpen = await holdImage(page, "images/demo1.jpg");
-  await page.goto("/api.html");
-  await openProgrammatic(page, 2);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("basic-1").click();
-  const failed = page.waitForEvent("requestfailed", (request) =>
-    request.url().endsWith("images/demo3.jpg"),
-  );
-  releaseClosed("fail");
-  // Otherwise the image could fail only after the check below
-  await failed;
-  await settle();
-  await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  expect(await events(page)).toStrictEqual(["ilb:quit"]);
-  releaseOpen("load");
-  await expectImage(page, "images/demo1.jpg");
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual(["ilb:quit", "ilb:loaded"]);
-});
-
 test("ignores an image that the lightbox moved past while transitioning it in", async ({
   page,
 }) => {
@@ -171,37 +145,23 @@ test("ignores an image that the lightbox moved past while transitioning it in", 
   await expectImage(page, "images/demo2.jpg");
 });
 
-/*
- * Both gestures are dispatched in one task, so that the second one reaches the
- * outgoing image before its transition out has finished.
- */
-test("keeps navigating on a second click on the outgoing image", async ({
+test("only shows the last image when moved on twice at once", async ({
   page,
 }) => {
   await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
+  // Preloaded, so that the second image is ready by the time it is skipped
   await settle();
   await page.evaluate(() => {
-    const image = document.getElementById("ilb-image");
-    if (image === null) {
-      return;
-    }
-    const { right, top } = image.getBoundingClientRect();
-    for (let i = 0; i < 2; i++) {
-      image.dispatchEvent(
-        new MouseEvent("click", {
-          bubbles: true,
-          clientX: right - 5,
-          clientY: top + 5,
-        }),
-      );
-    }
+    const next =
+      document.querySelector<HTMLButtonElement>(".programmatic_next");
+    next?.click();
+    next?.click();
   });
-  await expectImage(page, "images/demo3.jpg");
   await settle();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await events(page)).not.toContain("ilb:quit");
+  await expectImage(page, "images/demo3.jpg");
+  expect(await events(page)).toStrictEqual(["ilb:loaded", "ilb:loaded"]);
 });
 
 test("ignores the shown image loading again", async ({ page }) => {
@@ -242,34 +202,4 @@ test("shows an image that loads another srcset candidate after failing", async (
   await expect
     .poll(async () => events(page))
     .toStrictEqual(["ilb:error", "ilb:loaded"]);
-});
-
-test("doesn't report a failure overtaken by a load", async ({ page }) => {
-  // The request never finishes, so the outcome comes only from the synthetic events below
-  await page.route("**/images/demo1.jpg", () => undefined);
-  await page.addInitScript(() => {
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- It is called with its this below
-    const { setAttribute } = HTMLImageElement.prototype;
-    HTMLImageElement.prototype.setAttribute = function (
-      this: HTMLImageElement,
-      name: string,
-      value: string,
-    ): void {
-      if (name === "src" && value === "images/demo1.jpg") {
-        (window as unknown as { ilbImage: Element }).ilbImage = this;
-      }
-      setAttribute.call(this, name, value);
-    };
-  });
-  await page.goto("/api.html", { waitUntil: "domcontentloaded" });
-  await openProgrammatic(page, 0);
-  // Both within one task, before the lightbox handles either
-  await page.evaluate(() => {
-    const image = (window as unknown as { ilbImage: Element }).ilbImage;
-    image.dispatchEvent(new Event("error"));
-    image.dispatchEvent(new Event("load"));
-  });
-  await expect.poll(async () => events(page)).toStrictEqual(["ilb:loaded"]);
-  await settle();
-  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
 });

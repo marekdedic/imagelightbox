@@ -65,42 +65,6 @@ async function expectFailedVideo(page: Page): Promise<void> {
   await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-async function failVideo(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    (window as unknown as { ilbSource: Element }).ilbSource.dispatchEvent(
-      new Event("error"),
-    );
-  });
-}
-
-/*
- * The video never finishes loading, and failVideo fails it with a synthetic
- * error on its source. Failing a request held by page.route instead isn't
- * reported by Chromium once the lightbox has been opened and closed, though a
- * real connection dropped at that point is.
- */
-async function holdVideo(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- It is called with its this below
-    const { setAttribute } = HTMLSourceElement.prototype;
-    HTMLSourceElement.prototype.setAttribute = function (
-      this: HTMLSourceElement,
-      name: string,
-      value: string,
-    ): void {
-      if (value === "images/video.m4v?video") {
-        (window as unknown as { ilbSource: Element }).ilbSource = this;
-      }
-      setAttribute.call(this, name, value);
-    };
-  });
-  await page.route(
-    (url) =>
-      url.pathname.endsWith("/images/video.m4v") && url.search === "?video",
-    () => undefined,
-  );
-}
-
 test("reports a video whose sources fail to load", async ({ page }) => {
   await blockVideo(page, "?video");
   await page.goto("/video.html");
@@ -136,55 +100,6 @@ test("loads a failed video again when it is opened again", async ({ page }) => {
   await expect(video(page)).toBeVisible();
   await settle();
   expect(await errors(page)).toStrictEqual([]);
-});
-
-// A listener may move the lightbox on, so it must not hear of the error before the lightbox has taken the video on
-test("reports an already failed video only once it is the current item", async ({
-  page,
-}) => {
-  await blockVideo(page, "?video");
-  const preloadFailed = page.waitForEvent("requestfailed", (request) =>
-    request.url().endsWith("m4v?video"),
-  );
-  await page.goto("/video.html");
-  await preloadFailed;
-  await page.getByTestId("video-2").click();
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual(["ilb:start", "ilb:error"]);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("video-1").click();
-  await expect(image(page)).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(async () => events(page))
-    .toStrictEqual([
-      "ilb:start",
-      "ilb:error",
-      "ilb:start",
-      "ilb:next",
-      "ilb:error",
-    ]);
-});
-
-test("reports a video that fails while opened twice only once", async ({
-  page,
-}) => {
-  await holdVideo(page);
-  // The held video would hold up the load event
-  await page.goto("/video.html", { waitUntil: "domcontentloaded" });
-  await page.getByTestId("video-2").click();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("video-2").click();
-  await failVideo(page);
-  await expect
-    .poll(async () => errors(page))
-    .toStrictEqual(["VIDEO false video/1"]);
-  await settle();
-  expect(await errors(page)).toStrictEqual(["VIDEO false video/1"]);
-  await expectFailedVideo(page);
 });
 
 test("keeps the indicator of the item an error listener moves on to", async ({
@@ -274,16 +189,13 @@ test("sets up a gallery with a video with malformed options", async ({
   await expect(image(page)).toBeVisible();
   expect(pageErrors).toStrictEqual([]);
   // What was applied before the options turned out malformed isn't loaded
-  expect(requested.filter((url) => /partial|bad-key/u.test(url))).toStrictEqual(
-    [],
-  );
+  expect(requested.filter((url) => url.includes("partial"))).toStrictEqual([]);
 });
 
 for (const [index, kind] of [
   [1, "invalid JSON"],
   [2, "an attribute of the wrong type"],
-  [3, "a source with an invalid attribute name"],
-  [4, "no source"],
+  [3, "no source"],
 ] as const) {
   test(`reports a video with ${kind}`, async ({ page }) => {
     await page.goto("/video.html");

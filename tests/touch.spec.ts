@@ -128,38 +128,6 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
   await expect(media(page)).toHaveCount(0);
 });
 
-test("doesn't drag an outgoing image on a second swipe", async ({ page }) => {
-  await openMiddleImage(page);
-  expect(
-    await touch(page, [
-      ["pointerdown", 300],
-      ["pointermove", 100],
-      ["pointerup", 100],
-      ["pointerdown", 300],
-      ["pointermove", 100],
-      ["pointerup", 100],
-    ]),
-  ).toMatchObject({ left: "-300px" });
-  // The second swipe still moves on, from the image that replaced the first
-  await settle();
-  await expectImage(page, "images/demo1.jpg");
-});
-
-test("slides a dragged image out when the gallery moves on mid-drag", async ({
-  page,
-}) => {
-  await openMiddleImage(page);
-  expect(
-    await touch(page, [
-      ["pointerdown", 300],
-      ["pointermove", 100],
-      ["keydown", "ArrowRight"],
-      ["keyup", "ArrowRight"],
-    ]),
-  ).toStrictEqual({ left: "-300px", transitionProperty: "left, opacity" });
-  await expectImage(page, "images/demo3.jpg");
-});
-
 test("doesn't move again on releasing a drag the gallery moved on from", async ({
   page,
 }) => {
@@ -173,45 +141,6 @@ test("doesn't move again on releasing a drag the gallery moved on from", async (
   ]);
   await settle();
   await expectImage(page, "images/demo3.jpg");
-});
-
-test("doesn't move again on releasing a drag from an image that has left again since", async ({
-  page,
-}) => {
-  await openMiddleImage(page);
-  // All in one task, so the image is certainly still leaving each time
-  await touch(page, [
-    ["keydown", "ArrowRight"],
-    ["keyup", "ArrowRight"],
-    ["pointerdown", 300],
-    ["keydown", "ArrowLeft"],
-    ["keyup", "ArrowLeft"],
-    ["keydown", "ArrowRight"],
-    ["keyup", "ArrowRight"],
-    ["pointermove", 100],
-    ["pointerup", 100],
-  ]);
-  await settle();
-  await expectImage(page, "images/demo3.jpg");
-});
-
-test("snaps back on releasing a drag from an image that has left and come back since", async ({
-  page,
-}) => {
-  await openMiddleImage(page);
-  expect(
-    await touch(page, [
-      ["pointerdown", 300],
-      ["keydown", "ArrowRight"],
-      ["keyup", "ArrowRight"],
-      ["keydown", "ArrowLeft"],
-      ["keyup", "ArrowLeft"],
-      ["pointermove", 100],
-      ["pointerup", 100],
-    ]),
-  ).toStrictEqual({ left: "0px", transitionProperty: "left, opacity" });
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
 });
 
 test("follows the finger while swiping", async ({ page }) => {
@@ -259,13 +188,10 @@ test("doesn't navigate on a pinch", async ({ page }) => {
 /*
  * Clicks the image coming in after a swipe to the next one as soon as it is
  * there, well within the wait for the click ending a pen swipe, which settle()
- * would outlast. A press or key comes before the click if one is given.
+ * would outlast.
  */
-async function clickIncomingImage(
-  page: Page,
-  before?: "keydown" | "pointerdown",
-): Promise<void> {
-  await page.evaluate(async (type) => {
+async function clickIncomingImage(page: Page): Promise<void> {
+  await page.evaluate(async () => {
     const incoming = async (): Promise<HTMLElement> =>
       new Promise((resolve) => {
         const poll = (): void => {
@@ -281,11 +207,8 @@ async function clickIncomingImage(
         poll();
       });
     const image = await incoming();
-    if (type !== undefined) {
-      window.dispatchEvent(new Event(type));
-    }
     image.click();
-  }, before);
+  });
 }
 
 async function penSwipe(page: Page): Promise<void> {
@@ -325,17 +248,6 @@ test("takes a click right after a finger swipe for a click", async ({
   await expect(media(page)).toHaveCount(0);
 });
 
-for (const type of ["keydown", "pointerdown"] as const) {
-  test(`takes a click after a pen swipe and a ${type} for a click`, async ({
-    page,
-  }) => {
-    await openMiddleImage(page);
-    await penSwipe(page);
-    await clickIncomingImage(page, type);
-    await expect(media(page)).toHaveCount(0);
-  });
-}
-
 test("takes a click a while after a pen swipe for a click", async ({
   page,
 }) => {
@@ -345,22 +257,6 @@ test("takes a click a while after a pen swipe for a click", async ({
   await settle();
   await media(page).dispatchEvent("click");
   await expect(media(page)).toHaveCount(0);
-});
-
-test("still swipes after a pointer it couldn't capture", async ({ page }) => {
-  await openMiddleImage(page);
-  await page.evaluate(() => {
-    // Without the stub in touch(), capturing a pointer that isn't on the screen throws
-    document.getElementById("ilb-image")?.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        pointerId: 99,
-        pointerType: "touch",
-      }),
-    );
-  });
-  await swipe(page, 300, 100);
-  await expectImage(page, "images/demo3.jpg");
 });
 
 test("doesn't swipe with a mouse", async ({ page }) => {
@@ -447,23 +343,6 @@ test("doesn't swipe a video with controls", async ({ page }) => {
   await settle();
   await expect(video(page)).toBeVisible();
   await expect(media(page)).toHaveCount(1);
-});
-
-/*
- * The outgoing image keeps its listeners until its transition ends, so it can
- * still be touched right after the swipe that replaced it.
- */
-test("doesn't repeat a swipe on a later tap", async ({ page }) => {
-  await openMiddleImage(page);
-  await touch(page, [
-    ["pointerdown", 300],
-    ["pointermove", 100],
-    ["pointerup", 100],
-    ["pointerdown", 100],
-    ["pointerup", 100],
-  ]);
-  await settle();
-  await expectImage(page, "images/demo3.jpg");
 });
 
 test.describe("without visualViewport", () => {

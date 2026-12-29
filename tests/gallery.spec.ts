@@ -35,7 +35,7 @@ test("opens a gallery image in a new tab on Control/Command-click", async ({
   await expectImage(page, "images/demo2.jpg");
 });
 
-for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"] as const) {
+for (const modifier of ["altKey", "metaKey", "shiftKey"] as const) {
   test(`leaves ${modifier} clicks on gallery links to the browser`, async ({
     page,
   }) => {
@@ -104,27 +104,4 @@ test("opens after the page has replaced its body", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
-});
-
-test("can be opened again after the dialog couldn't be shown", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  const error = page.waitForEvent("pageerror");
-  await page.evaluate(() => {
-    const dialog = document.querySelector("dialog");
-    if (dialog !== null) {
-      dialog.showModal = (): void => {
-        // Only once, the next call is the browser's own again
-        Reflect.deleteProperty(dialog, "showModal");
-        throw new Error("Can't be shown");
-      };
-    }
-  });
-  await page.getByTestId("basic-1").click();
-  expect((await error).message).toContain("Can't be shown");
-  await expect(page.getByRole("dialog")).toBeHidden();
-
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
 });

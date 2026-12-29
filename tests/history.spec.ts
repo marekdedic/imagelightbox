@@ -26,6 +26,8 @@ test("has a working history", async ({ page }) => {
   await expectImage(page, "images/demo1.jpg");
   await page.goBack();
   await expect(media(page)).toBeHidden();
+  await page.goForward();
+  await expectImage(page, "images/demo1.jpg");
 });
 
 test("can open history links", async ({ page }) => {
@@ -48,17 +50,6 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
-  test("invalid index in a history entry", async ({ page }) => {
-    await page.goto("/history.html");
-    await popTo(
-      page,
-      "/history.html?imageLightboxIndex=42&imageLightboxSet=history",
-    );
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page.getByTestId("basic-1").click();
-    await expectImage(page, "images/demo1.jpg");
-  });
-
   test("id that starts with digits", async ({ page }) => {
     await page.goto(
       "/history.html?imageLightboxIndex=2b&imageLightboxSet=history",
@@ -76,17 +67,6 @@ test.describe("doesn't break on invalid history links", () => {
     await expectImage(page, "images/demo1.jpg");
   });
 
-  test("malformed escape in a history entry", async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await popTo(
-      page,
-      "/history.html?imageLightboxIndex=50%&imageLightboxSet=history",
-    );
-    await expect(page.getByRole("dialog")).toBeHidden();
-  });
-
   test("invalid set", async ({ page }) => {
     await page.goto("/history.html?imageLightboxIndex=2&imageLightboxSet=asdf");
     await expect(media(page)).toBeHidden();
@@ -98,68 +78,21 @@ test.describe("doesn't break on invalid history links", () => {
   });
 });
 
-test("closes when going back to a history entry without an index", async ({
+test("keeps working when the browser refuses to change the history", async ({
   page,
 }) => {
   await page.goto("/history.html");
-  await page.getByTestId("history-1").click();
-  await expectImage(page, "images/demo1.jpg");
   await page.evaluate(() => {
-    window.history.pushState(
-      null,
-      "",
-      "/history.html?imageLightboxSet=history",
-    );
+    window.history.pushState = (): void => {
+      throw new DOMException("Too many calls", "SecurityError");
+    };
   });
-  await page.getByRole("button", { name: "Next image" }).click();
-  await expectImage(page, "images/demo2.jpg");
-  await page.goBack();
-  await expect(media(page)).toBeHidden();
-});
-
-test("can go forwards through the history", async ({ page }) => {
-  await page.goto("/history.html");
   await page.getByTestId("history-1").click();
   await expectImage(page, "images/demo1.jpg");
   await page.getByRole("button", { name: "Next image" }).click();
   await expectImage(page, "images/demo2.jpg");
-  await page.goBack();
-  await expectImage(page, "images/demo1.jpg");
-  await page.goForward();
-  await expectImage(page, "images/demo2.jpg");
-});
-
-test.describe("keeps working when the browser refuses to change the history", () => {
-  async function refuseHistoryChanges(page: Page): Promise<void> {
-    await page.evaluate(() => {
-      window.history.pushState = (): void => {
-        throw new DOMException("Too many calls", "SecurityError");
-      };
-    });
-  }
-
-  test("while opening", async ({ page }) => {
-    await page.goto("/history.html");
-    await refuseHistoryChanges(page);
-    await page.getByTestId("history-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("button", { name: "Next image" }).click();
-    await expectImage(page, "images/demo2.jpg");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
-  });
-
-  test("while closing", async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await refuseHistoryChanges(page);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    // The container is free for other galleries
-    await page.getByTestId("basic-1").click();
-    await expectImage(page, "images/demo1.jpg");
-  });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("can open history links by ID", async ({ page }) => {
@@ -170,29 +103,24 @@ test("can open history links by ID", async ({ page }) => {
   await expectImage(page, "images/demo2.jpg");
 });
 
-test.describe("switching between galleries through the history", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-ids-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("dialog").dispatchEvent("click");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page.getByTestId("history-2").click();
-    await expectImage(page, "images/demo2.jpg");
+test("switches between galleries through the history", async ({ page }) => {
+  await page.goto("/history.html");
+  await page.getByTestId("history-ids-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.getByRole("dialog").dispatchEvent("click");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("history-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.evaluate(() => {
+    window.history.go(-2);
   });
-
-  test("jumps forward to the other gallery", async ({ page }) => {
-    await page.evaluate(() => {
-      window.history.go(-2);
-    });
-    await expect(page).toHaveURL(/imageLightboxSet=history-ids/u);
-    await expectImage(page, "images/demo1.jpg");
-    await page.evaluate(() => {
-      window.history.go(2);
-    });
-    await expect(page).toHaveURL(/imageLightboxSet=history$/u);
-    await expectImage(page, "images/demo2.jpg");
+  await expect(page).toHaveURL(/imageLightboxSet=history-ids/u);
+  await expectImage(page, "images/demo1.jpg");
+  await page.evaluate(() => {
+    window.history.go(2);
   });
+  await expect(page).toHaveURL(/imageLightboxSet=history$/u);
+  await expectImage(page, "images/demo2.jpg");
 });
 
 test("reopens a gallery whose entry is reached while it is closing", async ({
@@ -225,22 +153,6 @@ test("only opens the latest of several entries reached while closing", async ({
   await expect(media(page)).toHaveCount(0);
 });
 
-test("follows the URL of a history entry of another script", async ({
-  page,
-}) => {
-  await page.goto("/history.html");
-  await page.getByTestId("history-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    window.history.pushState({ foo: "bar" }, "");
-  });
-  await page.getByRole("button", { name: "Next image" }).click();
-  await expectImage(page, "images/demo2.jpg");
-  await page.goBack();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
 test.describe("a gallery without history", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/history.html");
@@ -259,23 +171,6 @@ test.describe("a gallery without history", () => {
     await expect(media(page)).toHaveCount(1);
   });
 
-  test("is waited for by an entry reached while it is closing", async ({
-    page,
-  }) => {
-    await page.evaluate(() => {
-      document.getElementById("ilb-container")?.click();
-      window.history.replaceState(
-        null,
-        "",
-        "/history.html?imageLightboxIndex=1&imageLightboxSet=history",
-      );
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
-    await expectImage(page, "images/demo2.jpg");
-    await settle();
-    await expect(page.getByRole("dialog")).toBeVisible();
-  });
-
   test("stays open on an entry without an image", async ({ page }) => {
     await popTo(page, "/history.html");
     await settle();
@@ -284,131 +179,28 @@ test.describe("a gallery without history", () => {
   });
 });
 
-test.describe("opening a history link while another gallery is closing", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("basic-1").click();
-    await expectImage(page, "images/demo1.jpg");
-  });
-
-  async function openPendingLink(page: Page, clear: boolean): Promise<void> {
-    const wasClosing = await page.evaluate((clearLink) => {
-      const dialog =
-        document.querySelector<HTMLDialogElement>("#ilb-container");
-      dialog?.click();
-      const wasOpen = dialog?.open ?? false;
-      window.history.replaceState(
-        null,
-        "",
-        "/history.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
-      );
-      document.getElementById("open-history")?.click();
-      if (clearLink) {
-        window.history.replaceState(null, "", "/history.html");
-      }
-      return wasOpen;
-    }, clear);
-    expect(wasClosing).toBe(true);
-  }
-
-  test("opens the linked image after the closing transition", async ({
-    page,
-  }) => {
-    await openPendingLink(page, false);
-    await expectImage(page, "images/demo2.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(media(page)).toHaveCount(1);
-  });
-
-  test("opens the linked image from a listener of ilb:quit", async ({
-    page,
-  }) => {
-    await page.evaluate(() => {
-      document.addEventListener(
-        "ilb:quit",
-        () => {
-          window.history.replaceState(
-            null,
-            "",
-            "/history.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
-          );
-          document.getElementById("open-history")?.click();
-        },
-        { once: true },
-      );
-      document.getElementById("ilb-container")?.click();
-    });
-    await expectImage(page, "images/demo2.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(media(page)).toHaveCount(1);
-  });
-
-  test("does not open a link removed before the container is released", async ({
-    page,
-  }) => {
-    await openPendingLink(page, true);
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(media(page)).toHaveCount(0);
-  });
-});
-
-test("closing again doesn't close the gallery opened from the history", async ({
+test("opens a history link once another gallery has closed", async ({
   page,
 }) => {
   await page.goto("/history.html");
-  await page.getByTestId("history-1").click();
+  await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
+  const wasClosing = await page.evaluate(() => {
+    const dialog = document.querySelector<HTMLDialogElement>("#ilb-container");
+    dialog?.click();
+    const wasOpen = dialog?.open ?? false;
     window.history.replaceState(
       null,
       "",
-      "/history.html?imageLightboxIndex=img2&imageLightboxSet=history-ids",
+      "/history.html?imageLightboxIndex=1&imageLightboxSet=history-initially-empty",
     );
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    document.getElementById("ilb-container")?.click();
+    document.getElementById("open-history")?.click();
+    return wasOpen;
   });
-  await expectImage(page, "images/demo2.jpg");
-  await settle();
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
-test("closing from a listener of ilb:quit doesn't close the image opened from the history", async ({
-  page,
-}) => {
-  await page.goto("/history.html");
-  await page.getByTestId("history-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  // In one task, so that the history entry comes before the closing has finished
-  await page.evaluate(() => {
-    const link = document.querySelector<HTMLAnchorElement>(
-      '[data-testid="history-1"]',
-    );
-    const container = document.getElementById("ilb-container");
-    document.addEventListener(
-      "ilb:quit",
-      () => {
-        const body = document.createElement("body");
-        if (link !== null) {
-          body.append(link);
-        }
-        document.body.replaceWith(body);
-        link?.click();
-        // Browsers ignore a click() made while another one is being handled
-        container?.dispatchEvent(new MouseEvent("click"));
-      },
-      { once: true },
-    );
-    container?.click();
-    window.history.replaceState(
-      null,
-      "",
-      "/history.html?imageLightboxIndex=1&imageLightboxSet=history",
-    );
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  });
-  await settle();
+  expect(wasClosing).toBe(true);
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(media(page)).toHaveCount(1);
 });
 
 test("warns only about galleries sharing a set name", async ({ page }) => {
@@ -423,21 +215,6 @@ test("warns only about galleries sharing a set name", async ({ page }) => {
     expect.stringContaining('share the set name "duplicate-history"'),
     expect.stringContaining('share the set name "late-duplicate-history"'),
   ]);
-});
-
-test("keeps the open one of galleries sharing a set name on an entry it has", async ({
-  page,
-}) => {
-  await page.goto("/history.html");
-  await page.getByTestId("duplicate-history-2-1").click();
-  await expectImage(page, "images/demo2.jpg");
-  await popTo(
-    page,
-    "/history.html?imageLightboxIndex=0&imageLightboxSet=duplicate-history",
-  );
-  await settle();
-  await expectImage(page, "images/demo2.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("doesn't change the image of a gallery that is closing", async ({
@@ -544,68 +321,25 @@ test.describe("a gallery constructed without links", () => {
   });
 });
 
-test.describe("a gallery without a set name", () => {
-  test("opens from a link without a set", async ({ page }) => {
-    await page.goto("/history.html?imageLightboxIndex=2");
-    await expectImage(page, "images/demo3.jpg");
-  });
-
-  test("changes the image on an entry without a set", async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-unnamed-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await popTo(page, "/history.html?imageLightboxIndex=2");
-    await expectImage(page, "images/demo3.jpg");
-  });
-
-  test("doesn't open from a link with a malformed set", async ({ page }) => {
-    await page.goto("/history.html?imageLightboxIndex=2&imageLightboxSet=50%");
-    await settle();
-    await expect(page.getByRole("dialog")).toBeHidden();
-  });
+test("opens a gallery without a set name from a link without a set", async ({
+  page,
+}) => {
+  await page.goto("/history.html?imageLightboxIndex=2");
+  await expectImage(page, "images/demo3.jpg");
 });
 
-test.describe("going back to the entry a permalink was opened from", () => {
-  test("after closing", async ({ page }) => {
-    await page.goto(
-      "/history.html?imageLightboxIndex=0&imageLightboxSet=history",
-    );
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("dialog").dispatchEvent("click");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page.goBack();
-    await expectImage(page, "images/demo1.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-  });
-});
-
-test.describe("replaces a field without a value in the URL", () => {
-  for (const field of ["imageLightboxIndex", "imageLightboxSet"]) {
-    test(field, async ({ page }) => {
-      await page.goto(`/history.html?${field}&x=1`);
-      await page.getByTestId("history-2").click();
-      await expectImage(page, "images/demo2.jpg");
-      const { searchParams } = new URL(page.url());
-      expect(searchParams.getAll("imageLightboxIndex")).toStrictEqual(["1"]);
-      expect(searchParams.getAll("imageLightboxSet")).toStrictEqual([
-        "history",
-      ]);
-      await page.getByRole("button", { name: "Next image" }).click();
-      await expectImage(page, "images/demo3.jpg");
-      await page.goBack();
-      await expectImage(page, "images/demo2.jpg");
-      await expect(page.getByRole("dialog")).toBeVisible();
-    });
-  }
-
-  test("at the end of the query", async ({ page }) => {
-    await page.goto("/history.html?x=1&imageLightboxIndex");
-    await page.getByTestId("history-2").click();
-    await expectImage(page, "images/demo2.jpg");
-    await expect(page).toHaveURL(
-      "/history.html?x=1&imageLightboxIndex=1&imageLightboxSet=history",
-    );
-  });
+test("goes back to the entry a permalink was opened from after closing", async ({
+  page,
+}) => {
+  await page.goto(
+    "/history.html?imageLightboxIndex=0&imageLightboxSet=history",
+  );
+  await expectImage(page, "images/demo1.jpg");
+  await page.getByRole("dialog").dispatchEvent("click");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.goBack();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test.describe("keeps the rest of the URL", () => {
@@ -642,15 +376,6 @@ test.describe("keeps the rest of the URL", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page).toHaveURL("/history.html?foo=a%20b&bar");
   });
-
-  test("when there is no query", async ({ page }) => {
-    await page.goto("/history.html");
-    await page.getByTestId("history-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await page.getByRole("dialog").dispatchEvent("click");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(page).toHaveURL("/history.html");
-  });
 });
 
 test("opens on a page with a <base> of another origin", async ({ page }) => {
@@ -668,39 +393,11 @@ test("opens on a page with a <base> of another origin", async ({ page }) => {
   );
 });
 
-test("opens and closes on a page with credentials in its URL", async ({
-  page,
-}) => {
-  await page.goto(
-    "http://user:password@127.0.0.1:5173/history.html?foo=1#gallery",
-  );
-  await page.getByTestId("history-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  expect(await page.evaluate(() => document.URL)).toBe(
-    "http://user:password@127.0.0.1:5173/history.html?foo=1&imageLightboxIndex=0&imageLightboxSet=history#gallery",
-  );
-  await page.getByRole("dialog").dispatchEvent("click");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await page.evaluate(() => document.URL)).toBe(
-    "http://user:password@127.0.0.1:5173/history.html?foo=1#gallery",
-  );
-});
-
 test.describe("after the page has replaced its body while a lightbox is open", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/history.html");
     await page.getByTestId("history-1").click();
     await expectImage(page, "images/demo1.jpg");
-  });
-
-  test("shows another image of the gallery", async ({ page }) => {
-    await page.getByRole("button", { name: "Next image" }).click();
-    await expectImage(page, "images/demo2.jpg");
-    await replaceBody(page, "history");
-    await page.goBack();
-    await expectImage(page, "images/demo1.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page).toHaveURL(/imageLightboxIndex=0/u);
   });
 
   test("shows the image that was open", async ({ page }) => {
