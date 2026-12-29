@@ -241,6 +241,11 @@ export function addContainerToDOM(
       }
     : null;
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
+  // Read by button.css
+  container.style.setProperty(
+    "--ilb-animation-speed",
+    `${animationSpeed.toString()}ms`,
+  );
   fadeIn = setTimeout(() => {
     container.style.opacity = "1";
   }, 50);

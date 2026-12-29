@@ -16,7 +16,7 @@
   background-color: rgb(130, 130, 130, 80%);
   z-index: 10002;
   border-radius: 50%;
-  transition: background-color 0.25s ease;
+  transition: background-color var(--ilb-animation-speed, 0s) ease;
 }
 
 .ilb-button:hover {
