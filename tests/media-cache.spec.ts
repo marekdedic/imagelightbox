@@ -80,3 +80,16 @@ test("loads a failed image again when it is shown again", async ({ page }) => {
   await expect(media(page)).toHaveCSS("opacity", "1");
   expect(requests).toBe(2);
 });
+
+test("preloads the first image from the last one when quitOnEnd is disabled", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const firstHref = await page.getByTestId("quit-1").getAttribute("href");
+  const preloaded = page.waitForRequest((request) =>
+    request.url().endsWith(`/${firstHref ?? ""}`),
+  );
+  await page.getByTestId("quit-3").click();
+  await preloaded;
+  await expectImage(page, "images/demo3.jpg");
+});
