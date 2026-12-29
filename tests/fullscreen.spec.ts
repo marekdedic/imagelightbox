@@ -303,8 +303,8 @@ test("waits for the legacy API to grant fullscreen", async ({ page }) => {
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await fakeFullscreenAPI(page, { deferred: true, legacy: true });
-  // Paused, so that the request can't give up on its timeout
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  // Paused, so that the request can't give up on its timeout. Far ahead, as the clock runs on until then and can't be paused in the past.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
   // The legacy API returns nothing, so the request is still pending
   await page.getByRole("button", { name: "Toggle fullscreen" }).click();
