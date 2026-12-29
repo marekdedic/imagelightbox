@@ -16,6 +16,48 @@ test("starts on a given image", async ({ page }) => {
   await expectImage(page, "images/demo3.jpg");
 });
 
+test("can be navigated and closed through its methods, which fire jQuery events", async ({
+  page,
+}) => {
+  const events: Array<string> = [];
+  page.on("console", (message) => {
+    if (message.text().includes(".ilb2")) {
+      events.push(message.text());
+    }
+  });
+  await clickThroughModal(page, ".jquery_start");
+  await expectImage(page, "images/demo1.jpg");
+  await clickThroughModal(page, ".jquery_next");
+  await expectImage(page, "images/demo2.jpg");
+  await clickThroughModal(page, ".jquery_previous");
+  await expectImage(page, "images/demo1.jpg");
+  await clickThroughModal(page, ".jquery_quit");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect
+    .poll(() => events)
+    .toStrictEqual([
+      "start.ilb2 jquery-1",
+      "loaded.ilb2",
+      "next.ilb2 jquery-2",
+      "loaded.ilb2",
+      "previous.ilb2 jquery-1",
+      "loaded.ilb2",
+      "quit.ilb2",
+    ]);
+});
+
+test("opens images added to it", async ({ page }) => {
+  await page.getByTestId("jquery-history-1").click();
+  await expectImage(page, "images/demo1.jpg");
+});
+
+test("can open history links", async ({ page }) => {
+  await page.goto(
+    "/jquery.html?imageLightboxIndex=1&imageLightboxSet=jquery-history",
+  );
+  await expectImage(page, "images/demo2.jpg");
+});
+
 test("ignores starting on an empty jQuery object", async ({ page }) => {
   await clickThroughModal(page, ".jquery_start_empty");
   await settle();
