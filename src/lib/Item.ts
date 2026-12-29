@@ -26,6 +26,10 @@ export interface Item {
    * Straight to hidden, wherever it is: for when the container is emptied.
    */
   hide(): void;
+  /**
+   * Whether it has reported that it is loaded, and hasn't started to leave since.
+   */
+  isLoaded(): boolean;
   leave(direction: TransitionDirection): void;
 }
 
@@ -135,6 +139,10 @@ export function Item(
     }
   }
 
+  function isLoaded(): boolean {
+    return phase === ItemPhase.Entering || phase === ItemPhase.Shown;
+  }
+
   function hide(): void {
     clearTimeout(timer);
     cancelLoading?.();
@@ -155,10 +163,7 @@ export function Item(
       hide();
       return;
     }
-    if (
-      (phase !== ItemPhase.Entering && phase !== ItemPhase.Shown) ||
-      media === undefined
-    ) {
+    if (!isLoaded() || media === undefined) {
       return;
     }
     phase = ItemPhase.Leaving;
@@ -175,6 +180,7 @@ export function Item(
   return {
     enter,
     hide,
+    isLoaded,
     leave,
   };
 }

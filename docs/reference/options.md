@@ -43,5 +43,5 @@ The `labels` option takes an object with any of the following keys. The ones lef
 | `navigation` | `(imageNumber: number) => string` | ``(n) => `Image ${n}` `` | Each navigation dot. Images are numbered from 1. |
 | `navigationGroup` | `string` | `"Choose an image"` | The group of the navigation dots |
 | `next`       | `string`                          | `"Next image"`           | The right arrow |
-| `position`   | `(imageNumber: number, imageCount: number) => string` | ``(n, count) => `Image ${n} of ${count}` `` | Announced each time an image is shown, followed by its description (the `alt` of the thumbnail, or its caption). Images are numbered from 1. |
+| `position`   | `(imageNumber: number, imageCount: number) => string` | ``(n, count) => `Image ${n} of ${count}` `` | Announced each time an image is shown, and when images are added while one is, followed by its description (the `alt` of the thumbnail, or its caption). Images are numbered from 1. |
 | `previous`   | `string`                          | `"Previous image"`       | The left arrow |

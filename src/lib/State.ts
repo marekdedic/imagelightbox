@@ -167,6 +167,13 @@ export function State(
     return forward ? 0 : targetImages.length - 1;
   }
 
+  function announcePosition(index: number): void {
+    setStatus(
+      options.labels.position(index + 1, targetImages.length),
+      mediaDescription(targetImages[index]),
+    );
+  }
+
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
       close,
@@ -196,10 +203,7 @@ export function State(
           );
         }
         const index = targetImages.indexOf(image);
-        setStatus(
-          options.labels.position(index + 1, targetImages.length),
-          mediaDescription(image),
-        );
+        announcePosition(index);
         // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
         const nextIndex = neighbour(index, TransitionDirection.Right);
         if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
@@ -534,6 +538,15 @@ export function State(
      */
     if (options.navigation && currentImage !== null) {
       addNavigationItems(validImages.length);
+    }
+    // One that is still loading is announced once it has loaded
+    if (
+      validImages.length > 0 &&
+      currentImage !== null &&
+      !isContainerClosing() &&
+      items[currentImage].isLoaded()
+    ) {
+      announcePosition(currentImage);
     }
   }
 
