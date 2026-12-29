@@ -128,6 +128,27 @@ for (const [gallery, description] of [
   });
 }
 
+for (const [reducedMotion, duration] of [
+  ["no-preference", "1s"],
+  ["reduce", "0s"],
+] as const) {
+  test(`fades the buttons on hover for the animation speed, with reduced motion set to ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.getByTestId("slow-transition-1").click();
+    await expectImage(page, "images/demo1.jpg");
+    await expect(page.getByRole("button", { name: "Close" })).toHaveCSS(
+      "transition-duration",
+      duration,
+    );
+    await expect(page.getByRole("button", { name: "Next image" })).toHaveCSS(
+      "transition-duration",
+      duration,
+    );
+  });
+}
+
 test("doesn't animate when the user prefers reduced motion", async ({
   page,
 }) => {
