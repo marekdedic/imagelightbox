@@ -1,0 +1,61 @@
+interface Claim {
+  // The attributes that the page hasn't set itself
+  added: Array<string>;
+  // How many galleries have the link
+  galleries: number;
+}
+
+const claims = new WeakMap<HTMLAnchorElement, Claim>();
+
+/**
+ * Marks the link as opening a dialog, until every gallery that has claimed it releases it. Without an href, the browser doesn't make it focusable or turn key presses into clicks, so it is made into a button.
+ */
+export function claimLink(link: HTMLAnchorElement): void {
+  const claim = claims.get(link);
+  if (claim !== undefined) {
+    claim.galleries++;
+    return;
+  }
+  const attributes: Record<string, string> = { "aria-haspopup": "dialog" };
+  if (!link.hasAttribute("href")) {
+    Object.assign(attributes, { role: "button", tabindex: "0" });
+    link.addEventListener("keydown", pressLink);
+    link.addEventListener("keyup", pressLink);
+  }
+  const added = Object.keys(attributes).filter(
+    (name) => !link.hasAttribute(name),
+  );
+  for (const name of added) {
+    link.setAttribute(name, attributes[name]);
+  }
+  claims.set(link, { added, galleries: 1 });
+}
+
+export function releaseLink(link: HTMLAnchorElement): void {
+  const claim = claims.get(link);
+  if (claim === undefined || --claim.galleries > 0) {
+    return;
+  }
+  claims.delete(link);
+  link.removeEventListener("keydown", pressLink);
+  link.removeEventListener("keyup", pressLink);
+  for (const name of claim.added) {
+    link.removeAttribute(name);
+  }
+}
+
+// As on a button, Enter acts when pressed, but Space only when released
+function pressLink(this: HTMLAnchorElement, e: KeyboardEvent): void {
+  // The page may have put e.g. a button inside the link
+  if (e.target !== this) {
+    return;
+  }
+  if (![" ", "Enter"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) {
+    return;
+  }
+  // Space would scroll the page, and the rest of an Enter press would go to what the lightbox focuses
+  e.preventDefault();
+  if (e.type === (e.key === "Enter" ? "keydown" : "keyup")) {
+    this.click();
+  }
+}

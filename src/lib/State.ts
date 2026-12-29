@@ -34,6 +34,7 @@ import {
   addKeyboardNavigation,
   removeKeyboardNavigation,
 } from "./keyboard-navigation";
+import { claimLink, releaseLink } from "./link";
 import { MediaCache } from "./MediaCache";
 import {
   addNavigationItems,
@@ -58,9 +59,6 @@ export interface State {
   previous(): void;
   set(): string;
 }
-
-// How many galleries have the link, as it opens a dialog until the last of them is destroyed
-const galleryCounts = new WeakMap<HTMLAnchorElement, number>();
 
 export function State(
   // The lightbox options
@@ -100,9 +98,6 @@ export function State(
 
   // The pending end of the closing transition
   let closeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
-
-  // By the link they are on
-  const clickListeners = new Map<HTMLAnchorElement, (e: MouseEvent) => void>();
 
   // Null without history
   const historyGallery: HistoryGallery | null = options.history
@@ -307,15 +302,10 @@ export function State(
     if (historyGallery !== null) {
       unregisterHistoryGallery(historyGallery);
     }
-    for (const [link, listener] of clickListeners) {
-      link.removeEventListener("click", listener);
-      const count = (galleryCounts.get(link) ?? 1) - 1;
-      galleryCounts.set(link, count);
-      if (count === 0) {
-        link.removeAttribute("aria-haspopup");
-      }
+    for (const link of targetImages) {
+      link.removeEventListener("click", onLinkClick);
+      releaseLink(link);
     }
-    clickListeners.clear();
     // Leaves nothing to open, also for an opening that waits for the container
     targetImages.length = 0;
 
@@ -491,6 +481,18 @@ export function State(
     dispatchNavigationEvent(index, "ilb:start");
   }
 
+  function onLinkClick(this: HTMLAnchorElement, e: MouseEvent): void {
+    if (
+      this.hasAttribute("href") &&
+      (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    open(targetImages.indexOf(this));
+  }
+
   function addImages(newImages: Array<HTMLAnchorElement>): void {
     if (destroyed) {
       return;
@@ -516,21 +518,8 @@ export function State(
       ),
     );
     for (const image of validImages) {
-      image.setAttribute("aria-haspopup", "dialog");
-      galleryCounts.set(image, (galleryCounts.get(image) ?? 0) + 1);
-      const listener = (e: MouseEvent): void => {
-        if (
-          image.hasAttribute("href") &&
-          (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
-        ) {
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        open(targetImages.indexOf(image));
-      };
-      image.addEventListener("click", listener);
-      clickListeners.set(image, listener);
+      claimLink(image);
+      image.addEventListener("click", onLinkClick);
     }
     if (options.history && previousCount === 0 && targetImages.length > 0) {
       warnIfSetShared(set());
