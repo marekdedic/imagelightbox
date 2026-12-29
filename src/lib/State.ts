@@ -254,6 +254,11 @@ export function State(
    * Closes without a transition and leaves the URL alone, so that another gallery can be opened straight away.
    */
   function release(): void {
+    if (currentImage === null) {
+      // Still opening, so there is nothing to take down yet and the opening frees the container once it backs out
+      close();
+      return;
+    }
     if (!isContainerClosing()) {
       startClosing();
       if (!dispatchQuit()) {
