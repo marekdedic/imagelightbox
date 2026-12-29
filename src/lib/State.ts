@@ -174,6 +174,14 @@ export function State(
     );
   }
 
+  // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
+  function preloadAfter(index: number): void {
+    const nextIndex = neighbour(index, TransitionDirection.Right);
+    if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
+      mediaCache.get(targetImages[nextIndex]);
+    }
+  }
+
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
       close,
@@ -204,11 +212,7 @@ export function State(
         }
         const index = targetImages.indexOf(image);
         announcePosition(index);
-        // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
-        const nextIndex = neighbour(index, TransitionDirection.Right);
-        if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
-          mediaCache.get(targetImages[nextIndex]);
-        }
+        preloadAfter(index);
         getContainer().dispatchEvent(
           new Event("ilb:loaded", { bubbles: true }),
         );
@@ -503,7 +507,7 @@ export function State(
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
-    const wasEmpty = targetImages.length === 0;
+    const previousCount = targetImages.length;
     mediaCache.add(validImages);
     targetImages.push(...validImages);
     items.push(
@@ -528,7 +532,7 @@ export function State(
       image.addEventListener("click", listener);
       clickListeners.set(image, listener);
     }
-    if (options.history && wasEmpty && targetImages.length > 0) {
+    if (options.history && previousCount === 0 && targetImages.length > 0) {
       warnIfSetShared(set());
     }
     /*
@@ -539,7 +543,7 @@ export function State(
     if (options.navigation && currentImage !== null) {
       addNavigationItems(validImages.length);
     }
-    // One that is still loading is announced once it has loaded
+    // One that is still loading is announced, and the next one preloaded, once it has loaded
     if (
       validImages.length > 0 &&
       currentImage !== null &&
@@ -547,6 +551,10 @@ export function State(
       items[currentImage].isLoaded()
     ) {
       announcePosition(currentImage);
+      // Otherwise the next image is the same as before, and one that has failed would be tried again
+      if (currentImage === previousCount - 1) {
+        preloadAfter(currentImage);
+      }
     }
   }
 

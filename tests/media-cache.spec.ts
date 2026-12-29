@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, media } from "./helpers";
+import { clickThroughModal, expectImage, media } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript({
@@ -90,6 +90,18 @@ test("preloads the first image from the last one when quitOnEnd is disabled", as
     request.url().endsWith(`/${firstHref ?? ""}`),
   );
   await page.getByTestId("quit-3").click();
+  await preloaded;
+  await expectImage(page, "images/demo3.jpg");
+});
+
+test("preloads an image added after the last one while that is open", async ({
+  page,
+}) => {
+  await page.goto("/api.html");
+  await page.getByTestId("dynamic-3").click();
+  await expect(page.getByRole("status")).toContainText("Image 3 of 3");
+  const preloaded = page.waitForRequest("**/images/demo4.jpg");
+  await clickThroughModal(page, ".add_image");
   await preloaded;
   await expectImage(page, "images/demo3.jpg");
 });
