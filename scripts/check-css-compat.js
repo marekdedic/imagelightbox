@@ -53,6 +53,21 @@ const SAFE = {
 };
 
 /**
+ * @param {import("postcss").AtRule | import("postcss").Declaration | import("postcss").Rule} usage
+ * @returns {string} the usage as written, without the body of a rule or an at-rule
+ */
+const describeUsage = (usage) => {
+  switch (usage.type) {
+    case "decl":
+      return `${usage.prop}: ${usage.value}`;
+    case "rule":
+      return usage.selector;
+    default:
+      return `@${usage.name} ${usage.params}`;
+  }
+};
+
+/**
  * @param {string} dir
  * @returns {Promise<Array<string>>} every .css file below dir, recursively
  */
@@ -91,10 +106,7 @@ const problems = (
             ) {
               return;
             }
-            const what =
-              usage.type === "decl"
-                ? `${usage.prop}: ${usage.value}`
-                : `@${usage.name} ${usage.params}`;
+            const what = describeUsage(usage);
             const { column, line } = usage.source.start;
             found.push(
               `${file}:${line}:${column}  ${what}  (${feature}: ${featureData.missing || featureData.partial})`,
