@@ -149,6 +149,24 @@ export function State(
     );
   }
 
+  /**
+   * The index one step away, which is the same one in a gallery of one item, or null if the step quits the gallery.
+   */
+  function neighbour(
+    index: number,
+    direction: TransitionDirection.Left | TransitionDirection.Right,
+  ): number | null {
+    const forward = direction === TransitionDirection.Right;
+    const newIndex = index + (forward ? 1 : -1);
+    if (newIndex >= 0 && newIndex < targetImages.length) {
+      return newIndex;
+    }
+    if (options.quitOnEnd) {
+      return null;
+    }
+    return forward ? 0 : targetImages.length - 1;
+  }
+
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
       close,
@@ -183,8 +201,9 @@ export function State(
           mediaDescription(image),
         );
         // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
-        if (options.preloadNext && index + 1 < targetImages.length) {
-          mediaCache.get(targetImages[index + 1]);
+        const nextIndex = neighbour(index, TransitionDirection.Right);
+        if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
+          mediaCache.get(targetImages[nextIndex]);
         }
         getContainer().dispatchEvent(
           new Event("ilb:loaded", { bubbles: true }),
@@ -356,20 +375,21 @@ export function State(
       return;
     }
 
-    const forward = direction === TransitionDirection.Right;
-    let newIndex = currentImage + (forward ? 1 : -1);
-    if (newIndex < 0 || newIndex >= targetImages.length) {
-      if (options.quitOnEnd) {
-        close();
-        return;
-      }
-      newIndex = forward ? 0 : targetImages.length - 1;
+    const newIndex = neighbour(currentImage, direction);
+    if (newIndex === null) {
+      close();
+      return;
     }
     // A gallery of one item has nowhere to go
     if (newIndex === currentImage) {
       return;
     }
-    change(newIndex, direction, false, forward ? "ilb:next" : "ilb:previous");
+    change(
+      newIndex,
+      direction,
+      false,
+      direction === TransitionDirection.Right ? "ilb:next" : "ilb:previous",
+    );
   }
 
   function previous(): void {
