@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "playwright-test-coverage";
 
-import { expectImage, media } from "./helpers";
+import { clickThroughModal, expectImage, media } from "./helpers";
 
 /*
  * Requests for the image are held until the returned function is called, so
@@ -142,6 +142,37 @@ test("announces the position and description of each image", async ({
   await expectImage(page, "images/demo3.jpg");
   await expect(status).toHaveText(
     "Image 3 of 3Just another sunset in Tanzania",
+  );
+});
+
+test("announces the new number of images when some are added to an open gallery", async ({
+  page,
+}) => {
+  await page.goto("/api.html");
+  await page.getByTestId("dynamic-3").click();
+  const status = page.getByRole("status");
+  await expect(status).toHaveText(
+    "Image 3 of 3A path through dry grass under a cloudy sky",
+  );
+  await clickThroughModal(page, ".add_image");
+  await expect(status).toHaveText(
+    "Image 3 of 4A path through dry grass under a cloudy sky",
+  );
+});
+
+test("doesn't announce an image that is still loading when others are added", async ({
+  page,
+}) => {
+  const release = await holdImage(page, "images/demo3.jpg");
+  await page.goto("/api.html");
+  await page.getByTestId("dynamic-3").click();
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Loading");
+  await clickThroughModal(page, ".add_image");
+  await expect(status).toHaveText("Loading");
+  release();
+  await expect(status).toHaveText(
+    "Image 3 of 4A path through dry grass under a cloudy sky",
   );
 });
 

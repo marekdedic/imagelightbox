@@ -167,6 +167,21 @@ export function State(
     return forward ? 0 : targetImages.length - 1;
   }
 
+  function announcePosition(index: number): void {
+    setStatus(
+      options.labels.position(index + 1, targetImages.length),
+      mediaDescription(targetImages[index]),
+    );
+  }
+
+  // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
+  function preloadAfter(index: number): void {
+    const nextIndex = neighbour(index, TransitionDirection.Right);
+    if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
+      mediaCache.get(targetImages[nextIndex]);
+    }
+  }
+
   function itemEvents(image: HTMLAnchorElement): ItemEvents {
     return {
       close,
@@ -196,15 +211,8 @@ export function State(
           );
         }
         const index = targetImages.indexOf(image);
-        setStatus(
-          options.labels.position(index + 1, targetImages.length),
-          mediaDescription(image),
-        );
-        // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
-        const nextIndex = neighbour(index, TransitionDirection.Right);
-        if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
-          mediaCache.get(targetImages[nextIndex]);
-        }
+        announcePosition(index);
+        preloadAfter(index);
         getContainer().dispatchEvent(
           new Event("ilb:loaded", { bubbles: true }),
         );
@@ -499,7 +507,7 @@ export function State(
             element.dataset["ilb2Srcset"] !== undefined ||
             element.dataset["ilb2Video"] !== undefined),
       );
-    const wasEmpty = targetImages.length === 0;
+    const previousCount = targetImages.length;
     mediaCache.add(validImages);
     targetImages.push(...validImages);
     items.push(
@@ -524,7 +532,7 @@ export function State(
       image.addEventListener("click", listener);
       clickListeners.set(image, listener);
     }
-    if (options.history && wasEmpty && targetImages.length > 0) {
+    if (options.history && previousCount === 0 && targetImages.length > 0) {
       warnIfSetShared(set());
     }
     /*
@@ -534,6 +542,19 @@ export function State(
      */
     if (options.navigation && currentImage !== null) {
       addNavigationItems(validImages.length);
+    }
+    // One that is still loading is announced, and the next one preloaded, once it has loaded
+    if (
+      validImages.length > 0 &&
+      currentImage !== null &&
+      !isContainerClosing() &&
+      items[currentImage].isLoaded()
+    ) {
+      announcePosition(currentImage);
+      // Otherwise the next image is the same as before, and one that has failed would be tried again
+      if (currentImage === previousCount - 1) {
+        preloadAfter(currentImage);
+      }
     }
   }
 
