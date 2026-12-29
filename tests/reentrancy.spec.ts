@@ -368,6 +368,41 @@ for (const [description, hook] of [
   });
 }
 
+test("abandons the opening when a router replaces the body and opens another gallery", async ({
+  page,
+}) => {
+  const events = await collectEvents(page);
+  await page.evaluate(() => {
+    const pushState = window.history.pushState.bind(window.history);
+    window.history.pushState = (...args): void => {
+      window.history.pushState = pushState;
+      pushState(...args);
+      const body = document.createElement("body");
+      body.append(
+        ...document.querySelectorAll(
+          '[data-testid="basic"], [data-testid="destroyed"]',
+        ),
+      );
+      document.body.replaceWith(body);
+      document
+        .querySelector<HTMLAnchorElement>('[data-testid="basic-2"]')
+        ?.click();
+    };
+  });
+  await page.getByTestId("destroyed-1").click();
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(media(page)).toHaveCount(0);
+  expect(await events()).toStrictEqual([]);
+  await expect(page).not.toHaveURL(/imageLightbox/u);
+  await page.getByTestId("basic-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("destroyed-1").click();
+  await expectImage(page, "images/demo1.jpg");
+});
+
 test("keeps the URL in step when a router changes to another image before the entry is written", async ({
   page,
 }) => {
