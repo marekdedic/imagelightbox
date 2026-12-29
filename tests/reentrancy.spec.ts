@@ -162,6 +162,42 @@ test.describe("leaves no history entry for a broken image", () => {
   });
 });
 
+test.describe("keeps the history state of the page on a permalink to a broken image", () => {
+  async function openBrokenPermalink(
+    page: Page,
+    button: string,
+  ): Promise<void> {
+    await page.route("**/images/demo1.jpg", async (route) => route.abort());
+    await page.addInitScript((selector) => {
+      window.history.replaceState({ router: 1 }, "");
+      document.addEventListener("ilb:error", () => {
+        document.querySelector<HTMLButtonElement>(selector)?.click();
+      });
+    }, button);
+    await page.goto(
+      "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
+    );
+  }
+
+  test("skipped by an ilb:error listener", async ({ page }) => {
+    await openBrokenPermalink(page, ".destroyed_next");
+    await expectImage(page, "images/demo2.jpg");
+    await expect(page).toHaveURL(/imageLightboxIndex=1/u);
+    expect(
+      await page.evaluate((): unknown => window.history.state),
+    ).toStrictEqual({ router: 1 });
+  });
+
+  test("closed by an ilb:error listener", async ({ page }) => {
+    await openBrokenPermalink(page, ".destroyed_close");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).not.toHaveURL(/imageLightboxIndex/u);
+    expect(
+      await page.evaluate((): unknown => window.history.state),
+    ).toStrictEqual({ router: 1 });
+  });
+});
+
 test("ignores a call to open while the dialog is being shown", async ({
   page,
 }) => {

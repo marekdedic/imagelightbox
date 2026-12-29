@@ -261,7 +261,8 @@ function writeHistory(query: string, replace: boolean): void {
   // Browsers may refuse this, e.g. after too many calls in a short time. Only the URL is then out of date, whereas throwing would leave the gallery half-open or half-closed.
   try {
     if (replace) {
-      window.history.replaceState(null, "", url);
+      // The entry is the page's own if the gallery was opened from a permalink
+      window.history.replaceState(window.history.state, "", url);
     } else {
       window.history.pushState(null, "", url);
     }
