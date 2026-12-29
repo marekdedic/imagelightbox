@@ -109,6 +109,31 @@ test("leaves the links of another gallery to it", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+test("leaves links without an href as they were once no gallery has them", async ({
+  page,
+}) => {
+  const link = page.getByTestId("destroyed-no-href-1");
+  const customized = page.getByTestId("destroyed-no-href-2");
+  await press(page, "no_href_destroy");
+  await expect(link).toHaveAttribute("role", "button");
+  await expect(link).toHaveAttribute("tabindex", "0");
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await expect(link).toBeFocused();
+  await press(page, "no_href_destroy");
+  await expect(link).not.toHaveAttribute("role");
+  await expect(link).not.toHaveAttribute("tabindex");
+  await expect(customized).toHaveAttribute("role", "link");
+  await expect(customized).toHaveAttribute("tabindex", "-1");
+  await link.dispatchEvent("keydown", { key: "Enter" });
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 test("makes the methods do nothing", async ({ page }) => {
   await press(page, "destroy");
   await press(page, "destroy");

@@ -258,3 +258,84 @@ test("returns the focus to the link on closing", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(link).toBeFocused();
 });
+
+for (const [description, url, testId] of [
+  ["an image", "/options.html", "responsive-1"],
+  ["a video", "/video.html", "video-2"],
+] as const) {
+  for (const key of ["Enter", "Space"]) {
+    test(`opens ${description} from a link without an href with ${key}`, async ({
+      page,
+    }) => {
+      await page.goto(url);
+      const link = page.getByTestId(testId);
+      await expect(link).toHaveRole("button");
+      await link.focus();
+      await expect(link).toBeFocused();
+      await page.keyboard.press(key);
+      await expect(media(page)).toBeVisible();
+      // The press must not reach the buttons of the lightbox
+      await settle();
+      await expect(media(page)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(media(page)).toBeHidden();
+      await expect(link).toBeFocused();
+    });
+  }
+}
+
+test("reaches a link without an href with Tab", async ({
+  browserName,
+  page,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- Whether Tab reaches links depends on the platform in WebKit
+  test.skip(browserName === "webkit");
+  await page.goto("/options.html");
+  await page.getByTestId("responsive-1").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("responsive-2")).toBeFocused();
+});
+
+test("opens a link without an href once Space is released and ignores other keys", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const link = page.getByTestId("responsive-1");
+  await link.focus();
+  const scroll = await page.evaluate(() => window.scrollY);
+  await page.keyboard.down("Space");
+  await settle();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.keyboard.up("Space");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(link).toBeFocused();
+  await page.keyboard.press("Control+Enter");
+  await page.keyboard.press("a");
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+for (const key of ["Enter", "Space"]) {
+  test(`leaves ${key} to a button inside a link without an href`, async ({
+    page,
+  }) => {
+    await page.goto("/options.html");
+    await page.getByTestId("responsive-1").evaluate((link) => {
+      const button = document.createElement("button");
+      button.textContent = "Favourite";
+      button.addEventListener("click", (e) => {
+        e.stopPropagation();
+        button.textContent = "Favourited";
+      });
+      link.append(button);
+    });
+    await page.getByText("Favourite", { exact: true }).focus();
+    await page.keyboard.press(key);
+    await expect(page.getByText("Favourited", { exact: true })).toBeVisible();
+    await settle();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+}

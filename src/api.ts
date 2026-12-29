@@ -176,3 +176,11 @@ createGallery(links("destroyed-shared"));
 onClick("destroyed_shared_destroy", () => {
   sharedLinksGallery.destroy();
 });
+
+const noHrefGalleries = [
+  createGallery(links("destroyed-no-href")),
+  createGallery(links("destroyed-no-href")),
+];
+onClick("destroyed_no_href_destroy", () => {
+  noHrefGalleries.pop()?.destroy();
+});
