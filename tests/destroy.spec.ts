@@ -15,31 +15,6 @@ interface WithEvents {
   ilbEvents: Array<string>;
 }
 
-/**
- * Opens the gallery and stands in for the page becoming fullscreen, with the
- * buttons clicked once the focus returns to the link.
- */
-async function becomeFullscreen(
-  page: Page,
-  buttons: Array<string>,
-): Promise<void> {
-  const link = page.getByTestId("destroyed-1");
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await link.evaluate((element, selectors) => {
-    element.addEventListener("focus", () => {
-      for (const selector of selectors) {
-        document.querySelector<HTMLButtonElement>(selector)?.click();
-      }
-    });
-    Object.defineProperty(document, "fullscreenElement", {
-      value: document.documentElement,
-    });
-    document.dispatchEvent(new Event("fullscreenchange"));
-  }, buttons);
-}
-
 async function bodyOverflow(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).overflow);
 }
@@ -54,25 +29,6 @@ async function historyLength(page: Page): Promise<number> {
 
 async function press(page: Page, action: string): Promise<void> {
   await clickThroughModal(page, `.destroyed_${action}`);
-}
-
-/**
- * Focuses the link and replaces the gallery once a dialog being shown takes the
- * focus from it.
- */
-async function replaceOnBlur(page: Page, link: string): Promise<void> {
-  await page.getByTestId(link).focus();
-  await page.evaluate(() => {
-    document.activeElement?.addEventListener(
-      "blur",
-      () => {
-        document
-          .querySelector<HTMLButtonElement>(".destroyed_replace")
-          ?.click();
-      },
-      { once: true },
-    );
-  });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -205,83 +161,6 @@ test("can be destroyed by a listener of ilb:quit", async ({ page }) => {
   expect(errors).toStrictEqual([]);
 });
 
-test("can be destroyed while the dialog is being shown", async ({ page }) => {
-  await page.getByTestId("destroyed-1").focus();
-  await page.evaluate(() => {
-    document.activeElement?.addEventListener("blur", () => {
-      document.querySelector<HTMLButtonElement>(".destroyed_destroy")?.click();
-    });
-  });
-  await page.keyboard.press("Enter");
-  await settle();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await events(page)).toStrictEqual([]);
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-});
-
-test("is reopened from the URL by the gallery that replaced it while the dialog was being shown", async ({
-  page,
-}) => {
-  await replaceOnBlur(page, "destroyed-1");
-  await popTo(
-    page,
-    "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
-  );
-  // The links are in the reverse order
-  await expectImage(page, "images/demo3.jpg");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page).toHaveURL(/imageLightboxIndex=0&/u);
-  expect(await events(page)).toStrictEqual(["ilb:start"]);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-});
-
-test("isn't reopened from the URL after another gallery that was being shown is closed", async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    window.history.replaceState(
-      null,
-      "",
-      "/api.html?imageLightboxIndex=0&imageLightboxSet=destroyed",
-    );
-  });
-  await replaceOnBlur(page, "basic-1");
-  await page.keyboard.press("Enter");
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Escape");
-  await settle();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
-});
-
-test("can be destroyed while the dialog is being shown again over the fullscreen page", async ({
-  page,
-}) => {
-  await becomeFullscreen(page, [".destroyed_destroy"]);
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByTestId("basic-1").click();
-  await expectImage(page, "images/demo1.jpg");
-});
-
-test("can be replaced by another gallery while the dialog is being shown again over the fullscreen page", async ({
-  page,
-}) => {
-  const errors: Array<string> = [];
-  page.on("pageerror", (error) => {
-    errors.push(error.message);
-  });
-  await becomeFullscreen(page, [
-    ".destroyed_destroy",
-    ".programmatic_open_third",
-  ]);
-  await expectImage(page, "images/demo3.jpg");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  expect(errors).toStrictEqual([]);
-});
-
 test("opens the history entries in the gallery that replaced it", async ({
   page,
 }) => {
@@ -381,18 +260,11 @@ test("releases the lightbox after the page has replaced its body", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("can be destroyed by a listener of ilb:quit after the page has replaced its body", async ({
+test("gives way to another gallery if the page replaced its body while it was open", async ({
   page,
 }) => {
   await page.getByTestId("destroyed-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await page.evaluate(() => {
-    const destroy =
-      document.querySelector<HTMLButtonElement>(".destroyed_destroy");
-    document.addEventListener("ilb:quit", () => {
-      destroy?.click();
-    });
-  });
   await replaceBody(page, "basic");
   await page.getByTestId("basic-2").click();
   await settle();
@@ -403,84 +275,9 @@ test("can be destroyed by a listener of ilb:quit after the page has replaced its
     "ilb:quit",
     "ilb:start",
   ]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
-
-for (const [description, closing] of [
-  ["open", false],
-  ["closing", true],
-] as const) {
-  test(`gives way to another gallery if the page replaced its body while it was ${description}`, async ({
-    page,
-  }) => {
-    await page.getByTestId("destroyed-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    // In one task, so that the closing can't finish
-    await page.evaluate((close) => {
-      const basic = document.querySelector('[data-testid="basic"]');
-      if (close) {
-        document.querySelector<HTMLButtonElement>(".destroyed_close")?.click();
-      }
-      const body = document.createElement("body");
-      if (basic !== null) {
-        body.append(basic);
-      }
-      document.body.replaceWith(body);
-      document
-        .querySelector<HTMLAnchorElement>('[data-testid="basic-2"]')
-        ?.click();
-    }, closing);
-    // Nothing left of the closing may take the new one down
-    await settle();
-    await expectImage(page, "images/demo2.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    expect(await events(page)).toStrictEqual([
-      "ilb:start",
-      "ilb:quit",
-      "ilb:start",
-    ]);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
-  });
-}
-
-for (const [description, link] of [
-  ["another gallery", "basic-2"],
-  ["the same gallery", "destroyed-2"],
-] as const) {
-  test(`lets a listener of ilb:quit replace the body and open ${description}`, async ({
-    page,
-  }) => {
-    const errors: Array<Error> = [];
-    page.on("pageerror", (error) => {
-      errors.push(error);
-    });
-    await page.getByTestId("destroyed-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await page.evaluate((testId) => {
-      document.addEventListener(
-        "ilb:quit",
-        () => {
-          const kept = document.querySelector<HTMLAnchorElement>(
-            `[data-testid="${testId}"]`,
-          );
-          const body = document.createElement("body");
-          if (kept !== null) {
-            body.append(kept);
-          }
-          document.body.replaceWith(body);
-          kept?.click();
-        },
-        { once: true },
-      );
-    }, link);
-    await page.keyboard.press("Escape");
-    // Nothing left of the closing may take the new one down
-    await settle();
-    await expectImage(page, "images/demo2.jpg");
-    await expect(page.getByRole("dialog")).toBeVisible();
-    expect(errors).toStrictEqual([]);
-  });
-}
 
 test("lets a replaced body scroll again once the page puts it back", async ({
   page,

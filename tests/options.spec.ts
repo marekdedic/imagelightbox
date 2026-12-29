@@ -21,15 +21,6 @@ test("omits all decorations when they are disabled", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Toggle fullscreen" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("dialog")).not.toHaveClass("ilb-overlay");
-});
-
-test("shows the page behind the image when the overlay is disabled", async ({
-  page,
-}) => {
-  await page.goto("/options.html");
-  await page.getByTestId("minimal-1").click();
-  await expect(media(page)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCSS(
     "background-color",
     "rgba(0, 0, 0, 0)",

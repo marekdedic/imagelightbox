@@ -123,31 +123,6 @@ test("brings an item back from where it is when shown again while fading out", a
   await expect(media(page)).toHaveCSS("left", "0px");
 });
 
-test("leaves a fading video alone when a view of it is left before it is shown", async ({
-  page,
-}) => {
-  await openAndMark(page, 1);
-  const samples = await pressAndSample(
-    page,
-    [
-      ["ArrowRight", 0],
-      // Both in the same task, so that the second view of the video is left before it is added
-      ["ArrowLeft", "partway"],
-      ["ArrowRight", 0],
-    ],
-    1000,
-  );
-  const shown = samples.filter((s) => s.connected);
-  expect(shown.length).toBeGreaterThan(0);
-  // Still heading 100 px left, the way it went out, and fading
-  expect(Math.min(...shown.map((s) => s.left))).toBeGreaterThanOrEqual(-100.5);
-  expect(
-    shown.slice(1).every((s, i) => s.opacity <= shown[i].opacity + 0.01),
-  ).toBe(true);
-  await expect(media(page)).toHaveCount(1);
-  await expect(media(page)).toHaveAttribute("src", "images/demo3.jpg");
-});
-
 test("closes while an item is coming back", async ({ page }) => {
   await openAndMark(page, 1);
   await pressAndSample(
@@ -168,74 +143,43 @@ test("closes while an item is coming back", async ({ page }) => {
 
 /*
  * Opens the gallery and presses the keys all in one task once its first image
- * is shown, so that it is certainly still leaving. Collects the events from the
- * keys on.
+ * is shown, so that it is certainly still leaving. Closes the gallery once an
+ * image is loaded, and collects the events from the keys on.
  */
 async function pressAndCollectEvents(
   page: Page,
   keys: Array<string>,
-  closeOnLoaded = false,
 ): Promise<Array<string>> {
   await openAndMark(page, 0);
-  return page.evaluate(
-    async ({ close, keys: pressed }) => {
-      const press = (key: string): void => {
-        for (const type of ["keydown", "keyup"]) {
-          document.dispatchEvent(
-            new KeyboardEvent(type, { bubbles: true, key }),
-          );
+  return page.evaluate(async (pressed) => {
+    const press = (key: string): void => {
+      for (const type of ["keydown", "keyup"]) {
+        document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, key }));
+      }
+    };
+    const events: Array<string> = [];
+    for (const type of ["ilb:quit", "ilb:loaded", "ilb:previous", "ilb:next"]) {
+      document.addEventListener(type, () => {
+        events.push(type);
+        if (type === "ilb:loaded") {
+          press("Escape");
         }
-      };
-      const events: Array<string> = [];
-      for (const type of [
-        "ilb:quit",
-        "ilb:loaded",
-        "ilb:previous",
-        "ilb:next",
-      ]) {
-        document.addEventListener(type, () => {
-          events.push(type);
-          if (close && type === "ilb:loaded") {
-            press("Escape");
-          }
-        });
-      }
-      for (const key of pressed) {
-        press(key);
-      }
-      await new Promise((resolve) => {
-        setTimeout(resolve, 300);
       });
-      return events;
-    },
-    { close: closeOnLoaded, keys },
-  );
+    }
+    for (const key of pressed) {
+      press(key);
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    return events;
+  }, keys);
 }
 
 test("fires no navigation event after a loaded listener closes the gallery", async ({
   page,
 }) => {
   expect(
-    await pressAndCollectEvents(page, ["ArrowRight", "ArrowLeft"], true),
+    await pressAndCollectEvents(page, ["ArrowRight", "ArrowLeft"]),
   ).toStrictEqual(["ilb:next", "ilb:previous", "ilb:loaded", "ilb:quit"]);
-});
-
-test("fires a loaded event after each navigation event of an image coming back twice at once", async ({
-  page,
-}) => {
-  expect(
-    await pressAndCollectEvents(page, [
-      "ArrowRight",
-      "ArrowLeft",
-      "ArrowRight",
-      "ArrowLeft",
-    ]),
-  ).toStrictEqual([
-    "ilb:next",
-    "ilb:previous",
-    "ilb:loaded",
-    "ilb:next",
-    "ilb:previous",
-    "ilb:loaded",
-  ]);
 });

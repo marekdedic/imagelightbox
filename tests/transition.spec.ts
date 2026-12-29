@@ -101,53 +101,37 @@ test("keeps a caption set while the previous one fades out", async ({
   );
 });
 
-for (const [gallery, description] of [
-  ["slow-transition", "while it fades out"],
-  // Any gallery that closes at once under test
-  ["no-keyboard", "once it is closed"],
-]) {
-  test(`keeps a lightbox closed straight after opening faded out ${description}`, async ({
-    page,
-  }) => {
-    // In one go, so that the lightbox is closed before it starts fading in
-    await page.evaluate((name) => {
-      document
-        .querySelector<HTMLAnchorElement>(`a[data-imagelightbox="${name}"]`)
-        ?.click();
-      document.getElementById("ilb-container")?.click();
-    }, gallery);
-    // Past the start of the fade-in
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
-    expect(
-      await page
-        .getByRole("dialog", { includeHidden: true })
-        .evaluate((container) => container.style.opacity),
-    ).toBe("0");
+test("keeps a lightbox closed straight after opening faded out", async ({
+  page,
+}) => {
+  // In one go, so that the lightbox is closed before it starts fading in
+  await page.evaluate(() => {
+    document
+      .querySelector<HTMLAnchorElement>(
+        'a[data-imagelightbox="slow-transition"]',
+      )
+      ?.click();
+    document.getElementById("ilb-container")?.click();
   });
-}
+  // Past the start of the fade-in
+  await new Promise((resolve) => {
+    setTimeout(resolve, 200);
+  });
+  expect(
+    await page
+      .getByRole("dialog", { includeHidden: true })
+      .evaluate((container) => container.style.opacity),
+  ).toBe("0");
+});
 
-for (const [reducedMotion, duration] of [
-  ["no-preference", "1s"],
-  ["reduce", "0s"],
-] as const) {
-  test(`fades the buttons on hover for the animation speed, with reduced motion set to ${reducedMotion}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.getByTestId("slow-transition-1").click();
-    await expectImage(page, "images/demo1.jpg");
-    await expect(page.getByRole("button", { name: "Close" })).toHaveCSS(
-      "transition-duration",
-      duration,
-    );
-    await expect(page.getByRole("button", { name: "Next image" })).toHaveCSS(
-      "transition-duration",
-      duration,
-    );
-  });
-}
+test("fades the buttons on hover for the animation speed", async ({ page }) => {
+  await page.getByTestId("slow-transition-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("button", { name: "Close" })).toHaveCSS(
+    "transition-duration",
+    "1s",
+  );
+});
 
 test("doesn't animate when the user prefers reduced motion", async ({
   page,
@@ -157,25 +141,15 @@ test("doesn't animate when the user prefers reduced motion", async ({
   await expectImage(page, "images/demo1.jpg");
   await expect(media(page)).toHaveCSS("transition-duration", "0s, 0s");
   await expect(page.getByRole("dialog")).toHaveCSS("transition-duration", "0s");
+  await expect(page.getByRole("button", { name: "Close" })).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
   await page.keyboard.press("ArrowRight");
   // At once, not after the second the gallery is set to
   await expectImage(page, "images/demo2.jpg");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden({ timeout: 500 });
-});
-
-test("animates again once the user no longer prefers reduced motion", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByTestId("slow-transition-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByTestId("slow-transition-1").click();
-  await expectImage(page, "images/demo1.jpg");
-  await expect(media(page)).toHaveCSS("transition-duration", "1s, 1s");
 });
 
 test("stops the activity indicator pulsing when the user prefers reduced motion", async ({

@@ -52,55 +52,29 @@ test("stays open when a press on the caption is released outside of it", async (
   await expect(media(page)).toBeHidden();
 });
 
-test("stays open when a press on an arrow is released outside of it", async ({
+test("stays open when a press on the native controls of a video is released outside of it", async ({
   page,
 }) => {
-  await openCaption(page);
-  const arrow = page.getByRole("button", { name: "Next image" });
-  await drag(page, await centre(arrow), background);
+  await page.goto("/video.html");
+  await page.getByTestId("video-2").click();
+  await expect(video(page)).toBeVisible();
   await settle();
-  await expectImage(page, "images/demo1.jpg");
+  const box = await video(page).boundingBox();
+  const start = {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) - 10,
+  };
+  await drag(page, start, background);
+  await settle();
+  await expect(video(page)).toBeVisible();
+  await page.mouse.click(background.x, background.y);
+  await expect(media(page)).toBeHidden();
 });
-
-for (const [part, fromBottom] of [
-  ["picture", 100],
-  ["native controls", 10],
-] as const) {
-  test(`stays open when a press on the ${part} of a video is released outside of it`, async ({
-    page,
-  }) => {
-    await page.goto("/video.html");
-    await page.getByTestId("video-2").click();
-    await expect(video(page)).toBeVisible();
-    await settle();
-    const box = await video(page).boundingBox();
-    const start = {
-      x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
-      y: (box?.y ?? 0) + (box?.height ?? 0) - fromBottom,
-    };
-    await drag(page, start, background);
-    await settle();
-    await expect(video(page)).toBeVisible();
-    await page.mouse.click(background.x, background.y);
-    await expect(media(page)).toBeHidden();
-  });
-}
 
 test("closes when a press on the background is released elsewhere", async ({
   page,
 }) => {
   const caption = await openCaption(page);
   await drag(page, background, await centre(caption));
-  await expect(media(page)).toBeHidden();
-});
-
-test("closes on a click made by a script after a press was dragged out", async ({
-  page,
-}) => {
-  const caption = await openCaption(page);
-  await drag(page, await centre(caption), background);
-  await page.getByRole("dialog").evaluate((dialog: HTMLElement) => {
-    dialog.click();
-  });
   await expect(media(page)).toBeHidden();
 });

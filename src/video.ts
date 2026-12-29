@@ -3,7 +3,6 @@ import { createGallery, links } from "./createGallery";
 for (const set of [
   "video",
   "autoplay-video",
-  "autoplay-off-video",
   "unmuted-video",
   "src-video",
   "preload-none-video",

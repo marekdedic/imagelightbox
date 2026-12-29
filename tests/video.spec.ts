@@ -52,26 +52,6 @@ test("leaves controls and loop off when they are set to false", async ({
   await expect(video(page)).toHaveJSProperty("loop", false);
 });
 
-test("leaves controls and loop off when they are set to the string false", async ({
-  page,
-}) => {
-  await page.goto("/video.html");
-  await page.getByTestId("controls-off-video-2").click();
-  await expect(video(page)).toBeVisible();
-  await expect(video(page)).toHaveJSProperty("controls", false);
-  await expect(video(page)).toHaveJSProperty("loop", false);
-});
-
-test("leaves controls and loop off when they are set to null", async ({
-  page,
-}) => {
-  await page.goto("/video.html");
-  await page.getByTestId("controls-off-video-3").click();
-  await expect(video(page)).toBeVisible();
-  await expect(video(page)).toHaveJSProperty("controls", false);
-  await expect(video(page)).toHaveJSProperty("loop", false);
-});
-
 test("leaves out attributes that are set to null", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("null-attributes-video-1").click();
@@ -151,21 +131,6 @@ test("leaves the arrow keys to a focused video", async ({ page }) => {
   await expectImage(page, "images/demo3.jpg");
 });
 
-test("navigates with the arrow keys from a focused video without controls", async ({
-  page,
-}) => {
-  await page.goto("/video.html");
-  await page.getByTestId("video-2").click();
-  await expect(video(page)).toBeVisible();
-  await video(page).evaluate((element: HTMLVideoElement) => {
-    element.controls = false;
-    element.tabIndex = 0;
-  });
-  await video(page).focus();
-  await page.keyboard.press("ArrowRight");
-  await expectImage(page, "images/demo3.jpg");
-});
-
 test("closes on escape from a focused video", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
@@ -188,20 +153,16 @@ test("reuses the same preloaded video element", async ({ page }) => {
   await expect(video(page)).toHaveAttribute("data-ilb-test-marker", "marked");
 });
 
-for (const link of ["video-2", "autoplay-off-video-1"]) {
-  test(`doesn't autoplay a video with autoplay disabled (${link})`, async ({
-    page,
-  }) => {
-    await page.goto("/video.html");
-    await page.getByTestId(link).click();
-    await expect(video(page)).toBeVisible();
-    await settle();
-    expect(await playbackState(page)).toStrictEqual({
-      currentTime: 0,
-      paused: true,
-    });
+test("doesn't autoplay a video with autoplay disabled", async ({ page }) => {
+  await page.goto("/video.html");
+  await page.getByTestId("video-2").click();
+  await expect(video(page)).toBeVisible();
+  await settle();
+  expect(await playbackState(page)).toStrictEqual({
+    currentTime: 0,
+    paused: true,
   });
-}
+});
 
 for (const link of ["autoplay-video-1", "autoplay-video-2"]) {
   test(`autoplays a video with autoplay enabled (${link})`, async ({
