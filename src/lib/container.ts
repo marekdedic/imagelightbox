@@ -171,6 +171,32 @@ addFullscreenChangeListener((): void => {
   }
 });
 
+/*
+ * A click whose press and release were on different elements goes to their
+ * closest common ancestor, past the elements that would have stopped it. Both
+ * are listened to while capturing, so that the page can't hide them. Firefox
+ * hides a press on the native controls of a video, but not its release
+ * elsewhere, so a release without a press counts as dragged out too.
+ */
+let pressTarget: EventTarget | null = null;
+let draggedOut = false;
+container.addEventListener(
+  "pointerdown",
+  (e): void => {
+    pressTarget = e.target;
+    draggedOut = false;
+  },
+  true,
+);
+container.addEventListener(
+  "pointerup",
+  (e): void => {
+    draggedOut = pressTarget !== e.target && !isBackground(pressTarget);
+    pressTarget = null;
+  },
+  true,
+);
+
 // A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
 let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
 
@@ -208,7 +234,10 @@ export function addContainerToDOM(
   container.onclick = attachOnclick
     ? (e): void => {
         e.stopPropagation();
-        close();
+        // A click made by a script has no press, the last one belongs to an earlier click
+        if (!e.isTrusted || !draggedOut) {
+          close();
+        }
       }
     : null;
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
@@ -338,5 +367,14 @@ function hasLostModality(): boolean {
     // Safari < 15.6, Chrome < 105 and Firefox < 103 can't tell
     CSS.supports("selector(:modal)") &&
     !container.matches(":modal")
+  );
+}
+
+function isBackground(target: EventTarget | null): boolean {
+  return (
+    target === container ||
+    target === bottomBar ||
+    (target instanceof Element &&
+      target.classList.contains("ilb-image-container"))
   );
 }
