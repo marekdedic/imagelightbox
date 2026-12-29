@@ -7,6 +7,18 @@ interface Claim {
 
 const claims = new WeakMap<HTMLAnchorElement, Claim>();
 
+// Whether Space has been pressed on the focused link, as its release may come to a link focused only since
+let spacePressed = false;
+
+// Capturing, so that it is also called for every element that loses the focus
+window.addEventListener(
+  "blur",
+  (): void => {
+    spacePressed = false;
+  },
+  true,
+);
+
 /**
  * Marks the link as opening a dialog, until every gallery that has claimed it releases it. Without an href, the browser doesn't make it focusable or turn key presses into clicks, so it is made into a button.
  */
@@ -55,7 +67,17 @@ function pressLink(this: HTMLAnchorElement, e: KeyboardEvent): void {
   }
   // Space would scroll the page, and the rest of an Enter press would go to what the lightbox focuses
   e.preventDefault();
-  if (e.type === (e.key === "Enter" ? "keydown" : "keyup")) {
+  if (e.key === "Enter") {
+    if (e.type === "keydown") {
+      this.click();
+    }
+  } else if (e.type === "keydown") {
+    // A key held since before the link was focused repeats to it
+    if (!e.repeat) {
+      spacePressed = true;
+    }
+  } else if (spacePressed) {
+    spacePressed = false;
     this.click();
   }
 }
