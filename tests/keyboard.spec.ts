@@ -318,6 +318,37 @@ test("opens a link without an href once Space is released and ignores other keys
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
+test("ignores Space released on a link without an href but pressed elsewhere", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const link = page.getByTestId("responsive-1");
+  await page.getByTestId("basic-1").focus();
+  await page.keyboard.down("Space");
+  await link.focus();
+  // Repeats, as the key is already held
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("ignores Space on a link without an href that has lost the focus since the press", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  const link = page.getByTestId("responsive-1");
+  await link.focus();
+  await page.keyboard.down("Space");
+  await page.getByTestId("basic-1").focus();
+  await link.focus();
+  await page.keyboard.up("Space");
+  await settle();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
 for (const key of ["Enter", "Space"]) {
   test(`leaves ${key} to a button inside a link without an href`, async ({
     page,
