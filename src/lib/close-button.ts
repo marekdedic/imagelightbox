@@ -1,11 +1,8 @@
-import "./button.css";
+import { createButton } from "./button";
 import "./close-button.css";
 import { getContainer } from "./container";
 
-const closeButton = document.createElement("button");
-closeButton.setAttribute("type", "button");
-closeButton.classList.add("ilb-button");
-closeButton.setAttribute("id", "ilb-close-button");
+const closeButton = createButton("ilb-close-button");
 
 export function addCloseButtonToDOM(onclick: () => void, label: string): void {
   closeButton.setAttribute("aria-label", label);
