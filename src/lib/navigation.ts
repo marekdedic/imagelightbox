@@ -1,6 +1,9 @@
 import { getContainer } from "./container";
 import "./navigation.css";
-import { TransitionDirection } from "./TransitionDirection";
+import {
+  directionBetween,
+  type TransitionDirection,
+} from "./TransitionDirection";
 
 const navigation = document.createElement("div");
 navigation.classList.add("ilb-navigation");
@@ -31,10 +34,7 @@ export function addNavigationItems(count: number): void {
       if (current === null || index === current) {
         return;
       }
-      changeTo(
-        index,
-        index < current ? TransitionDirection.Left : TransitionDirection.Right,
-      );
+      changeTo(index, directionBetween(current, index));
     });
     navigation.appendChild(button);
   }

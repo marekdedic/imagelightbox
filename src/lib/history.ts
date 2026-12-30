@@ -8,7 +8,10 @@ import {
   setContainerReleaseCallback,
 } from "./container";
 import { addQueryField, getQueryField, removeQueryField } from "./query";
-import { TransitionDirection } from "./TransitionDirection";
+import {
+  directionBetween,
+  type TransitionDirection,
+} from "./TransitionDirection";
 
 /*
  * The galleries share one container, so a history entry of one gallery can only
@@ -126,13 +129,7 @@ function popHistory(): void {
     if (index === currentIndex) {
       return;
     }
-    openGallery.change(
-      index,
-      index > currentIndex
-        ? TransitionDirection.Right
-        : TransitionDirection.Left,
-      true,
-    );
+    openGallery.change(index, directionBetween(currentIndex, index), true);
     return;
   }
   openGallery?.close(true);
