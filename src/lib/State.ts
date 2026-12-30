@@ -18,7 +18,7 @@ import {
   removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
-import { mediaDescription } from "./description";
+import { captionText, mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
@@ -198,12 +198,7 @@ export function State(
       },
       loaded: (): void => {
         if (options.caption) {
-          setCaption(
-            image.dataset["ilb2Caption"] ??
-              image.getElementsByTagName("img").item(0)?.alt ??
-              "",
-            options.animationSpeed,
-          );
+          setCaption(captionText(image), options.animationSpeed);
         }
         const index = targetImages.indexOf(image);
         announcePosition(index);
