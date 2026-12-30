@@ -56,7 +56,7 @@ jobs:
           path: |
             dist
             !dist/webpack-stats.*.json
-            types
+            jquery
             LICENSE
             package.json
             README.md
