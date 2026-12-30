@@ -72,7 +72,7 @@ export function addContainerToDOM(
       }
     : null;
   container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
-  // Read by button.css
+  // Read by button.css and navigation.css
   container.style.setProperty(
     "--ilb-animation-speed",
     `${animationSpeed.toString()}ms`,
