@@ -25,7 +25,8 @@ export interface Navigation {
   previous(): void;
 }
 
-type Listener = [EventTarget, string, EventListener];
+// How far a drag has to go to count as a swipe, in pixels
+const SWIPE_THRESHOLD = 50;
 
 /**
  * Handles clicks and swipes on the element of the media, from now until the returned function is called.
@@ -36,21 +37,22 @@ export function attachGestures(
   navigation: Navigation,
   hooks: GestureHooks,
 ): () => void {
-  const imageElement = media.element();
-  const listeners: Array<Listener> = [];
+  const imageElement: HTMLElement = media.element();
+  const removers: Array<() => void> = [];
   let swipePointer: number | undefined = undefined;
   // A swipe on a leaving item still moves on, but not one the gallery moved on from mid-drag
   let departuresAtStart = 0;
   let swipeStart = 0;
   let swipeDiff = 0;
 
-  function listen(
-    target: EventTarget,
-    type: string,
-    listener: EventListener,
+  function listen<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (e: HTMLElementEventMap[K]) => void,
   ): void {
-    target.addEventListener(type, listener);
-    listeners.push([target, type, listener]);
+    imageElement.addEventListener(type, listener);
+    removers.push(() => {
+      imageElement.removeEventListener(type, listener);
+    });
   }
 
   function cancelSwipe(): void {
@@ -66,16 +68,15 @@ export function attachGestures(
    */
   function addSwipeHandlers(): void {
     // A pen drags an image like a mouse does, which would take the pointer away from the swipe. A mouse, which doesn't swipe, still can.
-    listen(imageElement, "dragstart", (e) => {
+    listen("dragstart", (e) => {
       if (swipePointer !== undefined) {
         e.preventDefault();
       }
     });
     // An item leaving is already transitioning out, so a swipe on it only navigates and leaves its position alone
-    listen(imageElement, "pointerdown", (e) => {
-      const pointerEvent = e as PointerEvent;
+    listen("pointerdown", (e) => {
       // A pen swipes like a finger, as it did when swipes were touch events, which browsers fire for pens too
-      if (pointerEvent.pointerType === "mouse") {
+      if (e.pointerType === "mouse") {
         return;
       }
       if (!hooks.swipeArmed() || !media.swipeable()) {
@@ -87,43 +88,39 @@ export function attachGestures(
         return;
       }
       // First, as it throws for a pointer that isn't on the screen, such as one dispatched by a script
-      imageElement.setPointerCapture(pointerEvent.pointerId);
-      swipePointer = pointerEvent.pointerId;
+      imageElement.setPointerCapture(e.pointerId);
+      swipePointer = e.pointerId;
       departuresAtStart = hooks.departures();
-      swipeStart = pointerEvent.clientX;
+      swipeStart = e.clientX;
       swipeDiff = 0;
       if (!hooks.leaving()) {
         imageElement.style.transitionProperty = "opacity";
       }
     });
-    listen(imageElement, "pointermove", (e) => {
-      const pointerEvent = e as PointerEvent;
-      if (pointerEvent.pointerId !== swipePointer) {
+    listen("pointermove", (e) => {
+      if (e.pointerId !== swipePointer) {
         return;
       }
-      swipeDiff = pointerEvent.clientX - swipeStart;
+      swipeDiff = e.clientX - swipeStart;
       if (!hooks.leaving()) {
         imageElement.style.left = `${swipeDiff.toString()}px`;
       }
     });
-    listen(imageElement, "pointerup", (e) => {
-      if ((e as PointerEvent).pointerId !== swipePointer) {
+    listen("pointerup", (e) => {
+      if (e.pointerId !== swipePointer) {
         return;
       }
       swipePointer = undefined;
       if (!hooks.leaving()) {
         imageElement.style.transitionProperty = "left, opacity";
       }
-      if (
-        (e as PointerEvent).pointerType === "pen" &&
-        Math.abs(swipeDiff) > 50
-      ) {
+      if (e.pointerType === "pen" && Math.abs(swipeDiff) > SWIPE_THRESHOLD) {
         swallowNextClick();
       }
       if (hooks.departures() === departuresAtStart) {
-        if (swipeDiff > 50) {
+        if (swipeDiff > SWIPE_THRESHOLD) {
           navigation.previous();
-        } else if (swipeDiff < -50) {
+        } else if (swipeDiff < -SWIPE_THRESHOLD) {
           navigation.next();
         }
       }
@@ -133,16 +130,16 @@ export function attachGestures(
       }
     });
     // Capture is released after pointerup, so this only ends a swipe that has lost it otherwise
-    for (const type of ["lostpointercapture", "pointercancel"]) {
-      listen(imageElement, type, (e) => {
-        if ((e as PointerEvent).pointerId === swipePointer) {
+    for (const type of ["lostpointercapture", "pointercancel"] as const) {
+      listen(type, (e) => {
+        if (e.pointerId === swipePointer) {
           cancelSwipe();
         }
       });
     }
   }
 
-  listen(imageElement, "click", (e) => {
+  listen("click", (e) => {
     e.stopPropagation();
     if (!media.navigatesOnClick()) {
       return;
@@ -154,7 +151,7 @@ export function attachGestures(
     // From where the image comes to rest, as the incoming one takes clicks while it slides in. The outgoing one may be of another size, so a click near the boundary can still go the other way than its visible image suggests.
     const slideOffset = parseFloat(getComputedStyle(imageElement).left) || 0;
     const xPosRelativeToImage =
-      ((e as MouseEvent).clientX - (imageElement.offsetLeft - slideOffset)) /
+      (e.clientX - (imageElement.offsetLeft - slideOffset)) /
       (imageElement as HTMLImageElement).width;
     if (xPosRelativeToImage <= 1 / 3) {
       navigation.previous();
@@ -165,8 +162,8 @@ export function attachGestures(
   addSwipeHandlers();
 
   return () => {
-    for (const [target, type, listener] of listeners) {
-      target.removeEventListener(type, listener);
+    for (const remove of removers) {
+      remove();
     }
   };
 }
