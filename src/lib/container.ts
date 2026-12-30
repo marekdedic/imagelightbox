@@ -6,8 +6,7 @@
  */
 import "./button.css";
 import "./container.css";
-import { trapFocus } from "./focus-trap";
-import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
+import { Dialog } from "./dialog";
 import { trackPresses } from "./press";
 
 const enum ContainerPhase {
@@ -19,104 +18,22 @@ const enum ContainerPhase {
   Closing = 3,
 }
 
-const container = document.createElement("dialog");
+const dialog = Dialog(isContainerInUse, closeContainerGallery);
+const container = dialog.element;
 container.setAttribute("id", "ilb-container");
 document.body.appendChild(container);
 // As tall as the caption, so that the fullscreen button can be placed above it
 const bottomBar = document.createElement("div");
 bottomBar.setAttribute("id", "ilb-bottom-bar");
-/*
- * Safari < 15.4 and Firefox < 98 have no <dialog>, the element is unknown to
- * them. They get a plain overlay instead, without the top layer and the inert
- * page behind it, so every dialog-only call has to be behind this flag.
- * eslint-plugin-compat can't see calls on a local variable, so it doesn't flag
- * `showModal()` and the like here.
- */
-const modal = typeof container.showModal === "function";
-if (!modal) {
-  container.classList.add("ilb-fallback");
-  // An unknown element has no role of its own, which a <dialog> has
-  container.setAttribute("role", "dialog");
-  container.setAttribute("aria-modal", "true");
-  // To take the focus on opening, as its buttons are added only after that
-  container.setAttribute("tabindex", "-1");
-  // The page behind it isn't inert. Not while the focus is being returned on closing, when the container is still in use.
-  trapFocus(container, () => container.classList.contains("ilb-fallback-open"));
-}
 // Only while the caption is in the container, as a missing element describes nothing
 container.setAttribute("aria-describedby", "ilb-caption");
 let phase = ContainerPhase.Free;
-// What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
-let focusBeforeOpening: Element | null = null;
 // The body that can't be scrolled while a gallery is open, which the page may replace before it is closed
 let lockedBody: HTMLElement | null = null;
 let releaseCallback: (() => void) | null = null;
 let closeLightbox: (() => void) | null = null;
 // Unlike closing, frees the container synchronously
 let releaseLightbox: (() => void) | null = null;
-/*
- * A modal dialog is closed by the browser on a close request (escape, the
- * Android back button). Closing is driven by the lightbox itself instead - on
- * escape by the keyboard navigation. Browsers without
- * `closedby` let the page cancel a close request only once per user
- * activation, so there a repeated one still closes the dialog and the lightbox
- * has to follow.
- */
-container.setAttribute("closedby", "none");
-container.addEventListener("cancel", (e) => {
-  e.preventDefault();
-});
-/*
- * Where `closedby` isn't supported, a cancelled escape keydown makes no close
- * request, so escape doesn't close the dialog there either. Elsewhere the
- * keydown is left alone for the page. Capturing on the window from import on,
- * so that page listeners added later can't hide the keydown.
- */
-const cancelEscape = modal && !("closedBy" in container);
-window.addEventListener(
-  "keydown",
-  (e): void => {
-    if (cancelEscape && isContainerInUse() && e.key === "Escape") {
-      e.preventDefault();
-    }
-  },
-  true,
-);
-container.addEventListener("close", () => {
-  /*
-   * The event is asynchronous, so the lightbox's own closing has already
-   * released the container, and the fullscreen workaround below has already
-   * shown the dialog again.
-   */
-  if (isContainerInUse() && !container.open) {
-    closeLightbox?.();
-  }
-});
-/*
- * WebKit draws the page made fullscreen over the already open modal dialog,
- * leaving only an inert page. Showing the dialog again puts it back on top.
- * Other fullscreen elements (e.g. a video in the lightbox) must stay on top.
- */
-addFullscreenChangeListener((): void => {
-  if (
-    modal &&
-    container.open &&
-    fullscreenElement() === document.documentElement
-  ) {
-    // Closing the dialog moves the focus out of it
-    const focused = document.activeElement;
-    container.close();
-    // Closing also returns the focus to the page, where a focus listener may have destroyed the gallery, or even opened another one
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that close() changes it
-    if (!isContainerInUse() || container.open) {
-      return;
-    }
-    container.showModal();
-    if (focused instanceof HTMLElement && container.contains(focused)) {
-      focused.focus({ preventScroll: true });
-    }
-  }
-});
 
 const isDraggedOut = trackPresses(container, isBackground);
 
@@ -135,18 +52,12 @@ export function addContainerToDOM(
   attachContainer();
   // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
   phase = ContainerPhase.Opening;
-  if (modal) {
-    try {
-      container.showModal();
-    } catch (e) {
-      // Otherwise no gallery could be opened any more
-      phase = ContainerPhase.Free;
-      throw e;
-    }
-  } else {
-    focusBeforeOpening = document.activeElement;
-    container.classList.add("ilb-fallback-open");
-    container.focus({ preventScroll: true });
+  try {
+    dialog.show();
+  } catch (e) {
+    // Otherwise no gallery could be opened any more
+    phase = ContainerPhase.Free;
+    throw e;
   }
   closeLightbox = close;
   releaseLightbox = release;
@@ -229,7 +140,10 @@ export function isContainerOpening(): boolean {
  * then left to finish.
  */
 export function releaseDetachedContainer(): void {
-  if (!container.isConnected || (!isContainerClosing() && hasLostModality())) {
+  if (
+    !container.isConnected ||
+    (!isContainerClosing() && dialog.hasLostModality())
+  ) {
     releaseLightbox?.();
   }
 }
@@ -239,17 +153,7 @@ export function removeContainerFromDOM(): void {
   closeLightbox = null;
   releaseLightbox = null;
   // Returns the focus while the container is still in use, so that a focus listener of the page can't open a gallery ahead of the release callback
-  if (modal) {
-    container.close();
-  } else {
-    container.classList.remove("ilb-fallback-open");
-    const returnFocusTo = focusBeforeOpening;
-    focusBeforeOpening = null;
-    // Unless the page has taken the element away
-    if (returnFocusTo instanceof HTMLElement && returnFocusTo.isConnected) {
-      returnFocusTo.focus({ preventScroll: true });
-    }
-  }
+  dialog.hide();
   container.textContent = "";
   bottomBar.textContent = "";
   lockedBody?.classList.remove("ilb-body");
@@ -280,17 +184,6 @@ function attachContainer(): void {
   if (!container.isConnected) {
     document.body.appendChild(container);
   }
-}
-
-// Removing an open dialog from the document takes it out of the top layer, but leaves it its open attribute
-function hasLostModality(): boolean {
-  return (
-    modal &&
-    container.open &&
-    // Safari < 15.6, Chrome < 105 and Firefox < 103 can't tell
-    CSS.supports("selector(:modal)") &&
-    !container.matches(":modal")
-  );
 }
 
 function isBackground(target: EventTarget | null): boolean {
