@@ -313,6 +313,25 @@ export function State(
     return currentImage === index && !isContainerClosing();
   }
 
+  /**
+   * Returns whether the change is still to be made. A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery, and the entry may have been written only after theirs, which it is then put back to.
+   */
+  function pushChangeToHistory(index: number): boolean {
+    const previousImage = currentImage;
+    pushToHistory(index, set(), images(), dispatching > 0);
+    if (isContainerClosing()) {
+      pushQuitToHistory(true);
+      return false;
+    }
+    if (currentImage === previousImage) {
+      return true;
+    }
+    if (currentImage !== null) {
+      pushToHistory(currentImage, set(), images(), true);
+    }
+    return false;
+  }
+
   function change(
     index: number,
     transitionDirection: TransitionDirection,
@@ -323,23 +342,8 @@ export function State(
       return;
     }
 
-    if (options.history && !skipHistory) {
-      const previousImage = currentImage;
-      pushToHistory(index, set(), images(), dispatching > 0);
-      // A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery
-      if (isContainerClosing()) {
-        // The entry may have been written only after the closing cleaned the URL
-        pushQuitToHistory(true);
-        return;
-      }
-      if (currentImage !== previousImage) {
-        // The entry may have been written only after that of the image moved to
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that pushToHistory() may change it
-        if (currentImage !== null) {
-          pushToHistory(currentImage, set(), images(), true);
-        }
-        return;
-      }
+    if (options.history && !skipHistory && !pushChangeToHistory(index)) {
+      return;
     }
 
     if (options.activity) {
