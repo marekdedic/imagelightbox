@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle } from "./helpers";
+import { expectImage, media, openMiddleImage, settle } from "./helpers";
 
 /*
  * Whether a gesture is left to the page or taken over by the browser (which
@@ -66,13 +66,6 @@ async function imageCentre(page: Page): Promise<[number, number]> {
   });
 }
 
-async function openMiddleImage(page: Page): Promise<void> {
-  await page.goto("/no-viewport.html");
-  await page.getByTestId("quit-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  await settle();
-}
-
 async function pinch(page: Page, distance: number): Promise<void> {
   const [x, y] = await imageCentre(page);
   const spread = (step: number): number => 150 + (distance * step) / 10;
@@ -102,13 +95,13 @@ async function viewportScale(page: Page): Promise<number> {
 }
 
 test("goes to the next image on a swipe to the left", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/no-viewport.html");
   await drag(page, -150);
   await expectImage(page, "images/demo3.jpg");
 });
 
 test("zooms rather than navigates on a pinch", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/no-viewport.html");
   const initialScale = await viewportScale(page);
   await pinch(page, 200);
   await settle();
@@ -117,7 +110,7 @@ test("zooms rather than navigates on a pinch", async ({ page }) => {
 });
 
 test("takes a tap on the image for a click", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/no-viewport.html");
   const [x, y] = await imageCentre(page);
   await gesture(page, [
     { fingers: [[x, y]], type: "start" },
@@ -130,7 +123,7 @@ test("takes a tap on the image for a click", async ({ page }) => {
 test("pans rather than navigates on a drag while zoomed in", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/no-viewport.html");
   await pinch(page, 200);
   const offset = await page.evaluate(() => window.visualViewport?.offsetLeft);
   await drag(page, 150);
@@ -163,7 +156,7 @@ test.describe("with a pen", () => {
   test("goes to the next image on a swipe lifted off the image", async ({
     page,
   }) => {
-    await openMiddleImage(page);
+    await openMiddleImage(page, "/no-viewport.html");
     const [x, y] = await imageCentre(page);
     const below = await media(page).evaluate(
       (image) => image.getBoundingClientRect().bottom + 20,

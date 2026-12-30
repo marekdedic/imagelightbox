@@ -72,6 +72,17 @@ export function media(page: Page): Locator {
 }
 
 /**
+ * The quit gallery is used because it has quitOnEnd disabled, so a swipe in
+ * either direction from the middle image stays inside the gallery.
+ */
+export async function openMiddleImage(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.getByTestId("quit-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await settle();
+}
+
+/**
  * Stands in for the browser moving to history entries with the given URLs, one
  * after another in the same task, which a real Back or Forward cannot do.
  */
