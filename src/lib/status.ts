@@ -15,7 +15,7 @@ let loadingTimer: ReturnType<typeof setTimeout> | undefined = undefined;
  * crowded out by a loading one, so loading is announced only once it takes
  * this long.
  */
-const loadingDelay = 1000;
+const LOADING_DELAY = 1000;
 
 export function addStatusToDOM(): void {
   clearTimeout(loadingTimer);
@@ -29,7 +29,7 @@ export function announceLoading(loadingText: string): void {
   clearTimeout(loadingTimer);
   loadingTimer = setTimeout(() => {
     setStatus(loadingText, "");
-  }, loadingDelay);
+  }, LOADING_DELAY);
 }
 
 // Nothing is loading any more for a lightbox that is closing
