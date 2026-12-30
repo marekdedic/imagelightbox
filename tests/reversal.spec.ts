@@ -26,95 +26,74 @@ async function openAndMark(page: Page, index: number): Promise<void> {
 }
 
 /*
- * Presses the keys in order, each the given time after the previous one, in
- * the same task as it for a time of 0, or once the marked element is partway
- * out, and samples the marked element every frame from the last key on. Done
- * in the page, so that the timing doesn't depend on the round trips of the
- * test. A loaded browser may start a transition late, hence waiting for the
- * element rather than for a time to be partway out.
+ * Moves on from the marked element and, partway through its transition, back to
+ * it, then samples it every frame for the given time. The first sample is from
+ * just before moving back. The transition is moved to that point rather than
+ * waited for, and all in one task, so that a loaded browser can't finish it or
+ * remove the element first.
  */
-async function pressAndSample(
+async function reverseAndSample(
   page: Page,
-  keys: Array<[string, "partway" | number]>,
   duration: number,
 ): Promise<Array<Sample>> {
-  return page.evaluate(
-    async ({ duration: sampleFor, keys: steps }) => {
-      const element = document.querySelector<HTMLElement>("[data-marked]");
-      if (element === null) {
-        throw new Error("No element is marked");
+  return page.evaluate(async (sampleFor) => {
+    const element = document.querySelector<HTMLElement>("[data-marked]");
+    if (element === null) {
+      throw new Error("No element is marked");
+    }
+    const press = (key: string): void => {
+      for (const type of ["keydown", "keyup"]) {
+        document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, key }));
       }
-      for (const [key, delay] of steps) {
-        if (delay === "partway") {
-          // eslint-disable-next-line no-await-in-loop -- The keys are pressed one after another
-          await new Promise<void>((resolve) => {
-            const check = (): void => {
-              // Also once it is gone, which a browser too loaded to render it before its view is removed leaves to the assertions
-              if (
-                !element.isConnected ||
-                parseFloat(getComputedStyle(element).opacity) < 0.7
-              ) {
-                resolve();
-              } else {
-                requestAnimationFrame(check);
-              }
-            };
-            check();
-          });
-        } else if (delay > 0) {
-          // eslint-disable-next-line no-await-in-loop -- The keys are pressed one after another
-          await new Promise((resolve) => {
-            setTimeout(resolve, delay);
-          });
-        }
-        for (const type of ["keydown", "keyup"]) {
-          document.dispatchEvent(
-            new KeyboardEvent(type, { bubbles: true, key }),
-          );
-        }
-      }
-      const samples: Array<Sample> = [];
-      const end = performance.now() + sampleFor;
-      return new Promise<Array<Sample>>((resolve) => {
-        const sample = (): void => {
-          const style = getComputedStyle(element);
-          samples.push({
-            connected: element.isConnected,
-            left: parseFloat(style.left) || 0,
-            opacity: parseFloat(style.opacity),
-          });
-          if (performance.now() < end) {
-            requestAnimationFrame(sample);
-          } else {
-            resolve(samples);
-          }
-        };
-        sample();
+    };
+    const samples: Array<Sample> = [];
+    const sample = (): void => {
+      const style = getComputedStyle(element);
+      samples.push({
+        connected: element.isConnected,
+        left: parseFloat(style.left) || 0,
+        opacity: parseFloat(style.opacity),
       });
-    },
-    { duration, keys },
-  );
+    };
+    press("ArrowRight");
+    for (const transition of element.getAnimations()) {
+      transition.currentTime = 300;
+    }
+    sample();
+    press("ArrowLeft");
+    const end = performance.now() + sampleFor;
+    return new Promise<Array<Sample>>((resolve) => {
+      const sampleFrame = (): void => {
+        sample();
+        if (performance.now() < end) {
+          requestAnimationFrame(sampleFrame);
+        } else {
+          resolve(samples);
+        }
+      };
+      sampleFrame();
+    });
+  }, duration);
 }
 
 test("brings an item back from where it is when shown again while fading out", async ({
   page,
 }) => {
   await openAndMark(page, 1);
-  const samples = await pressAndSample(
-    page,
-    [
-      ["ArrowRight", 0],
-      ["ArrowLeft", "partway"],
-    ],
-    1300,
-  );
+  // Longer than the transition, after which the element would be removed
+  const samples = await reverseAndSample(page, 1300);
   expect(samples.every((s) => s.connected)).toBe(true);
   // Part of the way out when it is shown again
-  expect(samples[0].opacity).toBeGreaterThan(0.05);
-  expect(samples[0].opacity).toBeLessThan(0.95);
-  // It goes on fading until it is taken over, a task after the key, and then turns back rather than starting again from nothing
+  const [{ left, opacity }] = samples;
+  expect(opacity).toBeGreaterThan(0.05);
+  expect(opacity).toBeLessThan(0.95);
+  expect(Math.abs(left)).toBeGreaterThan(5);
+  // It turns back from there, rather than starting again from nothing or going on
   expect(Math.min(...samples.map((s) => s.opacity))).toBeGreaterThan(
-    Math.max(0.05, samples[0].opacity - 0.2),
+    opacity - 0.05,
+  );
+  expect(Math.max(...samples.map((s) => Math.abs(s.left)))).toBeLessThan(
+    Math.abs(left) + 5,
   );
   // Waited for, as a loaded browser may not have finished by the end of the samples
   await expect(media(page)).toHaveCount(1);
@@ -125,14 +104,7 @@ test("brings an item back from where it is when shown again while fading out", a
 
 test("closes while an item is coming back", async ({ page }) => {
   await openAndMark(page, 1);
-  await pressAndSample(
-    page,
-    [
-      ["ArrowRight", 0],
-      ["ArrowLeft", "partway"],
-    ],
-    200,
-  );
+  await reverseAndSample(page, 200);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(media(page)).toHaveCount(0);
