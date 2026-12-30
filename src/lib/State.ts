@@ -34,7 +34,7 @@ import {
   addKeyboardNavigation,
   removeKeyboardNavigation,
 } from "./keyboard-navigation";
-import { claimLink, releaseLink } from "./link";
+import { claimLink, isMediaLink, releaseLink } from "./link";
 import { MediaCache } from "./MediaCache";
 import {
   addNavigationItems,
@@ -492,18 +492,9 @@ export function State(
     if (destroyed) {
       return;
     }
-    const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
     const validImages = Array.from(new Set(newImages))
       .filter((x) => !targetImages.includes(x))
-      .filter(
-        (element): boolean =>
-          element.tagName.toLowerCase() === "a" &&
-          ((options.allowedTypes === ""
-            ? element.href !== ""
-            : allowedTypesRegex.test(element.pathname)) ||
-            element.dataset["ilb2Srcset"] !== undefined ||
-            element.dataset["ilb2Video"] !== undefined),
-      );
+      .filter((x) => isMediaLink(x, options.allowedTypes));
     const previousCount = targetImages.length;
     mediaCache.add(validImages);
     targetImages.push(...validImages);

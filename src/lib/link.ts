@@ -43,6 +43,28 @@ export function claimLink(link: HTMLAnchorElement): void {
   claims.set(link, { added, galleries: 1 });
 }
 
+/**
+ * Whether the lightbox can open what the link points to. The allowed types are file extensions separated by |, of which an empty string allows any.
+ */
+export function isMediaLink(
+  link: HTMLAnchorElement,
+  allowedTypes: string,
+): boolean {
+  // The page may pass any elements from JavaScript
+  if (link.tagName.toLowerCase() !== "a") {
+    return false;
+  }
+  if (
+    link.dataset["ilb2Srcset"] !== undefined ||
+    link.dataset["ilb2Video"] !== undefined
+  ) {
+    return true;
+  }
+  return allowedTypes === ""
+    ? link.href !== ""
+    : new RegExp(`\\.(${allowedTypes})$`, "iu").test(link.pathname);
+}
+
 export function releaseLink(link: HTMLAnchorElement): void {
   const claim = claims.get(link);
   if (claim === undefined || --claim.galleries > 0) {
