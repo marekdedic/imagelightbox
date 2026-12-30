@@ -6,7 +6,9 @@
  */
 import "./button.css";
 import "./container.css";
+import { trapFocus } from "./focus-trap";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
+import { trackPresses } from "./press";
 
 const enum ContainerPhase {
   Free = 0,
@@ -38,6 +40,8 @@ if (!modal) {
   container.setAttribute("aria-modal", "true");
   // To take the focus on opening, as its buttons are added only after that
   container.setAttribute("tabindex", "-1");
+  // The page behind it isn't inert. Not while the focus is being returned on closing, when the container is still in use.
+  trapFocus(container, () => container.classList.contains("ilb-fallback-open"));
 }
 // Only while the caption is in the container, as a missing element describes nothing
 container.setAttribute("aria-describedby", "ilb-caption");
@@ -78,67 +82,6 @@ window.addEventListener(
   },
   true,
 );
-/*
- * The page behind the fallback overlay isn't inert, so focus that lands on it
- * is brought back, as a modal dialog keeps it: on Tab past an end of the
- * overlay, around to its other end, and after a skip over its buttons (Safari
- * doesn't tab to them by default) or a page script focusing the page, to its
- * start. Tabbing inside the overlay is left to the browser.
- */
-// Also what the page may add to the lightbox, e.g. from an ilb:start listener
-const focusableSelector = [
-  "a[href]",
-  "area[href]",
-  "audio[controls]",
-  "button",
-  "iframe",
-  "input",
-  "select",
-  "textarea",
-  "video[controls]",
-  "[contenteditable]",
-  "[tabindex]",
-]
-  .map((selector) => `${selector}:not([tabindex="-1"])`)
-  .join(", ");
-// The direction of the last Tab, which focus leaving the overlay came from
-let tabbedBackwards = false;
-window.addEventListener(
-  "keydown",
-  (e): void => {
-    if (e.key === "Tab") {
-      tabbedBackwards = e.shiftKey;
-    }
-  },
-  true,
-);
-document.addEventListener(
-  "focusin",
-  (e): void => {
-    if (
-      // Not while the focus is being returned on closing, when the container is still in use
-      !container.classList.contains("ilb-fallback-open") ||
-      (e.target instanceof Node && container.contains(e.target))
-    ) {
-      return;
-    }
-    const focusable = Array.from(
-      container.querySelectorAll<HTMLElement>(focusableSelector),
-    );
-    if (tabbedBackwards) {
-      focusable.reverse();
-    }
-    // Disabled or hidden ones don't take the focus
-    for (const element of focusable) {
-      element.focus({ preventScroll: true });
-      if (document.activeElement === element) {
-        return;
-      }
-    }
-    container.focus({ preventScroll: true });
-  },
-  true,
-);
 container.addEventListener("close", () => {
   /*
    * The event is asynchronous, so the lightbox's own closing has already
@@ -175,31 +118,7 @@ addFullscreenChangeListener((): void => {
   }
 });
 
-/*
- * A click whose press and release were on different elements goes to their
- * closest common ancestor, past the elements that would have stopped it. Both
- * are listened to while capturing, so that the page can't hide them. Firefox
- * hides a press on the native controls of a video, but not its release
- * elsewhere, so a release without a press counts as dragged out too.
- */
-let pressTarget: EventTarget | null = null;
-let draggedOut = false;
-container.addEventListener(
-  "pointerdown",
-  (e): void => {
-    pressTarget = e.target;
-    draggedOut = false;
-  },
-  true,
-);
-container.addEventListener(
-  "pointerup",
-  (e): void => {
-    draggedOut = pressTarget !== e.target && !isBackground(pressTarget);
-    pressTarget = null;
-  },
-  true,
-);
+const isDraggedOut = trackPresses(container, isBackground);
 
 // A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
 let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
@@ -236,8 +155,7 @@ export function addContainerToDOM(
   container.onclick = attachOnclick
     ? (e): void => {
         e.stopPropagation();
-        // A click made by a script has no press, the last one belongs to an earlier click
-        if (!e.isTrusted || !draggedOut) {
+        if (!isDraggedOut(e)) {
           close();
         }
       }
