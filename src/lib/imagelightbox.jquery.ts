@@ -59,21 +59,16 @@ $.fn.imageLightbox = function (opts?: Partial<ILBOptions>): JQuery {
 $.event.special["ilb2:error"] = { bindType: "error", delegateType: "error" };
 
 const doc = $(document);
-doc.on("ilb:start", (e) => {
-  $("#ilb-container").trigger("start.ilb2", e.target);
-});
-doc.on("ilb:quit", () => {
-  $("#ilb-container").trigger("quit.ilb2");
-});
-doc.on("ilb:loaded", () => {
-  $("#ilb-container").trigger("loaded.ilb2");
-});
-doc.on("ilb:previous", (e) => {
-  $("#ilb-container").trigger("previous.ilb2", e.target);
-});
-doc.on("ilb:next", (e) => {
-  $("#ilb-container").trigger("next.ilb2", e.target);
-});
+for (const type of ["start", "previous", "next"]) {
+  doc.on(`ilb:${type}`, (e) => {
+    $("#ilb-container").trigger(`${type}.ilb2`, e.target);
+  });
+}
+for (const type of ["quit", "loaded"]) {
+  doc.on(`ilb:${type}`, () => {
+    $("#ilb-container").trigger(`${type}.ilb2`);
+  });
+}
 doc.on("ilb:error", (e) => {
   $("#ilb-container").trigger("ilb2:error.ilb2", e.detail);
 });
