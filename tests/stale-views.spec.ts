@@ -3,13 +3,12 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   expectImage,
+  holdImage,
   media,
   recordedEvents,
   recordEvents,
   settle,
 } from "./helpers";
-
-type Outcome = "fail" | "load";
 
 test.beforeEach(async ({ page }) => {
   await recordEvents(page, ["ilb:error", "ilb:loaded", "ilb:quit"]);
@@ -23,28 +22,6 @@ async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
   await media(page).click({
     position: { x: side === "left" ? 5 : box.width - 5, y: box.height / 2 },
   });
-}
-
-/*
- * Requests for the image are held until the returned function is called, so
- * that the lightbox can be driven while the image is still loading.
- */
-async function holdImage(
-  page: Page,
-  src: string,
-): Promise<(outcome: Outcome) => void> {
-  let release: (outcome: Outcome) => void = () => undefined;
-  const released = new Promise<Outcome>((resolve) => {
-    release = resolve;
-  });
-  await page.route(`**/${src}`, async (route) => {
-    if ((await released) === "load") {
-      await route.continue();
-    } else {
-      await route.abort();
-    }
-  });
-  return release;
 }
 
 async function openProgrammatic(page: Page, index: number): Promise<void> {

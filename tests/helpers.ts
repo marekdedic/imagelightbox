@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+type Outcome = "fail" | "load";
+
 interface WithEvents {
   ilbEvents: Array<string>;
 }
@@ -27,6 +29,30 @@ export async function expectImage(page: Page, src: string): Promise<void> {
       ),
     )
     .toStrictEqual([src]);
+}
+
+/**
+ * Requests for the image are held until the returned function is called, so
+ * that the lightbox can be driven while the image is still loading.
+ */
+export async function holdImage(
+  page: Page,
+  src: string,
+): Promise<(outcome?: Outcome) => void> {
+  let release: (outcome?: Outcome) => void = () => undefined;
+  const released = new Promise<Outcome>((resolve) => {
+    release = (outcome = "load"): void => {
+      resolve(outcome);
+    };
+  });
+  await page.route(`**/${src}`, async (route) => {
+    if ((await released) === "load") {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  return release;
 }
 
 /**
