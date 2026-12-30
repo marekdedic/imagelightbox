@@ -8,6 +8,15 @@ import "./button.css";
 import "./container.css";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 
+const enum ContainerPhase {
+  Free = 0,
+  // Its gallery is only being opened, and code of the page that runs in between may still close or destroy it
+  Opening = 1,
+  Open = 2,
+  // From the start of the closing transition until it has finished
+  Closing = 3,
+}
+
 const container = document.createElement("dialog");
 container.setAttribute("id", "ilb-container");
 document.body.appendChild(container);
@@ -32,12 +41,7 @@ if (!modal) {
 }
 // Only while the caption is in the container, as a missing element describes nothing
 container.setAttribute("aria-describedby", "ilb-caption");
-// From opening until the closing transition has finished
-let inUse = false;
-// While its gallery is only being opened, when code of the page that runs in between may still close or destroy it
-let opening = false;
-// From the start of the closing transition until it has finished
-let closing = false;
+let phase = ContainerPhase.Free;
 // What had the focus before the fallback overlay was opened, which a modal dialog remembers on its own
 let focusBeforeOpening: Element | null = null;
 // The body that can't be scrolled while a gallery is open, which the page may replace before it is closed
@@ -68,7 +72,7 @@ const cancelEscape = modal && !("closedBy" in container);
 window.addEventListener(
   "keydown",
   (e): void => {
-    if (cancelEscape && inUse && e.key === "Escape") {
+    if (cancelEscape && isContainerInUse() && e.key === "Escape") {
       e.preventDefault();
     }
   },
@@ -141,7 +145,7 @@ container.addEventListener("close", () => {
    * released the container, and the fullscreen workaround below has already
    * shown the dialog again.
    */
-  if (inUse && !container.open) {
+  if (isContainerInUse() && !container.open) {
     closeLightbox?.();
   }
 });
@@ -161,7 +165,7 @@ addFullscreenChangeListener((): void => {
     container.close();
     // Closing also returns the focus to the page, where a focus listener may have destroyed the gallery, or even opened another one
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that close() changes it
-    if (!inUse || container.open) {
+    if (!isContainerInUse() || container.open) {
       return;
     }
     container.showModal();
@@ -211,15 +215,13 @@ export function addContainerToDOM(
   container.classList.remove("ilb-overlay");
   attachContainer();
   // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
-  inUse = true;
-  opening = true;
+  phase = ContainerPhase.Opening;
   if (modal) {
     try {
       container.showModal();
     } catch (e) {
       // Otherwise no gallery could be opened any more
-      inUse = false;
-      opening = false;
+      phase = ContainerPhase.Free;
       throw e;
     }
   } else {
@@ -265,7 +267,7 @@ export function darkenOverlay(): void {
  * opening to be abandoned, and would otherwise run once the gallery is closed.
  */
 export function finishContainerOpening(): void {
-  opening = false;
+  phase = ContainerPhase.Open;
   releaseCallback = null;
 }
 
@@ -282,12 +284,12 @@ export function getContainer(): HTMLElement {
 }
 
 export function isContainerClosing(): boolean {
-  return closing;
+  return phase === ContainerPhase.Closing;
 }
 
 // Whether the page has removed it along with its old body, while a gallery was using it
 export function isContainerDetached(): boolean {
-  return inUse && !container.isConnected;
+  return isContainerInUse() && !container.isConnected;
 }
 
 /*
@@ -295,11 +297,11 @@ export function isContainerDetached(): boolean {
  * at a time - in the fallback, the page behind the lightbox isn't inert.
  */
 export function isContainerInUse(): boolean {
-  return inUse;
+  return phase !== ContainerPhase.Free;
 }
 
 export function isContainerOpening(): boolean {
-  return opening;
+  return phase === ContainerPhase.Opening;
 }
 
 /*
@@ -309,7 +311,7 @@ export function isContainerOpening(): boolean {
  * then left to finish.
  */
 export function releaseDetachedContainer(): void {
-  if (!container.isConnected || (!closing && hasLostModality())) {
+  if (!container.isConnected || (!isContainerClosing() && hasLostModality())) {
     releaseLightbox?.();
   }
 }
@@ -334,9 +336,7 @@ export function removeContainerFromDOM(): void {
   bottomBar.textContent = "";
   lockedBody?.classList.remove("ilb-body");
   lockedBody = null;
-  inUse = false;
-  opening = false;
-  closing = false;
+  phase = ContainerPhase.Free;
   const callback = releaseCallback;
   releaseCallback = null;
   callback?.();
@@ -350,7 +350,7 @@ export function setContainerReleaseCallback(
 }
 
 export function transitionOutContainer(): void {
-  closing = true;
+  phase = ContainerPhase.Closing;
   // So that ilb:quit bubbles to the document
   attachContainer();
   clearTimeout(fadeIn);
