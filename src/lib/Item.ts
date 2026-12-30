@@ -61,16 +61,17 @@ export function Item(
   let swipeArmed = false;
   let cancelLoading: (() => void) | undefined = undefined;
   let detachGestures: (() => void) | undefined = undefined;
-  // Counts the loads started, so that the result of an earlier one, already on its way, is told apart
-  let loads = 0;
   // Counts the times it started to leave, so that a swipe can tell whether it did since the swipe began
   let departures = 0;
   const containerElement = document.createElement("div");
   containerElement.classList.add("ilb-image-container");
 
-  function setTimer(callback: () => void): void {
+  function setTimer(
+    callback: () => void,
+    delay: number = options.animationSpeed,
+  ): void {
     clearTimeout(timer);
-    timer = setTimeout(callback, options.animationSpeed);
+    timer = setTimeout(callback, delay);
   }
 
   function transitionIn(element: HTMLElement): void {
@@ -106,25 +107,14 @@ export function Item(
 
   function load(direction: TransitionDirection): void {
     const loading = mediaCache.get(link);
-    const attempt = ++loads;
     media = loading;
     phase = ItemPhase.Loading;
-    // Set straight away, so that a failure overtaken by a load before it is handled isn't reported
-    let hasLoaded = false;
-    /*
-     * Deferred, so that the gallery has made this item its current one before it hears back, even from media that has already settled.
-     */
+    // Deferred, so that the gallery has made this item its current one before it hears back, even from media that has already settled. A load replaces a failure that hasn't been handled yet.
     cancelLoading = loading.onSettled((loaded) => {
-      if (loaded) {
-        hasLoaded = true;
-      }
-      setTimeout(() => {
-        if (phase !== ItemPhase.Loading || attempt !== loads) {
-          return;
-        }
+      setTimer(() => {
         if (loaded) {
           show(loading, direction);
-        } else if (!hasLoaded) {
+        } else {
           events.failed(loading.element());
         }
       }, 0);
