@@ -1,3 +1,13 @@
+/*
+ * The z-indices of everything in the lightbox, from the bottom:
+ *  9998 the container itself, only in browsers without <dialog>
+ *  9999 an image that is leaving
+ * 10000 the image
+ * 10001 the caption and the navigation
+ * 10002 the buttons
+ * 10003 the activity indicator
+ */
+
 #ilb-container {
   border: none;
   height: 100%;
