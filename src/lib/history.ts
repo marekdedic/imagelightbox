@@ -42,15 +42,8 @@ let writing = false;
 export function openHistory(
   gallery: Pick<HistoryGallery, "images" | "open" | "set">,
 ): void {
-  if (getSetField() !== gallery.set()) {
-    return;
-  }
-  const id = getQueryField("imageLightboxIndex");
-  if (id === undefined) {
-    return;
-  }
-  const index = resolveIndex(gallery.images(), id);
-  if (index === null) {
+  const resolved = resolveEntry([gallery]);
+  if (resolved === null) {
     return;
   }
   // One that is still opening may have been destroyed by the code calling this, but releases the container only later
@@ -60,7 +53,7 @@ export function openHistory(
       openHistory(gallery);
     });
   } else {
-    gallery.open(index, true);
+    gallery.open(resolved.index, true);
   }
 }
 
@@ -94,7 +87,7 @@ function getSetField(): string | undefined {
 }
 
 function isEntryOpen(): boolean {
-  const target = resolveEntry()?.target;
+  const target = resolveEntry(galleries)?.target;
   return (
     target !== undefined &&
     target.currentImage() !== null &&
@@ -104,7 +97,7 @@ function isEntryOpen(): boolean {
 
 // Finds the gallery anew, as a listener of ilb:quit may have destroyed the one found before closing
 function openEntry(): void {
-  const resolved = resolveEntry();
+  const resolved = resolveEntry(galleries);
   resolved?.target.open(resolved.index, true);
 }
 
@@ -121,7 +114,12 @@ function popHistory(): void {
   const openGallery = galleries.find(
     (gallery) => gallery.currentImage() !== null && !isContainerClosing(),
   );
-  const resolved = resolveEntry(openGallery);
+  // The open one first, so that an entry of a shared set name changes its image instead of closing it
+  const resolved = resolveEntry(
+    openGallery === undefined
+      ? galleries
+      : [openGallery, ...galleries.filter((other) => other !== openGallery)],
+  );
 
   if (resolved !== null && resolved.target === openGallery) {
     const { index } = resolved;
@@ -153,14 +151,27 @@ function popHistory(): void {
   }
 }
 
-function resolveEntry(
-  openGallery?: HistoryGallery,
-): { index: number; target: HistoryGallery } | null {
-  return resolveTarget(
-    getQueryField("imageLightboxIndex"),
-    getSetField(),
-    openGallery,
-  );
+/*
+ * A set name belongs to one gallery (warnIfSetShared warns otherwise).
+ * If several share one anyway, the first candidate that has the image wins.
+ */
+function resolveEntry<T extends Pick<HistoryGallery, "images" | "set">>(
+  candidates: Array<T>,
+): { index: number; target: T } | null {
+  const id = getQueryField("imageLightboxIndex");
+  if (id === undefined) {
+    return null;
+  }
+  const set = getSetField();
+  for (const target of candidates) {
+    if (target.set() === set) {
+      const index = resolveIndex(target.images(), id);
+      if (index !== null) {
+        return { index, target };
+      }
+    }
+  }
+  return null;
 }
 
 function resolveIndex(
@@ -173,35 +184,6 @@ function resolveIndex(
   }
   const parsed = parseIndex(id);
   return parsed !== null && parsed < images.length ? parsed : null;
-}
-
-/*
- * A set name belongs to one gallery (warnIfSetShared warns otherwise).
- * If several share one anyway, the open one wins if it has the image, so that
- * the entry changes its image instead of closing it. Otherwise the first one
- * created that has the image wins, as it does when the page is loaded.
- */
-function resolveTarget(
-  id: string | undefined,
-  set: string | undefined,
-  openGallery: HistoryGallery | undefined,
-): { index: number; target: HistoryGallery } | null {
-  if (id === undefined) {
-    return null;
-  }
-  const candidates =
-    openGallery === undefined
-      ? galleries
-      : [openGallery, ...galleries.filter((other) => other !== openGallery)];
-  for (const target of candidates) {
-    if (target.set() === set) {
-      const index = resolveIndex(target.images(), id);
-      if (index !== null) {
-        return { index, target };
-      }
-    }
-  }
-  return null;
 }
 
 window.addEventListener("popstate", (): void => {

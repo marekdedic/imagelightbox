@@ -20,6 +20,7 @@
   margin: 0.3rem;
   border-radius: 50%;
   cursor: pointer;
+  transition: background-color var(--ilb-animation-speed, 0s) ease;
 }
 
 .ilb-navigation button:hover,
