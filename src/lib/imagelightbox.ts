@@ -102,13 +102,7 @@ export class ImageLightbox {
   }
 
   public openHistory(): void {
-    openHistory(
-      this.s.set(),
-      this.s.images(),
-      (index: number, skipHistory?: boolean) => {
-        this.s.open(index, skipHistory);
-      },
-    );
+    openHistory(this.s);
   }
 
   public previous(): void {

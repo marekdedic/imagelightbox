@@ -35,19 +35,18 @@ const galleries: Array<HistoryGallery> = [];
 // While an entry is being written, when a router wrapping pushState may dispatch a popstate of its own
 let writing = false;
 
+// Also for a gallery without history, which isn't registered
 export function openHistory(
-  set: string,
-  images: Array<HTMLAnchorElement>,
-  open: (index: number, skipHistory?: boolean) => void,
+  gallery: Pick<HistoryGallery, "images" | "open" | "set">,
 ): void {
-  if (getSetField() !== set) {
+  if (getSetField() !== gallery.set()) {
     return;
   }
   const id = getQueryField("imageLightboxIndex");
   if (id === undefined) {
     return;
   }
-  const index = resolveIndex(images, id);
+  const index = resolveIndex(gallery.images(), id);
   if (index === null) {
     return;
   }
@@ -55,10 +54,10 @@ export function openHistory(
   if (isContainerClosing() || isContainerOpening()) {
     // Read the URL again once the container is released, in case it has changed.
     setContainerReleaseCallback(() => {
-      openHistory(set, images, open);
+      openHistory(gallery);
     });
   } else {
-    open(index, true);
+    gallery.open(index, true);
   }
 }
 
