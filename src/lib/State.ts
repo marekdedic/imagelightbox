@@ -309,6 +309,13 @@ export function State(
     }
   }
 
+  function indicateLoading(): void {
+    if (options.activity) {
+      addActivityIndicatorToDOM();
+      announceLoading(options.labels.loading);
+    }
+  }
+
   function isCurrent(index: number): boolean {
     return currentImage === index && !isContainerClosing();
   }
@@ -346,10 +353,7 @@ export function State(
       return;
     }
 
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-      announceLoading(options.labels.loading);
-    }
+    indicateLoading();
     changeNavigationCurrent(index);
 
     items[currentImage].leave(transitionDirection);
@@ -397,6 +401,35 @@ export function State(
     step(TransitionDirection.Right);
   }
 
+  // In the order of the tab sequence
+  function addButtons(): void {
+    if (options.button) {
+      addCloseButtonToDOM(close, options.labels.close);
+    }
+    if (options.arrows) {
+      addArrowsToDOM(
+        previous,
+        next,
+        options.labels.previous,
+        options.labels.next,
+      );
+    }
+    if (options.fullscreen && fullscreenEnabled) {
+      addFullscreenButtonToDOM(options.labels.fullscreen);
+    }
+  }
+
+  /**
+   * Frees the container of a gallery closed or destroyed while it was being opened. Only closing it cleans the URL, as destroying it leaves the URL alone.
+   */
+  function abandonOpening(inURL: boolean): void {
+    transitionOutContainer();
+    if (closedWhileOpening && options.history && inURL) {
+      pushQuitToHistory(true);
+    }
+    removeContainerFromDOM();
+  }
+
   function open(index: number, skipHistory = false): void {
     // First, as a listener of ilb:quit may open or destroy a gallery
     releaseDetachedContainer();
@@ -427,36 +460,14 @@ export function State(
     // By a focus listener, or by a navigate listener or a router wrapping pushState
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
     if (destroyed || closedWhileOpening) {
-      transitionOutContainer();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
-      if (closedWhileOpening && options.history && inURL) {
-        pushQuitToHistory(true);
-      }
-      removeContainerFromDOM();
+      abandonOpening(inURL);
       return;
     }
     finishContainerOpening();
     addStatusToDOM();
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-      announceLoading(options.labels.loading);
-    }
+    indicateLoading();
     addKeyboardNavigation(options, close, previous, next);
-    // In the order of the tab sequence
-    if (options.button) {
-      addCloseButtonToDOM(close, options.labels.close);
-    }
-    if (options.arrows) {
-      addArrowsToDOM(
-        previous,
-        next,
-        options.labels.previous,
-        options.labels.next,
-      );
-    }
-    if (options.fullscreen && fullscreenEnabled) {
-      addFullscreenButtonToDOM(options.labels.fullscreen);
-    }
+    addButtons();
     if (options.overlay) {
       darkenOverlay();
     }
