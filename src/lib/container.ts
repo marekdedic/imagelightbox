@@ -6,6 +6,7 @@
  */
 import "./button.css";
 import "./container.css";
+import { trapFocus } from "./focus-trap";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 
 const enum ContainerPhase {
@@ -38,6 +39,8 @@ if (!modal) {
   container.setAttribute("aria-modal", "true");
   // To take the focus on opening, as its buttons are added only after that
   container.setAttribute("tabindex", "-1");
+  // The page behind it isn't inert. Not while the focus is being returned on closing, when the container is still in use.
+  trapFocus(container, () => container.classList.contains("ilb-fallback-open"));
 }
 // Only while the caption is in the container, as a missing element describes nothing
 container.setAttribute("aria-describedby", "ilb-caption");
@@ -75,67 +78,6 @@ window.addEventListener(
     if (cancelEscape && isContainerInUse() && e.key === "Escape") {
       e.preventDefault();
     }
-  },
-  true,
-);
-/*
- * The page behind the fallback overlay isn't inert, so focus that lands on it
- * is brought back, as a modal dialog keeps it: on Tab past an end of the
- * overlay, around to its other end, and after a skip over its buttons (Safari
- * doesn't tab to them by default) or a page script focusing the page, to its
- * start. Tabbing inside the overlay is left to the browser.
- */
-// Also what the page may add to the lightbox, e.g. from an ilb:start listener
-const focusableSelector = [
-  "a[href]",
-  "area[href]",
-  "audio[controls]",
-  "button",
-  "iframe",
-  "input",
-  "select",
-  "textarea",
-  "video[controls]",
-  "[contenteditable]",
-  "[tabindex]",
-]
-  .map((selector) => `${selector}:not([tabindex="-1"])`)
-  .join(", ");
-// The direction of the last Tab, which focus leaving the overlay came from
-let tabbedBackwards = false;
-window.addEventListener(
-  "keydown",
-  (e): void => {
-    if (e.key === "Tab") {
-      tabbedBackwards = e.shiftKey;
-    }
-  },
-  true,
-);
-document.addEventListener(
-  "focusin",
-  (e): void => {
-    if (
-      // Not while the focus is being returned on closing, when the container is still in use
-      !container.classList.contains("ilb-fallback-open") ||
-      (e.target instanceof Node && container.contains(e.target))
-    ) {
-      return;
-    }
-    const focusable = Array.from(
-      container.querySelectorAll<HTMLElement>(focusableSelector),
-    );
-    if (tabbedBackwards) {
-      focusable.reverse();
-    }
-    // Disabled or hidden ones don't take the focus
-    for (const element of focusable) {
-      element.focus({ preventScroll: true });
-      if (document.activeElement === element) {
-        return;
-      }
-    }
-    container.focus({ preventScroll: true });
   },
   true,
 );
