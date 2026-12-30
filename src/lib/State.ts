@@ -23,6 +23,7 @@ import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
   type HistoryGallery,
+  pushChangeToHistory,
   pushQuitToHistory,
   pushToHistory,
   registerHistoryGallery,
@@ -254,7 +255,7 @@ export function State(
       addActivityIndicatorToDOM();
     }
 
-    if (options.history && !skipHistory) {
+    if (historyGallery !== null && !skipHistory) {
       pushQuitToHistory(dispatching > 0);
     }
 
@@ -320,25 +321,6 @@ export function State(
     return currentImage === index && !isContainerClosing();
   }
 
-  /**
-   * Returns whether the change is still to be made. A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery, and the entry may have been written only after theirs, which it is then put back to.
-   */
-  function pushChangeToHistory(index: number): boolean {
-    const previousImage = currentImage;
-    pushToHistory(index, set(), images(), dispatching > 0);
-    if (isContainerClosing()) {
-      pushQuitToHistory(true);
-      return false;
-    }
-    if (currentImage === previousImage) {
-      return true;
-    }
-    if (currentImage !== null) {
-      pushToHistory(currentImage, set(), images(), true);
-    }
-    return false;
-  }
-
   function change(
     index: number,
     transitionDirection: TransitionDirection,
@@ -349,7 +331,11 @@ export function State(
       return;
     }
 
-    if (options.history && !skipHistory && !pushChangeToHistory(index)) {
+    if (
+      historyGallery !== null &&
+      !skipHistory &&
+      !pushChangeToHistory(historyGallery, index, dispatching > 0)
+    ) {
       return;
     }
 
@@ -424,7 +410,7 @@ export function State(
    */
   function abandonOpening(inURL: boolean): void {
     transitionOutContainer();
-    if (closedWhileOpening && options.history && inURL) {
+    if (closedWhileOpening && historyGallery !== null && inURL) {
       pushQuitToHistory(true);
     }
     removeContainerFromDOM();
@@ -452,9 +438,14 @@ export function State(
     );
     let inURL = skipHistory;
     // A focus listener of the page may have abandoned the opening while the dialog was being shown
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that addContainerToDOM() may change it
-    if (options.history && !skipHistory && !destroyed && !closedWhileOpening) {
-      pushToHistory(index, set(), images());
+    if (
+      historyGallery !== null &&
+      !skipHistory &&
+      !destroyed &&
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that addContainerToDOM() may change it
+      !closedWhileOpening
+    ) {
+      pushToHistory(historyGallery, index);
       inURL = true;
     }
     // By a focus listener, or by a navigate listener or a router wrapping pushState
@@ -521,7 +512,11 @@ export function State(
       claimLink(image);
       image.addEventListener("click", onLinkClick);
     }
-    if (options.history && previousCount === 0 && targetImages.length > 0) {
+    if (
+      historyGallery !== null &&
+      previousCount === 0 &&
+      targetImages.length > 0
+    ) {
       warnIfSetShared(set());
     }
     /*
