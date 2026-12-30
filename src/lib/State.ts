@@ -34,7 +34,7 @@ import {
   addKeyboardNavigation,
   removeKeyboardNavigation,
 } from "./keyboard-navigation";
-import { claimLink, releaseLink } from "./link";
+import { claimLink, isMediaLink, releaseLink } from "./link";
 import { MediaCache } from "./MediaCache";
 import {
   addNavigationItems,
@@ -309,8 +309,34 @@ export function State(
     }
   }
 
+  function indicateLoading(): void {
+    if (options.activity) {
+      addActivityIndicatorToDOM();
+      announceLoading(options.labels.loading);
+    }
+  }
+
   function isCurrent(index: number): boolean {
     return currentImage === index && !isContainerClosing();
+  }
+
+  /**
+   * Returns whether the change is still to be made. A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery, and the entry may have been written only after theirs, which it is then put back to.
+   */
+  function pushChangeToHistory(index: number): boolean {
+    const previousImage = currentImage;
+    pushToHistory(index, set(), images(), dispatching > 0);
+    if (isContainerClosing()) {
+      pushQuitToHistory(true);
+      return false;
+    }
+    if (currentImage === previousImage) {
+      return true;
+    }
+    if (currentImage !== null) {
+      pushToHistory(currentImage, set(), images(), true);
+    }
+    return false;
   }
 
   function change(
@@ -323,29 +349,11 @@ export function State(
       return;
     }
 
-    if (options.history && !skipHistory) {
-      const previousImage = currentImage;
-      pushToHistory(index, set(), images(), dispatching > 0);
-      // A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery
-      if (isContainerClosing()) {
-        // The entry may have been written only after the closing cleaned the URL
-        pushQuitToHistory(true);
-        return;
-      }
-      if (currentImage !== previousImage) {
-        // The entry may have been written only after that of the image moved to
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that pushToHistory() may change it
-        if (currentImage !== null) {
-          pushToHistory(currentImage, set(), images(), true);
-        }
-        return;
-      }
+    if (options.history && !skipHistory && !pushChangeToHistory(index)) {
+      return;
     }
 
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-      announceLoading(options.labels.loading);
-    }
+    indicateLoading();
     changeNavigationCurrent(index);
 
     items[currentImage].leave(transitionDirection);
@@ -393,6 +401,35 @@ export function State(
     step(TransitionDirection.Right);
   }
 
+  // In the order of the tab sequence
+  function addButtons(): void {
+    if (options.button) {
+      addCloseButtonToDOM(close, options.labels.close);
+    }
+    if (options.arrows) {
+      addArrowsToDOM(
+        previous,
+        next,
+        options.labels.previous,
+        options.labels.next,
+      );
+    }
+    if (options.fullscreen && fullscreenEnabled) {
+      addFullscreenButtonToDOM(options.labels.fullscreen);
+    }
+  }
+
+  /**
+   * Frees the container of a gallery closed or destroyed while it was being opened. Only closing it cleans the URL, as destroying it leaves the URL alone.
+   */
+  function abandonOpening(inURL: boolean): void {
+    transitionOutContainer();
+    if (closedWhileOpening && options.history && inURL) {
+      pushQuitToHistory(true);
+    }
+    removeContainerFromDOM();
+  }
+
   function open(index: number, skipHistory = false): void {
     // First, as a listener of ilb:quit may open or destroy a gallery
     releaseDetachedContainer();
@@ -423,36 +460,14 @@ export function State(
     // By a focus listener, or by a navigate listener or a router wrapping pushState
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
     if (destroyed || closedWhileOpening) {
-      transitionOutContainer();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
-      if (closedWhileOpening && options.history && inURL) {
-        pushQuitToHistory(true);
-      }
-      removeContainerFromDOM();
+      abandonOpening(inURL);
       return;
     }
     finishContainerOpening();
     addStatusToDOM();
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-      announceLoading(options.labels.loading);
-    }
+    indicateLoading();
     addKeyboardNavigation(options, close, previous, next);
-    // In the order of the tab sequence
-    if (options.button) {
-      addCloseButtonToDOM(close, options.labels.close);
-    }
-    if (options.arrows) {
-      addArrowsToDOM(
-        previous,
-        next,
-        options.labels.previous,
-        options.labels.next,
-      );
-    }
-    if (options.fullscreen && fullscreenEnabled) {
-      addFullscreenButtonToDOM(options.labels.fullscreen);
-    }
+    addButtons();
     if (options.overlay) {
       darkenOverlay();
     }
@@ -492,18 +507,9 @@ export function State(
     if (destroyed) {
       return;
     }
-    const allowedTypesRegex = new RegExp(`\\.(${options.allowedTypes})$`, "iu");
     const validImages = Array.from(new Set(newImages))
       .filter((x) => !targetImages.includes(x))
-      .filter(
-        (element): boolean =>
-          element.tagName.toLowerCase() === "a" &&
-          ((options.allowedTypes === ""
-            ? element.href !== ""
-            : allowedTypesRegex.test(element.pathname)) ||
-            element.dataset["ilb2Srcset"] !== undefined ||
-            element.dataset["ilb2Video"] !== undefined),
-      );
+      .filter((x) => isMediaLink(x, options.allowedTypes));
     const previousCount = targetImages.length;
     mediaCache.add(validImages);
     targetImages.push(...validImages);

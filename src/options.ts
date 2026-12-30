@@ -31,6 +31,13 @@ createGallery(links("no-keyboard"), { enableKeyboard: false });
 
 createGallery(links("allowedtypes-extension"), { allowedTypes: "jpg" });
 
+// Not only the links, as the types can't tell what a selector matches
+createGallery(
+  document.querySelectorAll<HTMLAnchorElement>(
+    '[data-imagelightbox="not-a-link"]',
+  ),
+);
+
 createGallery(links("custom-labels"), {
   // The fullscreen label is left as undefined, which plain JavaScript can pass, to keep its default
   // @ts-expect-error -- Not allowed by the types, but it may come from JavaScript
