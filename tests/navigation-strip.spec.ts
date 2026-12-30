@@ -1,14 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { clickThroughModal, expectImage, media, settle } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 function item(page: Page, imageNumber: number): Locator {
   return page.getByRole("button", {

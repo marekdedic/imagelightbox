@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle } from "./helpers";
 
 /*
@@ -17,12 +16,6 @@ test.use({
   hasTouch: true,
   isMobile: true,
   viewport: { height: 800, width: 400 },
-});
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
 });
 
 // The fingers on the screen, in CSS pixels from the corner of the visual viewport

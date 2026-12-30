@@ -1,15 +1,11 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle } from "./helpers";
 
 type Outcome = "fail" | "load";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.addInitScript(() => {
     const fired: Array<string> = [];
     (window as unknown as { ilbEvents: Array<string> }).ilbEvents = fired;

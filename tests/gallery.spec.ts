@@ -1,12 +1,5 @@
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, replaceBody } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 test("can add images dynamically", async ({ page }) => {
   await page.goto("/api.html");

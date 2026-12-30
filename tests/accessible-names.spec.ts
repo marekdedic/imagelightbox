@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { clickThroughModal, expectImage, media } from "./helpers";
 
 /*
@@ -19,12 +18,6 @@ async function holdImage(page: Page, src: string): Promise<() => void> {
   });
   return release;
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 test("names the lightbox and its buttons by default", async ({ page }) => {
   await page.goto("/options.html");

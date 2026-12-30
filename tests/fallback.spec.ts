@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, replaceBody } from "./helpers";
 
 /*
@@ -21,9 +20,6 @@ async function tabPastTheEnd(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   // Stands in for Safari < 15.4 and Firefox < 98, which have no <dialog>
   await page.addInitScript(() => {
     // @ts-expect-error -- Removing a method that is always there in the typings

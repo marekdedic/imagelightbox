@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle } from "./helpers";
 
 /*
@@ -9,12 +8,6 @@ import { expectImage, media, settle } from "./helpers";
  * click the browser dispatches, which is what a tap handler can fire twice on.
  */
 test.use({ hasTouch: true });
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 async function open(page: Page, gallery: string, index = 0): Promise<void> {
   await page.goto("/options.html");

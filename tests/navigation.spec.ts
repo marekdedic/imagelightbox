@@ -1,12 +1,5 @@
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 test("can be controlled with image clicks", async ({ page }) => {
   await page.goto("/options.html");

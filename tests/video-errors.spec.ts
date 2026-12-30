@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { image, media, settle, video } from "./helpers";
 
 interface WithErrors {
@@ -10,9 +9,6 @@ interface WithErrors {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.addInitScript(() => {
     const reported: Array<string> = [];
     const fired: Array<string> = [];

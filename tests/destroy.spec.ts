@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import {
   clickThroughModal,
   expectImage,
@@ -32,9 +31,6 @@ async function press(page: Page, action: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.addInitScript(() => {
     const recorded: Array<string> = [];
     for (const type of ["ilb:start", "ilb:quit"]) {
