@@ -88,6 +88,14 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
   await expect(media(page)).toBeHidden();
 });
 
+test("leaves out elements that aren't links", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("not-a-link-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("ArrowRight");
+  await expectImage(page, "images/demo2.jpg");
+});
+
 test("requires a dot before an allowedTypes extension", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("allowedtypes-extension-1").click();
