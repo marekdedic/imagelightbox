@@ -1,5 +1,5 @@
 import "./arrows.css";
-import { createButton } from "./button";
+import { createButton, setUpButton } from "./button";
 import { getContainer } from "./container";
 
 interface ArrowOptions {
@@ -15,15 +15,11 @@ const rightArrow = createButton("ilb-arrow-right");
 rightArrow.classList.add("ilb-arrow");
 
 export function addArrowsToDOM(options: ArrowOptions): void {
-  leftArrow.setAttribute("aria-label", options.previousLabel);
-  rightArrow.setAttribute("aria-label", options.nextLabel);
-  leftArrow.onclick = (e): void => {
-    e.stopPropagation();
+  setUpButton(leftArrow, options.previousLabel, () => {
     options.previous();
-  };
-  rightArrow.onclick = (e): void => {
-    e.stopPropagation();
+  });
+  setUpButton(rightArrow, options.nextLabel, () => {
     options.next();
-  };
+  });
   getContainer().append(leftArrow, rightArrow);
 }

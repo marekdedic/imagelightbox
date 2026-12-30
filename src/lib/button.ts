@@ -7,3 +7,16 @@ export function createButton(id: string): HTMLButtonElement {
   button.setAttribute("id", id);
   return button;
 }
+
+export function setUpButton(
+  button: HTMLButtonElement,
+  label: string,
+  onclick: () => void,
+): void {
+  button.setAttribute("aria-label", label);
+  // Replaces the handler of the gallery opened before
+  button.onclick = (e): void => {
+    e.stopPropagation();
+    onclick();
+  };
+}
