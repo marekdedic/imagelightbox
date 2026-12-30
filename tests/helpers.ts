@@ -1,5 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+interface WithEvents {
+  ilbEvents: Array<string>;
+}
+
 /**
  * The container is a modal dialog, so while the lightbox is open the page behind
  * it is inert and its buttons cannot be clicked for real. Clicking them from a
@@ -52,6 +56,34 @@ export async function popTo(page: Page, ...urls: Array<string>): Promise<void> {
       window.dispatchEvent(new PopStateEvent("popstate"));
     }
   }, urls);
+}
+
+export async function recordedEvents(page: Page): Promise<Array<string>> {
+  return page.evaluate(() => (window as unknown as WithEvents).ilbEvents);
+}
+
+/**
+ * Records the types of the given events from the next navigation on, to be read
+ * by `recordedEvents`. They are recorded while capturing, so that an event comes
+ * before those that its listeners lead to.
+ */
+export async function recordEvents(
+  page: Page,
+  types: Array<string>,
+): Promise<void> {
+  await page.addInitScript((recordedTypes) => {
+    const events: Array<string> = [];
+    (window as unknown as WithEvents).ilbEvents = events;
+    for (const type of recordedTypes) {
+      window.addEventListener(
+        type,
+        () => {
+          events.push(type);
+        },
+        true,
+      );
+    }
+  }, types);
 }
 
 /**
