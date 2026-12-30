@@ -8,7 +8,7 @@ const LEGACY_TIMEOUT = 1000;
 // The lightbox may only leave its own fullscreen - a page fullscreen on its own has to stay that way
 let ownFullscreen = false;
 let pendingRequest = false;
-let pendingExit: Promise<void> | null = null;
+let pendingExit = false;
 // Once the fullscreen element returns to this, the lightbox's fullscreen has been left
 let fullscreenBelow: Element | null = null;
 
@@ -100,7 +100,7 @@ export function leaveFullscreen(): void {
 
 export function toggleFullscreen(): void {
   // Requesting only after a pending call finishes would be refused - browsers require a click right before
-  if (pendingRequest || pendingExit !== null) {
+  if (pendingRequest || pendingExit) {
     return;
   }
   if (ownFullscreen) {
@@ -144,14 +144,12 @@ async function exitOwnFullscreen(): Promise<void> {
 }
 
 function leaveOwnFullscreen(): void {
-  const exit = exitOwnFullscreen()
+  pendingExit = true;
+  void exitOwnFullscreen()
     .catch((): void => {
       // The browser refused, there is nothing to do about it
     })
     .then((): void => {
-      if (pendingExit === exit) {
-        pendingExit = null;
-      }
+      pendingExit = false;
     });
-  pendingExit = exit;
 }
