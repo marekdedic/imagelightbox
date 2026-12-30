@@ -1,15 +1,11 @@
-import "./button.css";
 import "./arrows.css";
+import { createButton } from "./button";
 import { getContainer } from "./container";
 
-const leftArrow = document.createElement("button");
-leftArrow.setAttribute("type", "button");
-leftArrow.classList.add("ilb-button", "ilb-arrow");
-leftArrow.setAttribute("id", "ilb-arrow-left");
-const rightArrow = document.createElement("button");
-rightArrow.setAttribute("type", "button");
-rightArrow.classList.add("ilb-button", "ilb-arrow");
-rightArrow.setAttribute("id", "ilb-arrow-right");
+const leftArrow = createButton("ilb-arrow-left");
+leftArrow.classList.add("ilb-arrow");
+const rightArrow = createButton("ilb-arrow-right");
+rightArrow.classList.add("ilb-arrow");
 
 export function addArrowsToDOM(
   onleft: () => void,

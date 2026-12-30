@@ -1,43 +1,7 @@
-import browserslist from "browserslist";
-import { browserslistToTargets } from "lightningcss";
-import { resolve } from "path";
-import webpackStats from "rollup-plugin-webpack-stats";
-import dts from "unplugin-dts/vite";
-import { defineConfig } from "vite";
+import { libraryConfig } from "./shared.vite.config";
 
-export default defineConfig({
-  build: {
-    lib: {
-      entry: resolve(__dirname, "src/lib/imagelightbox.ts"),
-      fileName: "imagelightbox",
-      name: "imagelightbox",
-    },
-    outDir: "../dist",
-    rolldownOptions: {
-      output: {
-        assetFileNames: "imagelightbox.[ext]",
-        // Vite leaves the ESM build unminified for bundlers, but it is also loaded straight from CDNs
-        minify: true,
-      },
-    },
-    sourcemap: true,
-    target: "es2017",
-  },
-  css: {
-    lightningcss: { targets: browserslistToTargets(browserslist()) },
-    transformer: "lightningcss",
-  },
-  plugins: [
-    dts({
-      bundleTypes: true,
-      entryRoot: "src/lib",
-      exclude: ["src/lib/imagelightbox.jquery.ts"],
-      include: ["src/lib/**/*.ts"],
-      outDirs: "dist",
-      root: __dirname,
-    }),
-    webpackStats({ fileName: "webpack-stats.native.json" }),
-  ],
-  publicDir: false,
-  root: "src",
+export default libraryConfig({
+  exclude: ["src/lib/imagelightbox.jquery.ts"],
+  fileName: "imagelightbox",
+  statsFileName: "webpack-stats.native.json",
 });

@@ -40,21 +40,12 @@ export function PreloadedVideo(
           break;
         case "controls":
         case "loop":
-          if (isTurnedOn(value)) {
-            videoElement.setAttribute(
-              key,
-              (value as number | string).toString(),
-            );
-          }
-          break;
         case "muted":
           if (isTurnedOn(value)) {
             videoElement.setAttribute(
               key,
               (value as number | string).toString(),
             );
-            // On an existing element, the attribute only sets the default
-            videoElement.muted = true;
           }
           break;
         case "poster":
@@ -65,6 +56,8 @@ export function PreloadedVideo(
         default:
       }
     }
+    // On an existing element, the attribute only sets the default
+    videoElement.muted = videoElement.defaultMuted;
     if (options.sources) {
       for (const source of options.sources) {
         const sourceElement = document.createElement("source");

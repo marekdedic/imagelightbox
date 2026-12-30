@@ -12,7 +12,7 @@ import "./zoom";
 /**
  * Only the current item of a gallery is loading, entering or shown. Every other one is hidden or leaving.
  */
-export const enum ItemPhase {
+const enum ItemPhase {
   Hidden = 0,
   Loading = 1,
   Entering = 2,

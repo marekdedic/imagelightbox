@@ -35,7 +35,7 @@ Vanilla-TS lightbox with two published entry points built from one core:
 
 ### Builds
 
-Three separate Vite configs, all with `root: "src"`: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `tests.vite.config.ts` only serves the test pages and adds `vite-plugin-istanbul` so Playwright can collect coverage.
+Three separate Vite configs, all with `root: "src"`: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `tests.vite.config.ts` only serves the test pages and adds `vite-plugin-istanbul` so Playwright can collect coverage. What they have in common is in `shared.vite.config.ts`.
 
 Both lib configs also run `unplugin-dts`, which makes their ordering load-bearing — `build` uses `run-s`, not `run-p`:
 
