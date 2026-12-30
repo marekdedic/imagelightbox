@@ -18,7 +18,6 @@ let changeTo: (
   index: number,
   transitionDirection: TransitionDirection,
 ) => void = () => undefined;
-let buttonSpeed = 0;
 let buttonLabel: (imageNumber: number) => string = () => "";
 
 export function addNavigationItems(count: number): void {
@@ -28,7 +27,6 @@ export function addNavigationItems(count: number): void {
     const button = document.createElement("button");
     button.setAttribute("type", "button");
     button.setAttribute("aria-label", buttonLabel(index + 1));
-    button.style.transition = `background-color ${buttonSpeed.toString()}ms ease`;
     button.addEventListener("click", () => {
       const current = getCurrent();
       if (current === null || index === current) {
@@ -44,14 +42,12 @@ export function addNavigationToDOM(
   count: number,
   currentIndexFn: () => number | null,
   change: (index: number, transitionDirection: TransitionDirection) => void,
-  animationSpeed: number,
   label: (imageNumber: number) => string,
   groupLabel: string,
 ): void {
   navigation.setAttribute("aria-label", groupLabel);
   getCurrent = currentIndexFn;
   changeTo = change;
-  buttonSpeed = animationSpeed;
   buttonLabel = label;
   navigation.textContent = "";
   addNavigationItems(count);
