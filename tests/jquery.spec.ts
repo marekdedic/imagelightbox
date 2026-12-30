@@ -1,5 +1,4 @@
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { clickThroughModal, expectImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {

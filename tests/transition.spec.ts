@@ -1,13 +1,9 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
-import { expectImage, media } from "./helpers";
+import { expect, test } from "./fixtures";
+import { expectImage, holdImage, media } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.goto("/options.html");
 });
 
@@ -155,15 +151,8 @@ test("doesn't animate when the user prefers reduced motion", async ({
 test("stops the activity indicator pulsing when the user prefers reduced motion", async ({
   page,
 }) => {
-  let release: () => void = () => undefined;
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  // Held, so that the activity indicator stays up
-  await page.route("**/images/demo1.jpg", async (route) => {
-    await released;
-    await route.continue();
-  });
+  // So that the activity indicator stays up
+  const release = await holdImage(page, "images/demo1.jpg");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByTestId("slow-transition-1").click();
   await expect(page.locator("#ilb-activity-indicator div")).toHaveCSS(

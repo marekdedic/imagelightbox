@@ -1,14 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle, video } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 // A corner of the lightbox with nothing but the background
 const background = { x: 5, y: 5 };

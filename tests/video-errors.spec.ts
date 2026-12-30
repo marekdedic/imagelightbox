@@ -1,23 +1,23 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
-import { image, media, settle, video } from "./helpers";
+import { expect, test } from "./fixtures";
+import {
+  image,
+  media,
+  recordedEvents,
+  recordEvents,
+  settle,
+  video,
+} from "./helpers";
 
 interface WithErrors {
   ilbErrors: Array<string>;
-  ilbEvents: Array<string>;
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.addInitScript(() => {
     const reported: Array<string> = [];
-    const fired: Array<string> = [];
     (window as unknown as WithErrors).ilbErrors = reported;
-    (window as unknown as WithErrors).ilbEvents = fired;
     document.addEventListener("ilb:error", (e) => {
       const { anchor, target } = (
         e as CustomEvent<{ anchor: HTMLAnchorElement; target: Element }>
@@ -30,12 +30,8 @@ test.beforeEach(async ({ page }) => {
         `${target.tagName} ${target.isConnected.toString()} ${set}/${index.toString()}`,
       );
     });
-    for (const type of ["ilb:error", "ilb:next", "ilb:start"]) {
-      document.addEventListener(type, () => {
-        fired.push(type);
-      });
-    }
   });
+  await recordEvents(page, ["ilb:error", "ilb:next", "ilb:start"]);
 });
 
 // The video starts loading when the page is set up, so this has to come before page.goto
@@ -51,10 +47,6 @@ async function blockVideo(page: Page, search: string): Promise<void> {
 
 async function errors(page: Page): Promise<Array<string>> {
   return page.evaluate(() => (window as unknown as WithErrors).ilbErrors);
-}
-
-async function events(page: Page): Promise<Array<string>> {
-  return page.evaluate(() => (window as unknown as WithErrors).ilbEvents);
 }
 
 async function expectFailedVideo(page: Page): Promise<void> {
@@ -118,7 +110,7 @@ test("keeps the indicator of the item an error listener moves on to", async ({
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect
-    .poll(async () => events(page))
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:start", "ilb:error", "ilb:next"]);
   await settle();
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();

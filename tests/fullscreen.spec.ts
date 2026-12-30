@@ -1,19 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { media, video } from "./helpers";
-
-interface FullscreenRecorder {
-  ilbFullscreenCalls: Array<string>;
-  ilbGrantFullscreen: (() => void) | null;
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 interface FakeFullscreenOptions {
   // Requests wait for `grantFullscreen`
@@ -22,6 +10,11 @@ interface FakeFullscreenOptions {
   initial?: boolean;
   // Only the prefixed API, which returns nothing and reports with events
   legacy?: boolean;
+}
+
+interface FullscreenRecorder {
+  ilbFullscreenCalls: Array<string>;
+  ilbGrantFullscreen: (() => void) | null;
 }
 
 /**

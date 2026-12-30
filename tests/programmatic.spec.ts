@@ -1,14 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { clickThroughModal, expectImage, media, settle } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 async function press(page: Page, className: string): Promise<void> {
   await clickThroughModal(page, `.${className}`);

@@ -1,24 +1,17 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
-import { expectImage, media, settle } from "./helpers";
-
-type Outcome = "fail" | "load";
+import { expect, test } from "./fixtures";
+import {
+  expectImage,
+  holdImage,
+  media,
+  recordedEvents,
+  recordEvents,
+  settle,
+} from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-  await page.addInitScript(() => {
-    const fired: Array<string> = [];
-    (window as unknown as { ilbEvents: Array<string> }).ilbEvents = fired;
-    for (const type of ["ilb:error", "ilb:loaded", "ilb:quit"]) {
-      document.addEventListener(type, () => {
-        fired.push(type);
-      });
-    }
-  });
+  await recordEvents(page, ["ilb:error", "ilb:loaded", "ilb:quit"]);
 });
 
 async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
@@ -29,34 +22,6 @@ async function clickImage(page: Page, side: "left" | "right"): Promise<void> {
   await media(page).click({
     position: { x: side === "left" ? 5 : box.width - 5, y: box.height / 2 },
   });
-}
-
-async function events(page: Page): Promise<Array<string>> {
-  return page.evaluate(
-    () => (window as unknown as { ilbEvents: Array<string> }).ilbEvents,
-  );
-}
-
-/*
- * Requests for the image are held until the returned function is called, so
- * that the lightbox can be driven while the image is still loading.
- */
-async function holdImage(
-  page: Page,
-  src: string,
-): Promise<(outcome: Outcome) => void> {
-  let release: (outcome: Outcome) => void = () => undefined;
-  const released = new Promise<Outcome>((resolve) => {
-    release = resolve;
-  });
-  await page.route(`**/${src}`, async (route) => {
-    if ((await released) === "load") {
-      await route.continue();
-    } else {
-      await route.abort();
-    }
-  });
-  return release;
 }
 
 async function openProgrammatic(page: Page, index: number): Promise<void> {
@@ -79,7 +44,7 @@ test("ignores an image that loads after the lightbox moved past it", async ({
   await settle();
   await expectImage(page, "images/demo3.jpg");
   await expect
-    .poll(async () => events(page))
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:loaded", "ilb:loaded"]);
   // A second set of click handlers would go back two images
   await clickImage(page, "left");
@@ -106,16 +71,16 @@ test("ignores an image that fails after the lightbox moved past it", async ({
   await settle();
   // The third image is still loading
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
-  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:loaded"]);
   releaseThird("load");
   await expectImage(page, "images/demo3.jpg");
   await expect
-    .poll(async () => events(page))
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:loaded", "ilb:loaded"]);
   // It is requested again, and reported once it fails as the current item
   await page.keyboard.press("ArrowLeft");
   await expect
-    .poll(async () => events(page))
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:loaded", "ilb:loaded", "ilb:error"]);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
 });
@@ -161,7 +126,10 @@ test("only shows the last image when moved on twice at once", async ({
   });
   await settle();
   await expectImage(page, "images/demo3.jpg");
-  expect(await events(page)).toStrictEqual(["ilb:loaded", "ilb:loaded"]);
+  expect(await recordedEvents(page)).toStrictEqual([
+    "ilb:loaded",
+    "ilb:loaded",
+  ]);
 });
 
 test("ignores the shown image loading again", async ({ page }) => {
@@ -174,7 +142,7 @@ test("ignores the shown image loading again", async ({ page }) => {
     document.getElementById("ilb-image")?.dispatchEvent(new Event("load"));
   });
   await settle();
-  expect(await events(page)).toStrictEqual(["ilb:loaded"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:loaded"]);
   // A second set of click handlers would go forward two images
   await clickImage(page, "right");
   await expectImage(page, "images/demo2.jpg");
@@ -195,11 +163,13 @@ test("shows an image that loads another srcset candidate after failing", async (
   await page.setViewportSize({ height: 600, width: 200 });
   await page.goto("/options.html");
   await page.getByTestId("srcset-fallback").getByRole("link").click();
-  await expect.poll(async () => events(page)).toStrictEqual(["ilb:error"]);
+  await expect
+    .poll(async () => recordedEvents(page))
+    .toStrictEqual(["ilb:error"]);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
   await page.setViewportSize({ height: 600, width: 1800 });
   await expect(media(page)).toBeVisible();
   await expect
-    .poll(async () => events(page))
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:error", "ilb:loaded"]);
 });

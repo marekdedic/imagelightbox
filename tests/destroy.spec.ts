@@ -1,26 +1,19 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import {
   clickThroughModal,
   expectImage,
   media,
   popTo,
+  recordedEvents,
+  recordEvents,
   replaceBody,
   settle,
 } from "./helpers";
 
-interface WithEvents {
-  ilbEvents: Array<string>;
-}
-
 async function bodyOverflow(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).overflow);
-}
-
-async function events(page: Page): Promise<Array<string>> {
-  return page.evaluate(() => (window as unknown as WithEvents).ilbEvents);
 }
 
 async function historyLength(page: Page): Promise<number> {
@@ -32,18 +25,7 @@ async function press(page: Page, action: string): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-  await page.addInitScript(() => {
-    const recorded: Array<string> = [];
-    for (const type of ["ilb:start", "ilb:quit"]) {
-      document.addEventListener(type, () => {
-        recorded.push(type);
-      });
-    }
-    (window as unknown as WithEvents).ilbEvents = recorded;
-  });
+  await recordEvents(page, ["ilb:start", "ilb:quit"]);
   await page.goto("/api.html");
 });
 
@@ -102,7 +84,7 @@ test("makes the methods do nothing", async ({ page }) => {
   await expect(page.getByTestId("destroyed-1")).not.toHaveAttribute(
     "aria-haspopup",
   );
-  expect(await events(page)).toStrictEqual([]);
+  expect(await recordedEvents(page)).toStrictEqual([]);
 });
 
 test("takes an open lightbox down at once and keeps the URL", async ({
@@ -118,7 +100,7 @@ test("takes an open lightbox down at once and keeps the URL", async ({
     return { children: dialog?.childElementCount, open: dialog?.open };
   });
   expect(state).toStrictEqual({ children: 0, open: false });
-  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
   await expect(page).toHaveURL(/imageLightboxIndex=1&/u);
   expect(await historyLength(page)).toBe(length);
 
@@ -136,7 +118,7 @@ test("can be closed first to clean the URL", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).not.toHaveURL(/imageLightbox/u);
   await settle();
-  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
 });
@@ -157,7 +139,7 @@ test("can be destroyed by a listener of ilb:quit", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
   await expect(media(page)).toHaveCount(0);
-  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
   expect(errors).toStrictEqual([]);
 });
 
@@ -177,7 +159,7 @@ test("opens the history entries in the gallery that replaced it", async ({
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.goForward();
   await expectImage(page, "images/demo3.jpg");
-  expect(await events(page)).toStrictEqual([
+  expect(await recordedEvents(page)).toStrictEqual([
     "ilb:start",
     "ilb:quit",
     "ilb:start",
@@ -198,7 +180,7 @@ test("is reopened from the URL by the gallery that replaced it", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   await press(page, "next");
   await expectImage(page, "images/demo2.jpg");
-  expect(await events(page)).toStrictEqual([
+  expect(await recordedEvents(page)).toStrictEqual([
     "ilb:start",
     "ilb:quit",
     "ilb:start",
@@ -254,7 +236,7 @@ test("releases the lightbox after the page has replaced its body", async ({
     button?.click();
   });
   // Also on the document, which the detached dialog wouldn't bubble to
-  expect(await events(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
   await page.getByTestId("basic-2").click();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -270,7 +252,7 @@ test("gives way to another gallery if the page replaced its body while it was op
   await settle();
   await expectImage(page, "images/demo2.jpg");
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await events(page)).toStrictEqual([
+  expect(await recordedEvents(page)).toStrictEqual([
     "ilb:start",
     "ilb:quit",
     "ilb:start",

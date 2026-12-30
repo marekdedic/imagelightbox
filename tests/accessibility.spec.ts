@@ -1,13 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "playwright-test-coverage";
 
+import { expect, test } from "./fixtures";
 import { media } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 // Only the lightbox is checked, the test page around it isn't part of the library
 const galleries: Array<{ index: number; name: string; testId: string }> = [

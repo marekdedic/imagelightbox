@@ -1,30 +1,5 @@
-import type { Page } from "@playwright/test";
-
-import { expect, test } from "playwright-test-coverage";
-
-import { clickThroughModal, expectImage, media } from "./helpers";
-
-/*
- * Requests for the image are held until the returned function is called, so
- * that it stays loading.
- */
-async function holdImage(page: Page, src: string): Promise<() => void> {
-  let release: () => void = () => undefined;
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(`**/${src}`, async (route) => {
-    await released;
-    await route.continue();
-  });
-  return release;
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
+import { expect, test } from "./fixtures";
+import { clickThroughModal, expectImage, holdImage, media } from "./helpers";
 
 test("names the lightbox and its buttons by default", async ({ page }) => {
   await page.goto("/options.html");

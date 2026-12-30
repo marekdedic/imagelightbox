@@ -1,5 +1,4 @@
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { media } from "./helpers";
 
 /*
@@ -13,9 +12,6 @@ test.use({
 });
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
   await page.goto("/options.html");
 });
 

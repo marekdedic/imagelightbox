@@ -1,12 +1,11 @@
-import { expect, test } from "playwright-test-coverage";
-
-import { expectImage, media, settle } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
+import { expect, test } from "./fixtures";
+import {
+  expectImage,
+  media,
+  recordedEvents,
+  recordEvents,
+  settle,
+} from "./helpers";
 
 test("omits all decorations when they are disabled", async ({ page }) => {
   await page.goto("/options.html");
@@ -63,15 +62,7 @@ test("quits at both ends of the gallery when quitOnEnd is enabled", async ({
 test("stays on the only item of a gallery when quitOnEnd is disabled", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const fired: Array<string> = [];
-    (window as unknown as { ilbEvents: Array<string> }).ilbEvents = fired;
-    for (const type of ["ilb:loaded", "ilb:next", "ilb:previous"]) {
-      document.addEventListener(type, () => {
-        fired.push(type);
-      });
-    }
-  });
+  await recordEvents(page, ["ilb:loaded", "ilb:next", "ilb:previous"]);
   await page.goto("/options.html");
   await page.getByTestId("single-item").getByRole("link").click();
   await expectImage(page, "images/demo1.jpg");
@@ -82,11 +73,7 @@ test("stays on the only item of a gallery when quitOnEnd is disabled", async ({
   await page.keyboard.press("ArrowLeft");
   await settle();
   await expect(media(page)).toHaveAttribute("data-marked");
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { ilbEvents: Array<string> }).ilbEvents,
-    ),
-  ).toStrictEqual(["ilb:loaded"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:loaded"]);
 });
 
 test("quits instead of navigating when quitOnImgClick is enabled", async ({

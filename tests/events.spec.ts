@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle } from "./helpers";
 
 const ILB_EVENTS = [
@@ -23,12 +22,6 @@ function collectEvents(page: Page): Array<string> {
   });
   return events;
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 test("fires next and previous events when navigating", async ({ page }) => {
   const events = collectEvents(page);

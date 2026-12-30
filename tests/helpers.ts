@@ -1,5 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+type Outcome = "fail" | "load";
+
+interface WithEvents {
+  ilbEvents: Array<string>;
+}
+
 /**
  * The container is a modal dialog, so while the lightbox is open the page behind
  * it is inert and its buttons cannot be clicked for real. Clicking them from a
@@ -26,6 +32,30 @@ export async function expectImage(page: Page, src: string): Promise<void> {
 }
 
 /**
+ * Requests for the image are held until the returned function is called, so
+ * that the lightbox can be driven while the image is still loading.
+ */
+export async function holdImage(
+  page: Page,
+  src: string,
+): Promise<(outcome?: Outcome) => void> {
+  let release: (outcome?: Outcome) => void = () => undefined;
+  const released = new Promise<Outcome>((resolve) => {
+    release = (outcome = "load"): void => {
+      resolve(outcome);
+    };
+  });
+  await page.route(`**/${src}`, async (route) => {
+    if ((await released) === "load") {
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
+  return release;
+}
+
+/**
  * The images in the lightbox, of which there are two during a transition, as
  * the outgoing one stays until it finishes. One that nothing describes has an
  * empty alt, and with it the presentation role.
@@ -42,6 +72,17 @@ export function media(page: Page): Locator {
 }
 
 /**
+ * The quit gallery is used because it has quitOnEnd disabled, so a swipe in
+ * either direction from the middle image stays inside the gallery.
+ */
+export async function openMiddleImage(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.getByTestId("quit-2").click();
+  await expectImage(page, "images/demo2.jpg");
+  await settle();
+}
+
+/**
  * Stands in for the browser moving to history entries with the given URLs, one
  * after another in the same task, which a real Back or Forward cannot do.
  */
@@ -52,6 +93,34 @@ export async function popTo(page: Page, ...urls: Array<string>): Promise<void> {
       window.dispatchEvent(new PopStateEvent("popstate"));
     }
   }, urls);
+}
+
+export async function recordedEvents(page: Page): Promise<Array<string>> {
+  return page.evaluate(() => (window as unknown as WithEvents).ilbEvents);
+}
+
+/**
+ * Records the types of the given events from the next navigation on, to be read
+ * by `recordedEvents`. They are recorded while capturing, so that an event comes
+ * before those that its listeners lead to.
+ */
+export async function recordEvents(
+  page: Page,
+  types: Array<string>,
+): Promise<void> {
+  await page.addInitScript((recordedTypes) => {
+    const events: Array<string> = [];
+    (window as unknown as WithEvents).ilbEvents = events;
+    for (const type of recordedTypes) {
+      window.addEventListener(
+        type,
+        () => {
+          events.push(type);
+        },
+        true,
+      );
+    }
+  }, types);
 }
 
 /**

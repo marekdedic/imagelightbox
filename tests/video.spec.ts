@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
+import { expect, test } from "./fixtures";
 import { expectImage, media, settle, video } from "./helpers";
 
 const playbackState = async (page: Page): Promise<PlaybackState> =>
@@ -25,12 +24,6 @@ async function sources(
     })),
   );
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
 
 test("shows a video instead of an image", async ({ page }) => {
   await page.goto("/video.html");

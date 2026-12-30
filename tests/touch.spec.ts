@@ -1,25 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
-import { expectImage, media, settle, video } from "./helpers";
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
-});
-
-/*
- * The quit gallery is used because it has quitOnEnd disabled, so a swipe in
- * either direction from the middle image stays inside the gallery.
- */
-async function openMiddleImage(page: Page): Promise<void> {
-  await page.goto("/options.html");
-  await page.getByTestId("quit-2").click();
-  await expectImage(page, "images/demo2.jpg");
-  await settle();
-}
+import { expect, test } from "./fixtures";
+import { expectImage, media, openMiddleImage, settle, video } from "./helpers";
 
 async function swipe(
   page: Page,
@@ -86,13 +68,13 @@ async function touch(
 }
 
 test("goes to the next image on a swipe to the left", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await swipe(page, 300, 100);
   await expectImage(page, "images/demo3.jpg");
 });
 
 test("goes to the previous image on a swipe to the right", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await swipe(page, 100, 300);
   await expectImage(page, "images/demo1.jpg");
 });
@@ -100,7 +82,7 @@ test("goes to the previous image on a swipe to the right", async ({ page }) => {
 test("slides a swiped image out from where it was released", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   expect(
     await touch(page, [
       ["pointerdown", 300],
@@ -131,7 +113,7 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
 test("doesn't move again on releasing a drag the gallery moved on from", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await touch(page, [
     ["pointerdown", 300],
     ["pointermove", 100],
@@ -144,7 +126,7 @@ test("doesn't move again on releasing a drag the gallery moved on from", async (
 });
 
 test("follows the finger while swiping", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await touch(page, [
     ["pointerdown", 100],
     ["pointermove", 130],
@@ -153,7 +135,7 @@ test("follows the finger while swiping", async ({ page }) => {
 });
 
 test("ignores a swipe shorter than the threshold", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await swipe(page, 100, 130);
   await expectImage(page, "images/demo2.jpg");
   // The image snaps back into place
@@ -161,14 +143,14 @@ test("ignores a swipe shorter than the threshold", async ({ page }) => {
 });
 
 test("ignores a cancelled swipe", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await swipe(page, 300, 100, "pointercancel");
   await expectImage(page, "images/demo2.jpg");
   await expect(media(page)).toHaveCSS("left", "0px");
 });
 
 test("doesn't navigate on a pinch", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   expect(
     await touch(page, [
       ["pointerdown", 300, 1],
@@ -231,7 +213,7 @@ async function penSwipe(page: Page): Promise<void> {
 test("ignores the click ending a pen swipe on the incoming image", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await penSwipe(page);
   // The gallery has quitOnImgClick
   await clickIncomingImage(page);
@@ -242,7 +224,7 @@ test("ignores the click ending a pen swipe on the incoming image", async ({
 test("takes a click right after a finger swipe for a click", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await swipe(page, 300, 100);
   await clickIncomingImage(page);
   await expect(media(page)).toHaveCount(0);
@@ -251,7 +233,7 @@ test("takes a click right after a finger swipe for a click", async ({
 test("takes a click a while after a pen swipe for a click", async ({
   page,
 }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   await penSwipe(page);
   await expectImage(page, "images/demo3.jpg");
   await settle();
@@ -260,7 +242,7 @@ test("takes a click a while after a pen swipe for a click", async ({
 });
 
 test("doesn't swipe with a mouse", async ({ page }) => {
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   expect(
     await touch(
       page,
@@ -282,7 +264,7 @@ test("still drags the image out with a mouse", async ({
 }) => {
   // eslint-disable-next-line playwright/no-skipped-test -- Playwright's WebKit crashes on dragging an image
   test.skip(browserName === "webkit");
-  await openMiddleImage(page);
+  await openMiddleImage(page, "/options.html");
   const dragged = page.evaluate(
     async () =>
       new Promise((resolve) => {
@@ -354,7 +336,7 @@ test.describe("without visualViewport", () => {
   });
 
   test("goes to the next image on a swipe to the left", async ({ page }) => {
-    await openMiddleImage(page);
+    await openMiddleImage(page, "/options.html");
     await swipe(page, 300, 100);
     await expectImage(page, "images/demo3.jpg");
   });

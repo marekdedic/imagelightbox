@@ -1,78 +1,55 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "playwright-test-coverage";
-
-import { expectImage, media, settle } from "./helpers";
-
-interface WithEvents {
-  ilbEvents: Array<string>;
-}
-
-async function collectEvents(
-  page: Page,
-): Promise<() => Promise<Array<string>>> {
-  await page.evaluate(() => {
-    const events: Array<string> = [];
-    for (const type of [
-      "ilb:start",
-      "ilb:quit",
-      "ilb:loaded",
-      "ilb:previous",
-      "ilb:next",
-    ]) {
-      // Capturing, so that an event is recorded before the fixture's listener fires a nested one
-      window.addEventListener(
-        type,
-        () => {
-          events.push(type);
-        },
-        true,
-      );
-    }
-    (window as unknown as WithEvents).ilbEvents = events;
-  });
-  return async () =>
-    page.evaluate(() => (window as unknown as WithEvents).ilbEvents);
-}
+import { expect, test } from "./fixtures";
+import {
+  expectImage,
+  media,
+  recordedEvents,
+  recordEvents,
+  settle,
+} from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript({
-    path: "tests/init.ts",
-  });
+  await recordEvents(page, [
+    "ilb:start",
+    "ilb:quit",
+    "ilb:loaded",
+    "ilb:previous",
+    "ilb:next",
+  ]);
   await page.goto("/api.html");
 });
 
 test("closes when an ilb:start listener closes the gallery", async ({
   page,
 }) => {
-  const events = await collectEvents(page);
   await page.getByTestId("reentrant-1").click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await settle();
   await expect(media(page)).toHaveCount(0);
-  expect(await events()).toStrictEqual(["ilb:start", "ilb:quit"]);
+  expect(await recordedEvents(page)).toStrictEqual(["ilb:start", "ilb:quit"]);
 });
 
 test("moves on when an ilb:start listener changes the image", async ({
   page,
 }) => {
-  const events = await collectEvents(page);
   await page.getByTestId("reentrant-2").click();
   await expectImage(page, "images/demo1.jpg");
   await expect
-    .poll(events)
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:start", "ilb:previous", "ilb:loaded"]);
 });
 
 test("skips an image whose ilb:next listener calls next", async ({ page }) => {
-  const events = await collectEvents(page);
   await page.getByTestId("reentrant-3").click();
   await expectImage(page, "images/demo3.jpg");
-  await expect.poll(events).toStrictEqual(["ilb:start", "ilb:loaded"]);
+  await expect
+    .poll(async () => recordedEvents(page))
+    .toStrictEqual(["ilb:start", "ilb:loaded"]);
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo1.jpg");
   await expect
-    .poll(events)
+    .poll(async () => recordedEvents(page))
     .toStrictEqual([
       "ilb:start",
       "ilb:loaded",
@@ -160,7 +137,6 @@ test("keeps the history state of the page when an ilb:error listener closes a pe
 test("can be closed while the dialog is being shown, and opened again", async ({
   page,
 }) => {
-  const events = await collectEvents(page);
   const historyLength = await page.evaluate(() => window.history.length);
   await page.getByTestId("destroyed-1").focus();
   await page.evaluate(() => {
@@ -177,7 +153,7 @@ test("can be closed while the dialog is being shown, and opened again", async ({
   await settle();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(media(page)).toHaveCount(0);
-  expect(await events()).toStrictEqual([]);
+  expect(await recordedEvents(page)).toStrictEqual([]);
   await expect(page).not.toHaveURL(/imageLightboxIndex/u);
   expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
   await page.getByTestId("destroyed-1").click();
@@ -232,34 +208,31 @@ for (const [description, hook] of [
     });
 
     test("destroys the gallery while opening", async ({ page }) => {
-      const events = await collectEvents(page);
       await clickOnWrite(page, "destroy");
       await page.getByTestId("destroyed-1").click();
       await expectClosed(page);
-      expect(await events()).toStrictEqual([]);
+      expect(await recordedEvents(page)).toStrictEqual([]);
       await page.getByTestId("basic-1").click();
       await expectImage(page, "images/demo1.jpg");
     });
 
     test("closes the gallery while opening", async ({ page }) => {
-      const events = await collectEvents(page);
       await clickOnWrite(page, "close");
       await page.getByTestId("destroyed-1").click();
       await expectClosed(page);
-      expect(await events()).toStrictEqual([]);
+      expect(await recordedEvents(page)).toStrictEqual([]);
       await expect(page).not.toHaveURL(/imageLightbox/u);
       await page.getByTestId("destroyed-1").click();
       await expectImage(page, "images/demo1.jpg");
     });
 
     test("destroys the gallery while changing the image", async ({ page }) => {
-      const events = await collectEvents(page);
       await page.getByTestId("destroyed-1").click();
       await expectImage(page, "images/demo1.jpg");
       await clickOnWrite(page, "destroy");
       await page.keyboard.press("ArrowRight");
       await expectClosed(page);
-      expect(await events()).toStrictEqual([
+      expect(await recordedEvents(page)).toStrictEqual([
         "ilb:start",
         "ilb:loaded",
         "ilb:quit",
@@ -269,13 +242,12 @@ for (const [description, hook] of [
     });
 
     test("closes the gallery while changing the image", async ({ page }) => {
-      const events = await collectEvents(page);
       await page.getByTestId("destroyed-1").click();
       await expectImage(page, "images/demo1.jpg");
       await clickOnWrite(page, "close");
       await page.keyboard.press("ArrowRight");
       await expectClosed(page);
-      expect(await events()).toStrictEqual([
+      expect(await recordedEvents(page)).toStrictEqual([
         "ilb:start",
         "ilb:loaded",
         "ilb:quit",
@@ -303,7 +275,6 @@ for (const [description, hook] of [
 test("works with a router that dispatches popstate after writing an entry", async ({
   page,
 }) => {
-  const events = await collectEvents(page);
   await page.evaluate(() => {
     const pushState = window.history.pushState.bind(window.history);
     window.history.pushState = (...args): void => {
@@ -321,7 +292,7 @@ test("works with a router that dispatches popstate after writing an entry", asyn
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).not.toHaveURL(/imageLightbox/u);
-  expect(await events()).toStrictEqual([
+  expect(await recordedEvents(page)).toStrictEqual([
     "ilb:start",
     "ilb:loaded",
     "ilb:next",
