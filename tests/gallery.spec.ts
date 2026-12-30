@@ -98,3 +98,23 @@ test("opens after the page has replaced its body", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("can be opened after the browser has refused to show the dialog", async ({
+  page,
+}) => {
+  await page.goto("/options.html");
+  await page.getByRole("dialog", { includeHidden: true }).evaluate((dialog) => {
+    // Only for the first call, after which the method of the prototype is used again
+    (dialog as HTMLDialogElement).showModal = (): void => {
+      Reflect.deleteProperty(dialog, "showModal");
+      throw new DOMException("Refused", "InvalidStateError");
+    };
+  });
+  const refused = page.waitForEvent("pageerror");
+  await page.getByTestId("basic-1").click();
+  await refused;
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
