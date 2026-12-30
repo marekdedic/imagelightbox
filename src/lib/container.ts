@@ -8,6 +8,7 @@ import "./button.css";
 import "./container.css";
 import { trapFocus } from "./focus-trap";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
+import { trackPresses } from "./press";
 
 const enum ContainerPhase {
   Free = 0,
@@ -117,31 +118,7 @@ addFullscreenChangeListener((): void => {
   }
 });
 
-/*
- * A click whose press and release were on different elements goes to their
- * closest common ancestor, past the elements that would have stopped it. Both
- * are listened to while capturing, so that the page can't hide them. Firefox
- * hides a press on the native controls of a video, but not its release
- * elsewhere, so a release without a press counts as dragged out too.
- */
-let pressTarget: EventTarget | null = null;
-let draggedOut = false;
-container.addEventListener(
-  "pointerdown",
-  (e): void => {
-    pressTarget = e.target;
-    draggedOut = false;
-  },
-  true,
-);
-container.addEventListener(
-  "pointerup",
-  (e): void => {
-    draggedOut = pressTarget !== e.target && !isBackground(pressTarget);
-    pressTarget = null;
-  },
-  true,
-);
+const isDraggedOut = trackPresses(container, isBackground);
 
 // A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
 let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
@@ -178,8 +155,7 @@ export function addContainerToDOM(
   container.onclick = attachOnclick
     ? (e): void => {
         e.stopPropagation();
-        // A click made by a script has no press, the last one belongs to an earlier click
-        if (!e.isTrusted || !draggedOut) {
+        if (!isDraggedOut(e)) {
           close();
         }
       }
