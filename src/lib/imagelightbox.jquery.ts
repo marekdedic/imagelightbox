@@ -11,7 +11,7 @@ declare global {
     loadNextImage(): void;
     loadPreviousImage(): void;
     openHistory(): void;
-    quitImageLightbox(): void;
+    quitImageLightbox(): JQuery;
     startImageLightbox(element?: JQuery<HTMLAnchorElement>): void;
   }
 }
