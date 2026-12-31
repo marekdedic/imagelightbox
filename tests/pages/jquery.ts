@@ -1,6 +1,6 @@
 import $ from "jquery";
 
-import "./lib/imagelightbox.jquery";
+import "../../src/lib/imagelightbox.jquery";
 
 const gallery = $('a[data-imagelightbox="jquery"]');
 gallery.imageLightbox({ animationSpeed: 0 });

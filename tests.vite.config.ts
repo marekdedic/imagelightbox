@@ -7,6 +7,6 @@ export default defineConfig({
   css,
   plugins: [istanbulPlugin({ include: "src/lib/**/*.ts" })],
   // The tests use the images of the docs
-  publicDir: "../docs/public",
-  root: "src",
+  publicDir: "../../docs/public",
+  root: "tests/pages",
 });

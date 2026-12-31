@@ -36,7 +36,7 @@ Vanilla-TS lightbox with two published entry points built from one core:
 
 ### Builds
 
-Three separate Vite configs, all with `root: "src"`: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `tests.vite.config.ts` only serves the test pages and adds `vite-plugin-istanbul` so Playwright can collect coverage. What they have in common is in `shared.vite.config.ts`.
+Three separate Vite configs: `native.vite.config.ts` and `jquery.vite.config.ts` produce the ESM + UMD library bundles in `dist/` (jQuery external), `tests.vite.config.ts` only serves the test pages and adds `vite-plugin-istanbul` so Playwright can collect coverage. What they have in common is in `shared.vite.config.ts`.
 
 Both lib configs also run `unplugin-dts`, which makes their ordering load-bearing — `build` uses `run-s`, not `run-p`:
 
@@ -57,7 +57,7 @@ Only `dist/`, `jquery/` and the README ship to npm.
 
 ### Tests
 
-Playwright drives real pages, not a unit harness. They are served only by the dev server and split by what their galleries need from the page, each `src/*.html` with a script of the same name:
+Playwright drives real pages, not a unit harness. They are served only by the dev server and split by what their galleries need from the page, each `tests/pages/*.html` with a script of the same name:
 
 - `options.html` — how a gallery with given options looks and behaves; the default place for a new one
 - `video.html` — everything with a video, as videos are preloaded as soon as the page is opened
@@ -66,7 +66,7 @@ Playwright drives real pages, not a unit harness. They are served only by the de
 - `jquery.html` — galleries created through the jQuery adapter
 - `no-viewport.html` — the only page without a device-width viewport, for `touch-gestures.spec.ts`
 
-They use the images of the docs (`docs/public`). Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Galleries are created with `createGallery` (`src/createGallery.ts`), which sets `animationSpeed: 0` if there is a global `TEST` flag; the `test` of `tests/fixtures.ts`, which specs import instead of the one from `playwright-test-coverage`, sets it on every page. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
+They use the images of the docs (`docs/public`). Each gallery has a `data-testid`, and its links the same with their number, from 1 (`basic-1`). Images are located by the `alt` of their thumbnail and videos by a shared one, so give a new link one. Galleries are created with `createGallery` (`tests/pages/createGallery.ts`), which sets `animationSpeed: 0` if there is a global `TEST` flag; the `test` of `tests/fixtures.ts`, which specs import instead of the one from `playwright-test-coverage`, sets it on every page. Use the `tests/helpers.ts` helpers (`expectImage`, `image`, `video` and `media` — which match two elements mid-transition — `settle`, `clickThroughModal`) instead of re-deriving those workarounds. Swipes are handled as Pointer Events: `tests/touch.spec.ts` dispatches synthetic ones in every browser, while `tests/touch-gestures.spec.ts` feeds real touch input through the DevTools protocol (Chromium only), as only real input shows which gestures the browser takes over and cancels the pointers of.
 
 ## Conventions
 
