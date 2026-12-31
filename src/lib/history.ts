@@ -13,6 +13,11 @@ import {
   type TransitionDirection,
 } from "./TransitionDirection";
 
+export interface ChangeOptions extends HistoryOptions {
+  // Dispatched on the link of the new image
+  navigationEvent?: "ilb:next" | "ilb:previous";
+}
+
 /*
  * The galleries share one container, so a history entry of one gallery can only
  * be opened once whichever gallery is open has closed. That is decided here for
@@ -23,14 +28,24 @@ export interface HistoryGallery {
   change(
     index: number,
     transitionDirection: TransitionDirection,
-    skipHistory?: boolean,
+    options?: ChangeOptions,
   ): void;
-  close(skipHistory?: boolean): void;
+  close(options?: HistoryOptions): void;
   // Non-null from opening until the closing transition has finished
   currentImage(): number | null;
   images(): Array<HTMLAnchorElement>;
-  open(index: number, skipHistory?: boolean): void;
+  open(index: number, options?: HistoryOptions): void;
   set(): string;
+}
+
+export interface HistoryOptions {
+  // Leaves the URL alone, e.g. when it already names the image
+  skipHistory?: boolean;
+}
+
+interface WriteOptions {
+  // Replaces the current history entry instead of adding one after it
+  replace?: boolean;
 }
 
 const galleries: Array<HistoryGallery> = [];
@@ -53,7 +68,7 @@ export function openHistory(
       openHistory(gallery);
     });
   } else {
-    gallery.open(resolved.index, true);
+    gallery.open(resolved.index, { skipHistory: true });
   }
 }
 
@@ -98,7 +113,7 @@ function isEntryOpen(): boolean {
 // Finds the gallery anew, as a listener of ilb:quit may have destroyed the one found before closing
 function openEntry(): void {
   const resolved = resolveEntry(galleries);
-  resolved?.target.open(resolved.index, true);
+  resolved?.target.open(resolved.index, { skipHistory: true });
 }
 
 // A bare parseInt would read an id that merely starts with digits ("3rd") as an index
@@ -127,10 +142,12 @@ function popHistory(): void {
     if (index === currentIndex) {
       return;
     }
-    openGallery.change(index, directionBetween(currentIndex, index), true);
+    openGallery.change(index, directionBetween(currentIndex, index), {
+      skipHistory: true,
+    });
     return;
   }
-  openGallery?.close(true);
+  openGallery?.close({ skipHistory: true });
   if (resolved === null) {
     return;
   }
@@ -205,12 +222,12 @@ window.addEventListener("popstate", (): void => {
 export function pushChangeToHistory(
   gallery: HistoryGallery,
   index: number,
-  replace: boolean,
+  options: WriteOptions,
 ): boolean {
   const previousImage = gallery.currentImage();
-  pushToHistory(gallery, index, replace);
+  pushToHistory(gallery, index, options);
   if (isContainerClosing()) {
-    pushQuitToHistory(true);
+    pushQuitToHistory({ replace: true });
     return false;
   }
   const currentImage = gallery.currentImage();
@@ -218,12 +235,12 @@ export function pushChangeToHistory(
     return true;
   }
   if (currentImage !== null) {
-    pushToHistory(gallery, currentImage, true);
+    pushToHistory(gallery, currentImage, { replace: true });
   }
   return false;
 }
 
-export function pushQuitToHistory(replace = false): void {
+export function pushQuitToHistory({ replace = false }: WriteOptions): void {
   let newQuery = removeQueryField(
     document.location.search,
     "imageLightboxIndex",
@@ -239,7 +256,7 @@ export function pushQuitToHistory(replace = false): void {
 export function pushToHistory(
   gallery: HistoryGallery,
   index: number,
-  replace = false,
+  { replace = false }: WriteOptions = {},
 ): void {
   const newIndex =
     gallery.images()[index].dataset["ilb2Id"] ?? index.toString();

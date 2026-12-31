@@ -1,3 +1,4 @@
+import type { Navigation } from "./gestures";
 import type { ILBOptions } from "./interfaces/ILBOptions";
 
 let keyHandler: ((e: KeyboardEvent) => void) | null = null;
@@ -54,9 +55,7 @@ window.addEventListener("blur", (): void => {
 
 export function addKeyboardNavigation(
   options: ILBOptions,
-  closeLightbox: () => void,
-  previousImage: () => void,
-  nextImage: () => void,
+  navigation: Navigation,
 ): void {
   /*
    * Escape closes the lightbox even with the keyboard navigation disabled, as
@@ -69,7 +68,7 @@ export function addKeyboardNavigation(
     if (e.key === "Escape") {
       e.preventDefault();
       if (completesPress) {
-        closeLightbox();
+        navigation.close();
       }
     }
     if (!options.enableKeyboard || !completesPress) {
@@ -84,11 +83,11 @@ export function addKeyboardNavigation(
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      previousImage();
+      navigation.previous();
     }
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      nextImage();
+      navigation.next();
     }
   };
   document.addEventListener("keyup", keyHandler);

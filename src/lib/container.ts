@@ -18,6 +18,15 @@ const enum ContainerPhase {
   Closing = 3,
 }
 
+interface ContainerOptions {
+  animationSpeed: number;
+  close(): void;
+  label: string;
+  quitOnDocClick: boolean;
+  // Unlike closing, frees the container synchronously
+  release(): void;
+}
+
 const dialog = Dialog(isContainerInUse, closeContainerGallery);
 const container = dialog.element;
 container.setAttribute("id", "ilb-container");
@@ -31,23 +40,16 @@ let phase = ContainerPhase.Free;
 // The body that can't be scrolled while a gallery is open, which the page may replace before it is closed
 let lockedBody: HTMLElement | null = null;
 let releaseCallback: (() => void) | null = null;
-let closeLightbox: (() => void) | null = null;
-// Unlike closing, frees the container synchronously
-let releaseLightbox: (() => void) | null = null;
+// Of the gallery using the container, until it starts to be released
+let galleryOptions: ContainerOptions | null = null;
 
 const isDraggedOut = trackPresses(container, isBackground);
 
 // A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
 let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
 
-export function addContainerToDOM(
-  animationSpeed: number,
-  attachOnclick: boolean,
-  close: () => void,
-  release: () => void,
-  label: string,
-): void {
-  container.setAttribute("aria-label", label);
+export function addContainerToDOM(options: ContainerOptions): void {
+  container.setAttribute("aria-label", options.label);
   container.classList.remove("ilb-overlay");
   attachContainer();
   // Before showing it, which moves the focus, so that a focus listener of the page can't open another gallery
@@ -59,24 +61,21 @@ export function addContainerToDOM(
     phase = ContainerPhase.Free;
     throw e;
   }
-  closeLightbox = close;
-  releaseLightbox = release;
+  galleryOptions = options;
   lockedBody = document.body;
   lockedBody.classList.add("ilb-body");
-  container.onclick = attachOnclick
+  container.onclick = options.quitOnDocClick
     ? (e): void => {
         e.stopPropagation();
         if (!isDraggedOut(e)) {
-          close();
+          options.close();
         }
       }
     : null;
-  container.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
+  const animationSpeed = `${options.animationSpeed.toString()}ms`;
+  container.style.transition = `opacity ${animationSpeed} ease`;
   // Read by button.css and navigation.css
-  container.style.setProperty(
-    "--ilb-animation-speed",
-    `${animationSpeed.toString()}ms`,
-  );
+  container.style.setProperty("--ilb-animation-speed", animationSpeed);
   fadeIn = setTimeout(() => {
     container.style.opacity = "1";
   }, 50);
@@ -84,7 +83,7 @@ export function addContainerToDOM(
 
 // Does nothing if the container is free or its gallery is already closing
 export function closeContainerGallery(): void {
-  closeLightbox?.();
+  galleryOptions?.close();
 }
 
 export function darkenOverlay(): void {
@@ -144,14 +143,13 @@ export function releaseDetachedContainer(): void {
     !container.isConnected ||
     (!isContainerClosing() && dialog.hasLostModality())
   ) {
-    releaseLightbox?.();
+    galleryOptions?.release();
   }
 }
 
 export function removeContainerFromDOM(): void {
   // First, as a focus listener may try to open a gallery, which would release a detached container again
-  closeLightbox = null;
-  releaseLightbox = null;
+  galleryOptions = null;
   // Returns the focus while the container is still in use, so that a focus listener of the page can't open a gallery ahead of the release callback
   dialog.hide();
   container.textContent = "";

@@ -5,6 +5,13 @@ import {
   type TransitionDirection,
 } from "./TransitionDirection";
 
+interface NavigationOptions {
+  change(index: number, transitionDirection: TransitionDirection): void;
+  currentIndex(): number | null;
+  groupLabel: string;
+  label(imageNumber: number): string;
+}
+
 const navigation = document.createElement("div");
 navigation.classList.add("ilb-navigation");
 navigation.setAttribute("role", "group");
@@ -13,12 +20,7 @@ navigation.addEventListener("click", (e) => {
 });
 
 // Of the open gallery, set when its navigation is built
-let getCurrent: () => number | null = () => null;
-let changeTo: (
-  index: number,
-  transitionDirection: TransitionDirection,
-) => void = () => undefined;
-let buttonLabel: (imageNumber: number) => string = () => "";
+let galleryOptions: NavigationOptions | null = null;
 
 export function addNavigationItems(count: number): void {
   for (let i = 0; i < count; i++) {
@@ -26,13 +28,13 @@ export function addNavigationItems(count: number): void {
     const index = navigation.children.length;
     const button = document.createElement("button");
     button.setAttribute("type", "button");
-    button.setAttribute("aria-label", buttonLabel(index + 1));
+    button.setAttribute("aria-label", galleryOptions?.label(index + 1) ?? "");
     button.addEventListener("click", () => {
-      const current = getCurrent();
+      const current = galleryOptions?.currentIndex() ?? null;
       if (current === null || index === current) {
         return;
       }
-      changeTo(index, directionBetween(current, index));
+      galleryOptions?.change(index, directionBetween(current, index));
     });
     navigation.appendChild(button);
   }
@@ -40,20 +42,15 @@ export function addNavigationItems(count: number): void {
 
 export function addNavigationToDOM(
   count: number,
-  currentIndexFn: () => number | null,
-  change: (index: number, transitionDirection: TransitionDirection) => void,
-  label: (imageNumber: number) => string,
-  groupLabel: string,
+  options: NavigationOptions,
 ): void {
-  navigation.setAttribute("aria-label", groupLabel);
-  getCurrent = currentIndexFn;
-  changeTo = change;
-  buttonLabel = label;
+  navigation.setAttribute("aria-label", options.groupLabel);
+  galleryOptions = options;
   navigation.textContent = "";
   addNavigationItems(count);
-  const currentIndex = currentIndexFn();
-  if (currentIndex !== null) {
-    changeNavigationCurrent(currentIndex);
+  const current = options.currentIndex();
+  if (current !== null) {
+    changeNavigationCurrent(current);
   }
   getContainer().appendChild(navigation);
 }

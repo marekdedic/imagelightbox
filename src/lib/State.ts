@@ -22,7 +22,9 @@ import { captionText, mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
+  type ChangeOptions,
   type HistoryGallery,
+  type HistoryOptions,
   pushChangeToHistory,
   pushQuitToHistory,
   pushToHistory,
@@ -52,11 +54,11 @@ import { TransitionDirection } from "./TransitionDirection";
 
 export interface State {
   addImages(images: Array<HTMLAnchorElement>): void;
-  close(skipHistory?: boolean): void;
+  close(options?: HistoryOptions): void;
   destroy(): void;
   images(): Array<HTMLAnchorElement>;
   next(): void;
-  open(index: number, skipHistory?: boolean): void;
+  open(index: number, options?: HistoryOptions): void;
   previous(): void;
   set(): string;
 }
@@ -241,7 +243,7 @@ export function State(
     removeContainerFromDOM();
   }
 
-  function close(skipHistory = false): void {
+  function close({ skipHistory = false }: HistoryOptions = {}): void {
     if (currentImage === null) {
       // Has an effect only during an opening, which resets it first. A gallery destroyed before that leaves the URL alone.
       closedWhileOpening ||= !destroyed;
@@ -256,7 +258,7 @@ export function State(
     }
 
     if (historyGallery !== null && !skipHistory) {
-      pushQuitToHistory(dispatching > 0);
+      pushQuitToHistory({ replace: dispatching > 0 });
     }
 
     if (!dispatchQuit()) {
@@ -324,8 +326,7 @@ export function State(
   function change(
     index: number,
     transitionDirection: TransitionDirection,
-    skipHistory = false,
-    navigationEvent?: "ilb:next" | "ilb:previous",
+    { navigationEvent, skipHistory = false }: ChangeOptions = {},
   ): void {
     if (currentImage === null || isContainerClosing()) {
       return;
@@ -334,7 +335,7 @@ export function State(
     if (
       historyGallery !== null &&
       !skipHistory &&
-      !pushChangeToHistory(historyGallery, index, dispatching > 0)
+      !pushChangeToHistory(historyGallery, index, { replace: dispatching > 0 })
     ) {
       return;
     }
@@ -371,12 +372,10 @@ export function State(
     if (newIndex === currentImage) {
       return;
     }
-    change(
-      newIndex,
-      direction,
-      false,
-      direction === TransitionDirection.Right ? "ilb:next" : "ilb:previous",
-    );
+    change(newIndex, direction, {
+      navigationEvent:
+        direction === TransitionDirection.Right ? "ilb:next" : "ilb:previous",
+    });
   }
 
   function previous(): void {
@@ -393,12 +392,12 @@ export function State(
       addCloseButtonToDOM(close, options.labels.close);
     }
     if (options.arrows) {
-      addArrowsToDOM(
-        previous,
+      addArrowsToDOM({
         next,
-        options.labels.previous,
-        options.labels.next,
-      );
+        nextLabel: options.labels.next,
+        previous,
+        previousLabel: options.labels.previous,
+      });
     }
     if (options.fullscreen && fullscreenEnabled) {
       addFullscreenButtonToDOM(options.labels.fullscreen);
@@ -411,12 +410,15 @@ export function State(
   function abandonOpening(inURL: boolean): void {
     transitionOutContainer();
     if (closedWhileOpening && historyGallery !== null && inURL) {
-      pushQuitToHistory(true);
+      pushQuitToHistory({ replace: true });
     }
     removeContainerFromDOM();
   }
 
-  function open(index: number, skipHistory = false): void {
+  function open(
+    index: number,
+    { skipHistory = false }: HistoryOptions = {},
+  ): void {
     // First, as a listener of ilb:quit may open or destroy a gallery
     releaseDetachedContainer();
     // An invalid index, also of an image not in the gallery, would throw only after the shared container is taken
@@ -429,13 +431,13 @@ export function State(
       ? 0
       : configuredOptions.animationSpeed;
     closedWhileOpening = false;
-    addContainerToDOM(
-      options.animationSpeed,
-      options.quitOnDocClick,
+    addContainerToDOM({
+      animationSpeed: options.animationSpeed,
       close,
+      label: options.labels.dialog,
+      quitOnDocClick: options.quitOnDocClick,
       release,
-      options.labels.dialog,
-    );
+    });
     let inURL = skipHistory;
     // A focus listener of the page may have abandoned the opening while the dialog was being shown
     if (
@@ -457,7 +459,7 @@ export function State(
     finishContainerOpening();
     addStatusToDOM();
     indicateLoading();
-    addKeyboardNavigation(options, close, previous, next);
+    addKeyboardNavigation(options, { close, next, previous });
     addButtons();
     if (options.overlay) {
       darkenOverlay();
@@ -468,13 +470,12 @@ export function State(
 
     // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
-      addNavigationToDOM(
-        targetImages.length,
-        () => currentImage,
+      addNavigationToDOM(targetImages.length, {
         change,
-        (imageNumber) => options.labels.navigation(imageNumber),
-        options.labels.navigationGroup,
-      );
+        currentIndex: () => currentImage,
+        groupLabel: options.labels.navigationGroup,
+        label: (imageNumber) => options.labels.navigation(imageNumber),
+      });
     }
 
     // Last, so that a listener sees the gallery open and nothing here undoes what it does
