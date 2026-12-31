@@ -347,7 +347,9 @@ export function State(
     }
 
     indicateLoading();
-    changeNavigationCurrent(index);
+    if (options.navigation) {
+      changeNavigationCurrent(index);
+    }
 
     items[currentImage].leave(transitionDirection);
     currentImage = index;
