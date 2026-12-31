@@ -1,10 +1,12 @@
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle } from "./helpers";
+import { expectImage, holdImage, media, settle } from "./helpers";
 
 test("shows an activity indicator while the image loads", async ({ page }) => {
+  const release = await holdImage(page, "images/demo1.jpg");
   await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(page.locator("#ilb-activity-indicator")).toBeVisible();
+  release();
   await expect(media(page)).toBeVisible();
   // It is taken down again once the image is there
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();

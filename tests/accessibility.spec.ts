@@ -18,6 +18,8 @@ for (const { index, name, testId } of galleries) {
     await page.getByTestId(`${testId}-${(index + 1).toString()}`).click();
     await expect(media(page)).toBeVisible();
     await expect(page.locator("#ilb-activity-indicator")).toBeHidden();
+    // The lightbox fades in only after a while, and the contrast is lower until then
+    await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
     const results = await new AxeBuilder({ page })
       .include("#ilb-container")
       .analyze();
