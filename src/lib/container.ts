@@ -6,7 +6,7 @@
  */
 import "./button.css";
 import "./container.css";
-import { Dialog } from "./dialog";
+import { Dialog } from "./Dialog";
 import { trackPresses } from "./press";
 
 const enum ContainerPhase {

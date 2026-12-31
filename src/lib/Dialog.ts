@@ -1,4 +1,4 @@
-import "./dialog.css";
+import "./Dialog.css";
 import { trapFocus } from "./focus-trap";
 import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 
