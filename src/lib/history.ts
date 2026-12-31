@@ -199,6 +199,30 @@ window.addEventListener("popstate", (): void => {
   }
 });
 
+/**
+ * Returns whether the change is still to be made. A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery, and the entry may have been written only after theirs, which it is then put back to.
+ */
+export function pushChangeToHistory(
+  gallery: HistoryGallery,
+  index: number,
+  replace: boolean,
+): boolean {
+  const previousImage = gallery.currentImage();
+  pushToHistory(gallery, index, replace);
+  if (isContainerClosing()) {
+    pushQuitToHistory(true);
+    return false;
+  }
+  const currentImage = gallery.currentImage();
+  if (currentImage === previousImage) {
+    return true;
+  }
+  if (currentImage !== null) {
+    pushToHistory(gallery, currentImage, true);
+  }
+  return false;
+}
+
 export function pushQuitToHistory(replace = false): void {
   let newQuery = removeQueryField(
     document.location.search,
@@ -213,16 +237,16 @@ export function pushQuitToHistory(replace = false): void {
 }
 
 export function pushToHistory(
+  gallery: HistoryGallery,
   index: number,
-  set: string,
-  images: Array<HTMLAnchorElement>,
   replace = false,
 ): void {
-  const newIndex = images[index].dataset["ilb2Id"] ?? index.toString();
+  const newIndex =
+    gallery.images()[index].dataset["ilb2Id"] ?? index.toString();
   const newQuery = addQueryField(
     addQueryField(document.location.search, "imageLightboxIndex", newIndex),
     "imageLightboxSet",
-    set,
+    gallery.set(),
   );
   if (replace && newQuery === document.location.search) {
     return;
