@@ -1,5 +1,5 @@
 import "./caption.css";
-import { getBottomBar } from "./container";
+import { addToBottomBar } from "./container";
 
 // Not a <p>, so that the page's paragraph styles (margins, widths) don't reach it
 const caption = document.createElement("div");
@@ -19,7 +19,7 @@ export function setCaption(captionText: string, animationSpeed: number): void {
       caption.remove();
     }, animationSpeed);
   } else {
-    getBottomBar().appendChild(caption);
+    addToBottomBar(caption);
     caption.style.transition = `opacity ${animationSpeed.toString()}ms ease`;
     pending = setTimeout(() => {
       caption.style.opacity = "1";

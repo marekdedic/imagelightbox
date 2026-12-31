@@ -8,14 +8,14 @@ import { addArrowsToDOM } from "./arrows";
 import { setCaption } from "./caption";
 import { addCloseButtonToDOM } from "./close-button";
 import {
-  addContainerToDOM,
   darkenOverlay,
   finishContainerOpening,
   getContainer,
   isContainerClosing,
   isContainerInUse,
+  openContainer,
+  releaseContainer,
   releaseDetachedContainer,
-  removeContainerFromDOM,
   transitionOutContainer,
 } from "./container";
 import { captionText, mediaDescription } from "./description";
@@ -246,7 +246,7 @@ export function State(
       item.hide();
     }
     currentImage = null;
-    removeContainerFromDOM();
+    releaseContainer();
   }
 
   function close({ skipHistory = false }: HistoryOptions = {}): void {
@@ -420,7 +420,7 @@ export function State(
     if (closedWhileOpening && historyGallery !== null && inURL) {
       pushQuitToHistory({ replace: true });
     }
-    removeContainerFromDOM();
+    releaseContainer();
   }
 
   function open(
@@ -439,7 +439,7 @@ export function State(
       ? 0
       : configuredOptions.animationSpeed;
     closedWhileOpening = false;
-    addContainerToDOM({
+    openContainer({
       animationSpeed: options.animationSpeed,
       close,
       label: options.labels.dialog,
@@ -452,7 +452,7 @@ export function State(
       historyGallery !== null &&
       !skipHistory &&
       !destroyed &&
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that addContainerToDOM() may change it
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that openContainer() may change it
       !closedWhileOpening
     ) {
       pushToHistory(historyGallery, index);
