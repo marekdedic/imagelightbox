@@ -1,5 +1,5 @@
-import { type ILBOptions, ImageLightbox } from "./lib/imagelightbox";
-import "./lib/css.d";
+import { type ILBOptions, ImageLightbox } from "../../src/lib/imagelightbox";
+import "../../src/lib/css.d";
 
 declare const TEST: boolean | undefined;
 const isTest: boolean = typeof TEST === "undefined" ? false : TEST;

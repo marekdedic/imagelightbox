@@ -213,7 +213,7 @@ export default defineConfig(
   },
   {
     extends: [playwright.configs["flat/recommended"]],
-    files: ["tests/**/*.ts"],
+    files: ["tests/*.ts"],
     rules: {
       "playwright/consistent-spacing-between-blocks": "error",
       "playwright/expect-expect": [
