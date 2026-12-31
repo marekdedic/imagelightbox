@@ -22,7 +22,6 @@ export function MediaCache(cachedImages: number): MediaCache {
    * Keyed by the link rather than an id written onto it, as the same link can
    * be given to several galleries, each with its own cache
    */
-  const videoOptions = new Map<HTMLAnchorElement, string>();
   const videos = new Map<HTMLAnchorElement, PreloadedVideo>();
   // In order of use, the least recently used first
   const images = new Map<HTMLAnchorElement, Media>();
@@ -57,7 +56,6 @@ export function MediaCache(cachedImages: number): MediaCache {
     for (const link of links) {
       const options = link.dataset["ilb2Video"];
       if (options !== undefined) {
-        videoOptions.set(link, options);
         createVideo(link, options);
       }
     }
@@ -76,7 +74,7 @@ export function MediaCache(cachedImages: number): MediaCache {
   }
 
   function get(link: HTMLAnchorElement): Media {
-    const options = videoOptions.get(link);
+    const options = link.dataset["ilb2Video"];
     if (options !== undefined) {
       const video = videos.get(link) ?? createVideo(link, options);
       video.request();
