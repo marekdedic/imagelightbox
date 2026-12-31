@@ -32,6 +32,15 @@ export async function expectImage(page: Page, src: string): Promise<void> {
 }
 
 /**
+ * The activity indicator is removed once the image or video has transitioned in
+ * and can be swiped. Needs a gallery with `activity`, and the image to have been
+ * opened or changed already.
+ */
+export async function expectShown(page: Page): Promise<void> {
+  await expect(page.locator("#ilb-activity-indicator")).toHaveCount(0);
+}
+
+/**
  * Requests for the image are held until the returned function is called, so
  * that the lightbox can be driven while the image is still loading.
  */
@@ -79,7 +88,7 @@ export async function openMiddleImage(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
-  await settle();
+  await expectShown(page);
 }
 
 /**
@@ -136,8 +145,8 @@ export async function replaceBody(page: Page, kept: string): Promise<void> {
 }
 
 /**
- * The image swipe handlers are only attached once the image has transitioned
- * in, which there is no observable signal for.
+ * Only for what nothing signals: that something doesn't happen, or that the next
+ * image has been preloaded.
  */
 export async function settle(): Promise<void> {
   await new Promise((resolve) => {

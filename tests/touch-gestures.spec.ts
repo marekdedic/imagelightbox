@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, openMiddleImage, settle } from "./helpers";
+import {
+  expectImage,
+  expectShown,
+  media,
+  openMiddleImage,
+  settle,
+} from "./helpers";
 
 /*
  * Whether a gesture is left to the page or taken over by the browser (which
@@ -142,7 +148,7 @@ test("swipes again once zoomed back out", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("no-keyboard-2").click();
   await expectImage(page, "images/demo2.jpg");
-  await settle();
+  await expectShown(page);
   const initialScale = await viewportScale(page);
   await pinch(page, 200);
   await pinch(page, -145);

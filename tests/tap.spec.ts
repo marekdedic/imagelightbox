@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle } from "./helpers";
+import { expectImage, expectShown, media, settle } from "./helpers";
 
 /*
  * Real taps, unlike synthetic touch events, are followed by the compatibility
@@ -13,7 +13,7 @@ async function open(page: Page, gallery: string, index = 0): Promise<void> {
   await page.goto("/options.html");
   await page.getByTestId(`${gallery}-${(index + 1).toString()}`).click();
   await expect(media(page)).toBeVisible();
-  await settle();
+  await expectShown(page);
 }
 
 test("moves one image forward when tapping the image", async ({ page }) => {
