@@ -1,25 +1,16 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
 
-export interface GestureHooks {
+export interface Gestures {
+  detach(): void;
   /**
-   * How many times the item has started to leave. A swipe during which it did
-   * doesn't navigate any more, even if the item has come back since.
+   * Also when the item turns back while leaving.
    */
-  departures(): number;
-  /**
-   * Whether the item is transitioning out, and its position belongs to the transition.
-   */
-  leaving(): boolean;
-  /**
-   * Whether a swipe may start: from when the item has transitioned in until it is hidden.
-   */
-  swipeArmed(): boolean;
+  entering(): void;
+  leaving(): void;
+  shown(): void;
 }
 
-/**
- * What a click or a swipe does.
- */
 export interface Navigation {
   close(): void;
   next(): void;
@@ -29,22 +20,21 @@ export interface Navigation {
 // How far a drag has to go to count as a swipe, in pixels
 const SWIPE_THRESHOLD = 50;
 
-/**
- * Handles clicks and swipes on the element of the media, from now until the returned function is called.
- */
 export function attachGestures(
   media: Media,
   options: ILBOptions,
   navigation: Navigation,
-  hooks: GestureHooks,
-): () => void {
+): Gestures {
   const imageElement: HTMLElement = media.element();
   const removers: Array<() => void> = [];
   let swipePointer: number | undefined = undefined;
-  // A swipe on a leaving item still moves on, but not one the gallery moved on from mid-drag
-  let departuresAtStart = 0;
+  // Not if the item left mid-swipe, even if it came back, but a swipe started on a leaving item does
+  let swipeNavigates = false;
   let swipeStart = 0;
   let swipeDiff = 0;
+  // Stays set while the item leaves
+  let swipeArmed = false;
+  let isLeaving = false;
 
   function listen<K extends keyof HTMLElementEventMap>(
     type: K,
@@ -58,7 +48,7 @@ export function attachGestures(
 
   function cancelSwipe(): void {
     swipePointer = undefined;
-    if (!hooks.leaving()) {
+    if (!isLeaving) {
       imageElement.style.transitionProperty = "left, opacity";
       imageElement.style.left = "0";
     }
@@ -81,13 +71,12 @@ export function attachGestures(
         e.preventDefault();
       }
     });
-    // An item leaving is already transitioning out, so a swipe on it only navigates and leaves its position alone
     listen("pointerdown", (e) => {
       // A pen swipes like a finger, as it did when swipes were touch events, which browsers fire for pens too
       if (e.pointerType === "mouse") {
         return;
       }
-      if (!hooks.swipeArmed() || !media.swipeable()) {
+      if (!swipeArmed || !media.swipeable()) {
         return;
       }
       // Should the browser not cancel the pointers of a pinch itself, a second finger still ends the swipe
@@ -98,10 +87,10 @@ export function attachGestures(
       // First, as it throws for a pointer that isn't on the screen, such as one dispatched by a script
       imageElement.setPointerCapture(e.pointerId);
       swipePointer = e.pointerId;
-      departuresAtStart = hooks.departures();
+      swipeNavigates = true;
       swipeStart = e.clientX;
       swipeDiff = 0;
-      if (!hooks.leaving()) {
+      if (!isLeaving) {
         imageElement.style.transitionProperty = "opacity";
       }
     });
@@ -110,7 +99,7 @@ export function attachGestures(
         return;
       }
       swipeDiff = e.clientX - swipeStart;
-      if (!hooks.leaving()) {
+      if (!isLeaving) {
         imageElement.style.left = `${swipeDiff.toString()}px`;
       }
     });
@@ -119,13 +108,13 @@ export function attachGestures(
         return;
       }
       swipePointer = undefined;
-      if (!hooks.leaving()) {
+      if (!isLeaving) {
         imageElement.style.transitionProperty = "left, opacity";
       }
       if (e.pointerType === "pen" && Math.abs(swipeDiff) > SWIPE_THRESHOLD) {
         swallowNextClick();
       }
-      if (hooks.departures() === departuresAtStart) {
+      if (swipeNavigates) {
         if (swipeDiff > SWIPE_THRESHOLD) {
           navigation.previous();
         } else if (swipeDiff < -SWIPE_THRESHOLD) {
@@ -136,7 +125,7 @@ export function attachGestures(
        * A swipe that navigated or closed the lightbox has made this item leave,
        * which continues from where the finger left it
        */
-      if (!hooks.leaving()) {
+      if (!isLeaving) {
         imageElement.style.left = "0";
       }
     });
@@ -176,10 +165,23 @@ export function attachGestures(
   });
   addSwipeHandlers();
 
-  return () => {
-    for (const remove of removers) {
-      remove();
-    }
+  return {
+    detach: (): void => {
+      for (const remove of removers) {
+        remove();
+      }
+    },
+    entering: (): void => {
+      swipeArmed = false;
+      isLeaving = false;
+    },
+    leaving: (): void => {
+      isLeaving = true;
+      swipeNavigates = false;
+    },
+    shown: (): void => {
+      swipeArmed = true;
+    },
   };
 }
 
