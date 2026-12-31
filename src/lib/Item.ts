@@ -45,7 +45,8 @@ export interface ItemEvents extends Navigation {
 }
 
 /**
- * One link of a gallery, for as long as the gallery exists. It holds its media only while it isn't hidden, and leaves keeping it any longer to the cache.
+ * One link of a gallery, for as long as the gallery exists. It holds its media
+ * only while it isn't hidden. Keeping it any longer is up to the cache.
  */
 export function Item(
   link: HTMLAnchorElement,
@@ -109,7 +110,11 @@ export function Item(
     const loading = mediaCache.get(link);
     media = loading;
     phase = ItemPhase.Loading;
-    // Deferred, so that the gallery has made this item its current one before it hears back, even from media that has already settled. A load replaces a failure that hasn't been handled yet.
+    /*
+     * Deferred, so that the gallery has made this item its current one before
+     * it hears back, even from media that has already settled. A load replaces
+     * a failure that hasn't been handled yet.
+     */
     cancelLoading = loading.onSettled((loaded) => {
       setTimer(() => {
         if (loaded) {

@@ -20,7 +20,9 @@ window.addEventListener(
 );
 
 /**
- * Marks the link as opening a dialog, until every gallery that has claimed it releases it. Without an href, the browser doesn't make it focusable or turn key presses into clicks, so it is made into a button.
+ * Marks the link as opening a dialog, until every gallery that has claimed it
+ * releases it. The browser doesn't make one without an href focusable or turn
+ * key presses on it into clicks, so it is made into a button.
  */
 export function claimLink(link: HTMLAnchorElement): void {
   const claim = claims.get(link);
@@ -44,7 +46,8 @@ export function claimLink(link: HTMLAnchorElement): void {
 }
 
 /**
- * Whether the lightbox can open what the link points to. The allowed types are file extensions separated by |, of which an empty string allows any.
+ * Whether the lightbox can open what the link points to. The allowed types are
+ * file extensions separated by |, an empty string allows any.
  */
 export function isMediaLink(
   link: HTMLAnchorElement,

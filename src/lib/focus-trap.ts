@@ -16,7 +16,11 @@ const focusableSelector = [
   .join(", ");
 
 /**
- * Brings back focus that lands outside of the element while the trap is active, as a modal dialog keeps it: on Tab past an end of the element, around to its other end, and after a skip over its buttons (Safari doesn't tab to them by default) or a page script focusing the page, to its start. Tabbing inside the element is left to the browser.
+ * Brings back focus that lands outside of the element while the trap is active,
+ * as a modal dialog does: after a Tab past an end of the element, to its other
+ * end, and otherwise to its start. The latter happens when a page script
+ * focuses the page, or in Safari, which doesn't tab to buttons by default.
+ * Tabbing inside the element is left to the browser.
  */
 export function trapFocus(element: HTMLElement, isActive: () => boolean): void {
   // The direction of the last Tab, which focus leaving the element came from

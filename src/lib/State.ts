@@ -63,6 +63,14 @@ export interface State {
   set(): string;
 }
 
+/**
+ * Every image has an Item for as long as the gallery exists, which does its own
+ * transitions. Changing the image makes the current item leave and the new one
+ * enter: it loads, is added to the DOM and transitions in. An item entering
+ * while it is still leaving turns back from where it is. Only the current item
+ * tells the gallery about its loading, failing and having transitioned in
+ * (itemEvents).
+ */
 export function State(
   // The lightbox options
   configuredOptions: ResolvedOptions,
@@ -96,7 +104,10 @@ export function State(
 
   let destroyed = false;
 
-  // By a focus listener of the page or by code that runs when the history entry is written, both before the opening sets currentImage
+  /*
+   * By a focus listener of the page or by code that runs when the history entry
+   * is written, both before the opening sets currentImage
+   */
   let closedWhileOpening = false;
 
   // The pending end of the closing transition
@@ -114,8 +125,6 @@ export function State(
       }
     : null;
 
-  // !!! State initialization is at the bottom!
-
   function set(): string {
     // Not known until there is a link, which may only come with addImages
     return targetImages.length > 0
@@ -126,12 +135,6 @@ export function State(
   function images(): Array<HTMLAnchorElement> {
     return targetImages;
   }
-
-  /**
-   * The lightbox transitions.
-   *
-   * Every image has an Item for as long as the gallery exists, which does its own transitions. Changing the image makes the current item leave and the new one enter: it loads, is added to the DOM and transitions in. An item entering while it is still leaving turns back from where it is. Only the current item tells the gallery about its loading, failing and having transitioned in (itemEvents).
-   */
 
   function dispatchRedirectable(target: HTMLElement, event: Event): void {
     // DispatchEvent reports a throwing listener instead of rethrowing, so the counter always comes back down
@@ -172,7 +175,10 @@ export function State(
     );
   }
 
-  // Into the cache, where its item finds it, if the cap leaves room for it. A video is preloaded by the cache anyway, but one that has failed is tried again here.
+  /*
+   * Into the cache, where its item finds it, if the cap leaves room for it. The
+   * cache preloads a video anyway, but one that has failed is tried again here.
+   */
   function preloadAfter(index: number): void {
     const nextIndex = neighbour(index, TransitionDirection.Right);
     if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
@@ -216,8 +222,6 @@ export function State(
     };
   }
 
-  // Public functions wrapping the state transition functions
-
   function startClosing(): void {
     // First, as it marks the container as closing, which the listeners of ilb:quit rely on
     transitionOutContainer();
@@ -227,7 +231,9 @@ export function State(
   }
 
   /**
-   * Returns whether there is still a closing to finish. A listener may have finished it, by destroying the gallery or by opening one after replacing the body, and that may even be this gallery again.
+   * Returns whether there is still a closing to finish. A listener may have
+   * finished it, by destroying the gallery or by opening one after replacing
+   * the body, possibly this one again.
    */
   function dispatchQuit(): boolean {
     getContainer().dispatchEvent(new Event("ilb:quit", { bubbles: true }));
@@ -405,7 +411,9 @@ export function State(
   }
 
   /**
-   * Frees the container of a gallery closed or destroyed while it was being opened. Only closing it cleans the URL, as destroying it leaves the URL alone.
+   * Frees the container of a gallery closed or destroyed while it was being
+   * opened. Only closing it cleans the URL, as destroying it leaves the URL
+   * alone.
    */
   function abandonOpening(inURL: boolean): void {
     transitionOutContainer();
@@ -542,8 +550,6 @@ export function State(
       }
     }
   }
-
-  // State initialization
 
   // Before adding the images, which checks the set name against the registered galleries
   if (historyGallery !== null) {

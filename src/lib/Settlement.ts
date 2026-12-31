@@ -1,5 +1,6 @@
 /**
- * A failure isn't final: the media may still load afterwards, e.g. an image from another srcset candidate after a resize. A load is.
+ * A load is final, but a failure isn't: the media may still load afterwards,
+ * e.g. an image from another srcset candidate after a resize.
  */
 export interface Settlement {
   onSettled(callback: (loaded: boolean) => void): () => void;

@@ -10,19 +10,27 @@ export interface MediaCache {
    */
   add(links: Array<HTMLAnchorElement>): void;
   /**
-   * The media of the link if it is still kept, otherwise a new one. An image is kept as the most recently used one, and the least recently used ones beyond the cap are dropped. A video is kept regardless of the cap, and loads its metadata from now on even with preload none.
+   * The media of the link if it is still kept, otherwise a new one. Only the
+   * most recently used images are kept, up to the cap, but all of the videos. A
+   * video loads its metadata from now on, even with preload none.
    */
   get(link: HTMLAnchorElement): Media;
 }
 
 export function MediaCache(cachedImages: number): MediaCache {
-  // Keyed by the link rather than an id written onto it, because the same link can be given to several galleries, each with its own cache
+  /*
+   * Keyed by the link rather than an id written onto it, as the same link can
+   * be given to several galleries, each with its own cache
+   */
   const videoOptions = new Map<HTMLAnchorElement, string>();
   const videos = new Map<HTMLAnchorElement, PreloadedVideo>();
   // In order of use, the least recently used first
   const images = new Map<HTMLAnchorElement, Media>();
 
-  // A failed image or video is created again the next time it is asked for, rather than kept failed. A view showing it still hears if it loads after all.
+  /*
+   * Failed media isn't kept, so that it is tried again the next time it is
+   * asked for. A view showing it still hears if it loads after all.
+   */
   function dropOnFailure<T extends Media>(
     cache: Map<HTMLAnchorElement, T>,
     link: HTMLAnchorElement,

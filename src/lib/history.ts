@@ -217,7 +217,10 @@ window.addEventListener("popstate", (): void => {
 });
 
 /**
- * Returns whether the change is still to be made. A navigate listener or a router wrapping pushState may have closed, destroyed or moved the gallery, and the entry may have been written only after theirs, which it is then put back to.
+ * Returns whether the change is still to be made. A navigate listener or a
+ * router wrapping pushState may have closed, destroyed or moved the gallery.
+ * The entry may have been written only after theirs, so it is then put back to
+ * what they left.
  */
 export function pushChangeToHistory(
   gallery: HistoryGallery,
@@ -277,7 +280,11 @@ function writeHistory(query: string, replace: boolean): void {
   // Code run by the write may write another entry
   const nested = writing;
   writing = true;
-  // Browsers may refuse this, e.g. after too many calls in a short time. Only the URL is then out of date, whereas throwing would leave the gallery half-open or half-closed.
+  /*
+   * Browsers may refuse this, e.g. after too many calls in a short time. Then
+   * only the URL is out of date, whereas throwing would leave the gallery
+   * half-open or half-closed.
+   */
   try {
     if (replace) {
       // The entry is the page's own if the gallery was opened from a permalink

@@ -13,7 +13,8 @@ export function animateTo(
 }
 
 /**
- * Sets the position and opacity without transitioning to them, and flushes them, so that the next change transitions from there.
+ * Sets the position and opacity without transitioning to them, and flushes
+ * them, so that the next change transitions from there.
  */
 export function placeAt(
   element: HTMLElement,

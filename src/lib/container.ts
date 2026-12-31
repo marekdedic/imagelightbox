@@ -150,7 +150,10 @@ export function releaseDetachedContainer(): void {
 export function removeContainerFromDOM(): void {
   // First, as a focus listener may try to open a gallery, which would release a detached container again
   galleryOptions = null;
-  // Returns the focus while the container is still in use, so that a focus listener of the page can't open a gallery ahead of the release callback
+  /*
+   * Returns the focus while the container is still in use, so that a focus
+   * listener of the page can't open a gallery ahead of the release callback
+   */
   dialog.hide();
   container.textContent = "";
   bottomBar.textContent = "";

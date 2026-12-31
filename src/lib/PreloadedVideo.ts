@@ -5,12 +5,15 @@ import type { VideoSourceOptions } from "./interfaces/VideoSourceOptions";
 import { Settlement } from "./Settlement";
 
 /**
- * The video counts as loaded once its metadata has loaded, and as failed straight away if its options are malformed or name no source.
+ * The video counts as loaded once its metadata has loaded, and as failed
+ * straight away if its options are malformed or name no source.
  */
 export interface PreloadedVideo extends Media {
   element(): HTMLVideoElement;
   /**
-   * Loads the metadata of a video with preload none, which the browser otherwise wouldn't fetch until it is played. Until then, a missing video can't be told from one that is there.
+   * Loads the metadata of a video with preload none, which the browser
+   * otherwise wouldn't fetch until it is played. Until then, a missing video
+   * can't be told from one that is there.
    */
   request(): void;
 }
@@ -81,12 +84,17 @@ export function PreloadedVideo(
     lastSource = null;
   }
 
-  // Also after a failure: Chromium loads a failed video again when it is moved into the lightbox, and it is then shown after all
+  /*
+   * Also after a failure: Chromium loads a failed video again when it is moved
+   * into the lightbox, and it is then shown after all
+   */
   videoElement.addEventListener("loadedmetadata", () => {
     settlement.settle(true);
   });
   /*
-   * A failing <source> fires a non-bubbling error on itself rather than on the video, so it is only caught while capturing. The sources are tried in order, so the video is lost only once the last one fails.
+   * A failing <source> fires an error on itself, which doesn't bubble, so it is
+   * only caught while capturing. The sources are tried in order, so the video
+   * is lost only once the last one fails.
    */
   videoElement.addEventListener(
     "error",

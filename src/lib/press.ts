@@ -1,5 +1,8 @@
 /**
- * A click whose press and release were on different elements goes to their closest common ancestor, past the elements that would have stopped it. Returns a function telling whether a click on the element is such a one, unless the press was on the background.
+ * A click pressed and released on different elements goes to their closest
+ * common ancestor, past the elements that would have stopped it. Returns a
+ * function telling whether a click on the element is such a one, unless it was
+ * pressed on the background.
  */
 export function trackPresses(
   element: HTMLElement,
@@ -19,7 +22,11 @@ export function trackPresses(
   element.addEventListener(
     "pointerup",
     (e): void => {
-      // Firefox hides a press on the native controls of a video, but not its release elsewhere, so a release without a press counts as dragged out too
+      /*
+       * Firefox hides a press on the native controls of a video, but not its
+       * release elsewhere, so a release without a press counts as dragged out
+       * too
+       */
       draggedOut = pressTarget !== e.target && !isBackground(pressTarget);
       pressTarget = null;
     },

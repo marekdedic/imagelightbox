@@ -3,7 +3,8 @@ import type { Media } from "./interfaces/Media";
 
 export interface GestureHooks {
   /**
-   * How many times the item has started to leave. A swipe during which it did no longer navigates, even if the item has come back since.
+   * How many times the item has started to leave. A swipe during which it did
+   * doesn't navigate any more, even if the item has come back since.
    */
   departures(): number;
   /**
@@ -64,10 +65,17 @@ export function attachGestures(
   }
 
   /*
-   * A pinch, or a drag on a zoomed-in page, is taken over by the browser, which then cancels the pointers, so a swipe is only ever a drag of a single finger the browser left to the page (see touch-action in Item.css). The pointer is captured, so the image hears of it even once it has left it: a finger would be implicitly, but a pen isn't.
+   * The browser takes over a pinch, or a drag on a zoomed-in page, and cancels
+   * its pointers, so a swipe is only ever a drag of a single finger (see
+   * touch-action in Item.css). The pointer is captured, so that the image hears
+   * of it even once it has left it. A finger is captured implicitly, but a pen
+   * isn't.
    */
   function addSwipeHandlers(): void {
-    // A pen drags an image like a mouse does, which would take the pointer away from the swipe. A mouse, which doesn't swipe, still can.
+    /*
+     * A pen drags an image like a mouse does, which would take the pointer away
+     * from the swipe. A mouse doesn't swipe, so it still can.
+     */
     listen("dragstart", (e) => {
       if (swipePointer !== undefined) {
         e.preventDefault();
@@ -124,7 +132,10 @@ export function attachGestures(
           navigation.next();
         }
       }
-      // A swipe that navigated or closed the lightbox has made this item leave, which continues from where the finger left it
+      /*
+       * A swipe that navigated or closed the lightbox has made this item leave,
+       * which continues from where the finger left it
+       */
       if (!hooks.leaving()) {
         imageElement.style.left = "0";
       }
@@ -148,7 +159,11 @@ export function attachGestures(
       navigation.close();
       return;
     }
-    // From where the image comes to rest, as the incoming one takes clicks while it slides in. The outgoing one may be of another size, so a click near the boundary can still go the other way than its visible image suggests.
+    /*
+     * From where the image comes to rest, as it takes clicks while still
+     * sliding in. The outgoing one may be of another size, so a click near the
+     * boundary can go the other way than what is visible suggests.
+     */
     const slideOffset = parseFloat(getComputedStyle(imageElement).left) || 0;
     const xPosRelativeToImage =
       (e.clientX - (imageElement.offsetLeft - slideOffset)) /
@@ -169,7 +184,11 @@ export function attachGestures(
 }
 
 /*
- * A pen, unlike a finger, may still click once released, which mustn't navigate again or close the lightbox. The click goes to where the swipe started, or, in a browser that doesn't keep it with the captured pointer, to wherever it ended, possibly another image or the container. A pen that doesn't click, such as one taken for a finger, mustn't leave a later click to be swallowed, so the wait ends at the next press or key, or after a while: the click follows the release straight away.
+ * A pen, unlike a finger, may still click once released, which mustn't navigate
+ * again or close the lightbox. The click may land on another image or the
+ * container, as not every browser keeps it where the swipe started. It follows
+ * the release straight away, so the wait ends at the next press or key, or
+ * after a while, in order not to swallow a later click if the pen makes none.
  */
 function swallowNextClick(): void {
   const timeout = setTimeout(stop, 500);
