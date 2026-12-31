@@ -8,7 +8,9 @@ import { addFullscreenChangeListener, fullscreenElement } from "./fullscreen";
 export interface Dialog {
   element: HTMLElement;
   /**
-   * Whether it is shown, but no longer as a modal one. Removing an open dialog from the document takes it out of the top layer, but leaves it its open attribute.
+   * Whether it is shown, but no longer as a modal one: removing an open dialog
+   * from the document takes it out of the top layer, but leaves it its open
+   * attribute.
    */
   hasLostModality(): boolean;
   /**
@@ -99,7 +101,10 @@ export function Dialog(
       // Closing the dialog moves the focus out of it
       const focused = document.activeElement;
       element.close();
-      // Closing also returns the focus to the page, where a focus listener may have destroyed the gallery, or even opened another one
+      /*
+       * Closing also returns the focus to the page, where a focus listener may
+       * have destroyed the gallery, or even opened another one
+       */
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that close() changes it
       if (!isInUse() || element.open) {
         return;
