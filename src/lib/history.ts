@@ -98,7 +98,7 @@ export function warnIfSetShared(set: string): void {
 
 // A link without the field belongs to a gallery without a set name, a malformed one to none
 function getSetField(): string | undefined {
-  return getQueryField("imageLightboxSet", "");
+  return getQueryField(document.location.search, "imageLightboxSet", "");
 }
 
 function isEntryOpen(): boolean {
@@ -175,7 +175,7 @@ function popHistory(): void {
 function resolveEntry<T extends Pick<HistoryGallery, "images" | "set">>(
   candidates: Array<T>,
 ): { index: number; target: T } | null {
-  const id = getQueryField("imageLightboxIndex");
+  const id = getQueryField(document.location.search, "imageLightboxIndex");
   if (id === undefined) {
     return null;
   }

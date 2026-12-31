@@ -17,10 +17,11 @@ export function addQueryField(
 }
 
 export function getQueryField(
+  query: string,
   key: string,
   missingValue?: string,
 ): string | undefined {
-  const field = splitFields(document.location.search).find(
+  const field = splitFields(query).find(
     (candidate) => fieldKey(candidate) === key,
   );
   // One without a value counts as missing
