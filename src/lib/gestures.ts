@@ -151,7 +151,7 @@ export function attachGestures(
     const slideOffset = parseFloat(getComputedStyle(imageElement).left) || 0;
     const xPosRelativeToImage =
       (e.clientX - (imageElement.offsetLeft - slideOffset)) /
-      (imageElement as HTMLImageElement).width;
+      imageElement.offsetWidth;
     if (xPosRelativeToImage <= 1 / 3) {
       navigation.previous();
     } else {
