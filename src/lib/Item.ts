@@ -4,9 +4,10 @@ import type { Navigation } from "./interfaces/Navigation";
 import type { MediaCache } from "./MediaCache";
 import type { TransitionDirection } from "./TransitionDirection";
 
-import { getContainer } from "./container";
+import { attachClicks } from "./clicks";
 import "./Item.css";
-import { attachGestures, type Gestures } from "./gestures";
+import { getContainer } from "./container";
+import { attachSwipes, type Swipes } from "./swipes";
 import { animateTo, placeAt } from "./transition";
 import "./zoom";
 
@@ -60,7 +61,8 @@ export function Item(
   // The only pending timer: of entering or of leaving
   let timer: ReturnType<typeof setTimeout> | undefined = undefined;
   let cancelLoading: (() => void) | undefined = undefined;
-  let gestures: Gestures | undefined = undefined;
+  let detachClicks: (() => void) | undefined = undefined;
+  let swipes: Swipes | undefined = undefined;
   const containerElement = document.createElement("div");
   containerElement.classList.add("ilb-image-container");
 
@@ -74,12 +76,12 @@ export function Item(
 
   function transitionIn(element: HTMLElement): void {
     phase = ItemPhase.Entering;
-    gestures?.entering();
+    swipes?.entering();
     element.classList.remove("ilb-leaving");
     animateTo(element, 0, 1, options.animationSpeed);
     setTimer(() => {
       phase = ItemPhase.Shown;
-      gestures?.shown();
+      swipes?.shown();
       media?.shown();
       events.shown();
     });
@@ -95,7 +97,8 @@ export function Item(
     containerElement.appendChild(element);
     getContainer().appendChild(containerElement);
     placeAt(element, -100 * direction, 0);
-    gestures = attachGestures(shown, options, events);
+    detachClicks = attachClicks(shown, options, events);
+    swipes = attachSwipes(shown, events);
     transitionIn(element);
   }
 
@@ -135,8 +138,10 @@ export function Item(
     clearTimeout(timer);
     cancelLoading?.();
     cancelLoading = undefined;
-    gestures?.detach();
-    gestures = undefined;
+    detachClicks?.();
+    detachClicks = undefined;
+    swipes?.detach();
+    swipes = undefined;
     // Out of the container too, which the next media, if the cache has dropped this one, would otherwise share with it
     media?.element().classList.remove("ilb-leaving");
     media?.element().remove();
@@ -154,7 +159,7 @@ export function Item(
       return;
     }
     phase = ItemPhase.Leaving;
-    gestures?.leaving();
+    swipes?.leaving();
     const element = media.element();
     // Below the item coming in, whose container may be the older one when it turns back while leaving
     element.classList.add("ilb-leaving");
