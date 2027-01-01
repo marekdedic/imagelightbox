@@ -1,5 +1,5 @@
 import { createButton, setUpButton } from "./button";
-import { getBottomBar } from "./container";
+import { addToBottomBar } from "./container";
 import { toggleFullscreen } from "./fullscreen";
 import "./fullscreen-button.css";
 
@@ -8,5 +8,5 @@ fullscreenButton.innerHTML = "&#x26F6;";
 
 export function addFullscreenButtonToDOM(label: string): void {
   setUpButton(fullscreenButton, label, toggleFullscreen);
-  getBottomBar().appendChild(fullscreenButton);
+  addToBottomBar(fullscreenButton);
 }

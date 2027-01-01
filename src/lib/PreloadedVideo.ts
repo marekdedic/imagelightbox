@@ -1,6 +1,4 @@
 import type { Media } from "./interfaces/Media";
-import type { VideoOptions } from "./interfaces/VideoOptions";
-import type { VideoSourceOptions } from "./interfaces/VideoSourceOptions";
 
 import { Settlement } from "./Settlement";
 
@@ -16,6 +14,25 @@ export interface PreloadedVideo extends Media {
    * can't be told from one that is there.
    */
   request(): void;
+}
+
+interface VideoOptions {
+  autoplay?: "autoplay" | boolean;
+  controls?: "controls" | boolean;
+  loop?: "loop" | boolean;
+  muted?: "muted" | boolean;
+  poster?: string;
+  preload?: "auto" | "metadata" | "none";
+  sources?: Array<VideoSourceOptions>;
+  src?: string;
+}
+
+interface VideoSourceOptions {
+  media?: string;
+  sizes?: string;
+  src?: string;
+  srcset?: string;
+  type?: string;
 }
 
 export function PreloadedVideo(

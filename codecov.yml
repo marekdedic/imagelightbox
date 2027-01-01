@@ -11,14 +11,6 @@ coverage:
       default:
         target: 90%
 
-parsers:
-  gcov:
-    branch_detection:
-      conditional: true
-      loop: true
-      method: false
-      macro: false
-
 comment:
   layout: "reach,diff,flags,files"
   require_changes: false
