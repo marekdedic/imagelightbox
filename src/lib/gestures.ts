@@ -1,5 +1,6 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
+import type { Navigation } from "./interfaces/Navigation";
 
 export interface Gestures {
   detach(): void;
@@ -9,12 +10,6 @@ export interface Gestures {
   entering(): void;
   leaving(): void;
   shown(): void;
-}
-
-export interface Navigation {
-  close(): void;
-  next(): void;
-  previous(): void;
 }
 
 // How far a drag has to go to count as a swipe, in pixels

@@ -1,5 +1,5 @@
-import type { Navigation } from "./gestures";
 import type { ILBOptions } from "./interfaces/ILBOptions";
+import type { Navigation } from "./interfaces/Navigation";
 
 let keyHandler: ((e: KeyboardEvent) => void) | null = null;
 

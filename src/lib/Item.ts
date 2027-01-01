@@ -1,11 +1,12 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
+import type { Navigation } from "./interfaces/Navigation";
 import type { MediaCache } from "./MediaCache";
 import type { TransitionDirection } from "./TransitionDirection";
 
 import { getContainer } from "./container";
 import "./Item.css";
-import { attachGestures, type Gestures, type Navigation } from "./gestures";
+import { attachGestures, type Gestures } from "./gestures";
 import { animateTo, placeAt } from "./transition";
 import "./zoom";
 
