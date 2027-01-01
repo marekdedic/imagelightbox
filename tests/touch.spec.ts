@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, openMiddleImage, settle, video } from "./helpers";
+import {
+  expectImage,
+  expectShown,
+  media,
+  openMiddleImage,
+  settle,
+  video,
+} from "./helpers";
 
 async function swipe(
   page: Page,
@@ -99,7 +106,7 @@ test("fades a swiped image out in place when it closes the lightbox", async ({
   await page.goto("/options.html");
   await page.getByTestId("basic-3").click();
   await expectImage(page, "images/demo3.jpg");
-  await settle();
+  await expectShown(page);
   expect(
     await touch(page, [
       ["pointerdown", 300],
@@ -214,6 +221,8 @@ test("ignores the click ending a pen swipe on the incoming image", async ({
   page,
 }) => {
   await openMiddleImage(page, "/options.html");
+  // Preloads the incoming image, so that it is there within the wait for the click
+  await settle();
   await penSwipe(page);
   // The gallery has quitOnImgClick
   await clickIncomingImage(page);
@@ -292,7 +301,7 @@ test("moves one item on a swipe of a video shown before", async ({ page }) => {
   await expectImage(page, "images/demo3.jpg");
   await page.keyboard.press("ArrowLeft");
   await expect(video(page)).toBeVisible();
-  await settle();
+  await expectShown(page);
   const events = await page.evaluateHandle(() => {
     const fired: Array<string> = [];
     for (const type of ["ilb:next", "ilb:quit"]) {
@@ -313,7 +322,7 @@ test("doesn't swipe a video with controls", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
-  await settle();
+  await expectShown(page);
   // A drag along the seek bar reaches the video as a touch on the video itself
   expect(
     await touch(page, [

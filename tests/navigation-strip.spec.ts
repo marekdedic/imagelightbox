@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { clickThroughModal, expectImage, media, settle } from "./helpers";
+import { clickThroughModal, expectImage, expectShown, media } from "./helpers";
 
 function item(page: Page, imageNumber: number): Locator {
   return page.getByRole("button", {
@@ -89,7 +89,7 @@ test("updates the navigation strip for an image added while open", async ({
   await expect(items(page)).toHaveCount(2);
   await clickThroughModal(page, ".add_image_navigation");
   await expect(items(page)).toHaveCount(3);
-  await settle();
+  await expectShown(page);
   // The newly added item has to actually navigate to the new image
   await item(page, 3).click();
   await expectImage(page, "images/demo3.jpg");

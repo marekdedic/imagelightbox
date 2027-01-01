@@ -1,18 +1,18 @@
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle } from "./helpers";
+import { expectImage, expectShown, media } from "./helpers";
 
 test("can be controlled with image clicks", async ({ page }) => {
   await page.goto("/options.html");
   await page.getByTestId("basic-1").click();
   await expect(media(page)).toBeVisible();
   await expectImage(page, "images/demo1.jpg");
-  await settle();
+  await expectShown(page);
   await media(page).click({ position: { x: 200, y: 32 } });
   await expectImage(page, "images/demo2.jpg");
-  await settle();
+  await expectShown(page);
   await media(page).click({ position: { x: 200, y: 32 } });
   await expectImage(page, "images/demo3.jpg");
-  await settle();
+  await expectShown(page);
   await media(page).click({ position: { x: 20, y: 32 } });
   await expectImage(page, "images/demo2.jpg");
 });
@@ -28,7 +28,7 @@ test("navigates by the clicked side of the image on a horizontally scrolled page
   // A real click would scroll the page back to the link
   await page.getByTestId("basic-2").dispatchEvent("click");
   await expectImage(page, "images/demo2.jpg");
-  await settle();
+  await expectShown(page);
   expect(await page.evaluate(() => window.scrollX)).toBe(600);
   await media(page).click({ position: { x: 5, y: 32 } });
   await expectImage(page, "images/demo1.jpg");

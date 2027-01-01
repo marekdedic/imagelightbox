@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   expectImage,
+  expectShown,
   holdImage,
   media,
   recordedEvents,
@@ -35,11 +36,11 @@ test("ignores an image that loads after the lightbox moved past it", async ({
   await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
-  await settle();
+  await expectShown(page);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo3.jpg");
-  await settle();
+  await expectShown(page);
   release("load");
   await settle();
   await expectImage(page, "images/demo3.jpg");
@@ -59,7 +60,7 @@ test("ignores an image that fails after the lightbox moved past it", async ({
   await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
-  await settle();
+  await expectShown(page);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   const failed = page.waitForEvent("requestfailed", (request) =>
@@ -136,7 +137,7 @@ test("ignores the shown image loading again", async ({ page }) => {
   await page.goto("/api.html");
   await openProgrammatic(page, 0);
   await expectImage(page, "images/demo1.jpg");
-  await settle();
+  await expectShown(page);
   // Stands in for the image switching to another srcset candidate, which browsers don't do reliably on a resize
   await page.evaluate(() => {
     document.getElementById("ilb-image")?.dispatchEvent(new Event("load"));

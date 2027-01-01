@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle, video } from "./helpers";
+import { expectImage, expectShown, media, settle, video } from "./helpers";
 
 const playbackState = async (page: Page): Promise<PlaybackState> =>
   await video(page).evaluate((element: HTMLVideoElement) => ({
@@ -212,7 +212,7 @@ test("stays open when clicking the video", async ({ page }) => {
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
-  await settle();
+  await expectShown(page);
   await video(page).click();
   await settle();
   await expect(video(page)).toBeVisible();

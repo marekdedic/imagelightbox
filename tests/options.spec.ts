@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import {
   expectImage,
+  expectShown,
   media,
   recordedEvents,
   recordEvents,
@@ -82,7 +83,7 @@ test("quits instead of navigating when quitOnImgClick is enabled", async ({
   await page.goto("/options.html");
   await page.getByTestId("quit-2").click();
   await expectImage(page, "images/demo2.jpg");
-  await settle();
+  await expectShown(page);
   // Without quitOnImgClick, a click on the right third would go to the next image
   await media(page).click({ position: { x: 100, y: 32 } });
   await expect(media(page)).toBeHidden();

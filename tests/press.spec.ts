@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle, video } from "./helpers";
+import { expectImage, expectShown, media, settle, video } from "./helpers";
 
 // A corner of the lightbox with nothing but the background
 const background = { x: 5, y: 5 };
@@ -29,7 +29,7 @@ async function openCaption(page: Page): Promise<Locator> {
   await page.goto("/options.html");
   await page.getByTestId("caption-1").click();
   await expectImage(page, "images/demo1.jpg");
-  await settle();
+  await expectShown(page);
   return page.getByRole("dialog").getByText("Sunset in Tanzania");
 }
 
@@ -51,7 +51,7 @@ test("stays open when a press on the native controls of a video is released outs
   await page.goto("/video.html");
   await page.getByTestId("video-2").click();
   await expect(video(page)).toBeVisible();
-  await settle();
+  await expectShown(page);
   const box = await video(page).boundingBox();
   const start = {
     x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
