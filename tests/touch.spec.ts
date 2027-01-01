@@ -132,6 +132,24 @@ test("doesn't move again on releasing a drag the gallery moved on from", async (
   await expectImage(page, "images/demo3.jpg");
 });
 
+test("doesn't move on releasing a drag during which the image left and came back", async ({
+  page,
+}) => {
+  await openMiddleImage(page, "/options.html");
+  await touch(page, [
+    ["pointerdown", 300],
+    ["pointermove", 100],
+    ["keydown", "ArrowRight"],
+    ["keyup", "ArrowRight"],
+    ["keydown", "ArrowLeft"],
+    ["keyup", "ArrowLeft"],
+    ["pointerup", 100],
+  ]);
+  await settle();
+  await expectImage(page, "images/demo2.jpg");
+  await expect(media(page)).toHaveCSS("left", "0px");
+});
+
 test("follows the finger while swiping", async ({ page }) => {
   await openMiddleImage(page, "/options.html");
   await touch(page, [
