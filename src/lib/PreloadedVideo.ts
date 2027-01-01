@@ -7,7 +7,6 @@ import { Settlement } from "./Settlement";
  * straight away if its options are malformed or name no source.
  */
 export interface PreloadedVideo extends Media {
-  element(): HTMLVideoElement;
   /**
    * Loads the metadata of a video with preload none, which the browser
    * otherwise wouldn't fetch until it is played. Until then, a missing video
@@ -131,10 +130,6 @@ export function PreloadedVideo(
     settlement.settle(false);
   }
 
-  function element(): HTMLVideoElement {
-    return videoElement;
-  }
-
   function request(): void {
     if (videoElement.preload === "none") {
       videoElement.preload = "metadata";
@@ -153,7 +148,7 @@ export function PreloadedVideo(
   }
 
   return {
-    element,
+    element: () => videoElement,
     navigatesOnClick: () => false,
     onSettled: (callback) => settlement.onSettled(callback),
     request,

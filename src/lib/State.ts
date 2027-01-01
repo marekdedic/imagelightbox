@@ -25,6 +25,7 @@ import {
   type ChangeOptions,
   type HistoryGallery,
   type HistoryOptions,
+  openHistory,
   pushChangeToHistory,
   pushQuitToHistory,
   pushToHistory,
@@ -59,8 +60,8 @@ export interface State {
   images(): Array<HTMLAnchorElement>;
   next(): void;
   open(index: number, options?: HistoryOptions): void;
+  openHistory(): void;
   previous(): void;
-  set(): string;
 }
 
 /**
@@ -116,9 +117,9 @@ export function State(
   // Null without history
   const historyGallery: HistoryGallery | null = options.history
     ? {
+        activeImage,
         change,
         close,
-        currentImage: () => currentImage,
         images,
         open,
         set,
@@ -130,6 +131,13 @@ export function State(
     return targetImages.length > 0
       ? (targetImages[0].dataset["imagelightbox"] ?? "")
       : "";
+  }
+
+  /**
+   * The current image, unless the gallery is already closing.
+   */
+  function activeImage(): number | null {
+    return isContainerClosing() ? null : currentImage;
   }
 
   function images(): Array<HTMLAnchorElement> {
@@ -259,10 +267,6 @@ export function State(
       return;
     }
     startClosing();
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-    }
-
     if (historyGallery !== null && !skipHistory) {
       pushQuitToHistory({ replace: dispatching > 0 });
     }
@@ -325,16 +329,13 @@ export function State(
     }
   }
 
-  function isCurrent(index: number): boolean {
-    return currentImage === index && !isContainerClosing();
-  }
-
   function change(
     index: number,
     transitionDirection: TransitionDirection,
     { navigationEvent, skipHistory = false }: ChangeOptions = {},
   ): void {
-    if (currentImage === null || isContainerClosing()) {
+    const previousImage = activeImage();
+    if (previousImage === null) {
       return;
     }
 
@@ -351,13 +352,13 @@ export function State(
       changeNavigationCurrent(index);
     }
 
-    items[currentImage].leave(transitionDirection);
+    items[previousImage].leave(transitionDirection);
     currentImage = index;
     if (navigationEvent !== undefined) {
       // Before entering, as an item that turns back while leaving reports that it is loaded straight away
       dispatchNavigationEvent(index, navigationEvent);
       // A listener may have moved the gallery on or closed it
-      if (!isCurrent(index)) {
+      if (activeImage() !== index) {
         return;
       }
     }
@@ -367,17 +368,18 @@ export function State(
   function step(
     direction: TransitionDirection.Left | TransitionDirection.Right,
   ): void {
-    if (currentImage === null || isContainerClosing()) {
+    const index = activeImage();
+    if (index === null) {
       return;
     }
 
-    const newIndex = neighbour(currentImage, direction);
+    const newIndex = neighbour(index, direction);
     if (newIndex === null) {
       close();
       return;
     }
     // A gallery of one item has nowhere to go
-    if (newIndex === currentImage) {
+    if (newIndex === index) {
       return;
     }
     change(newIndex, direction, {
@@ -538,17 +540,13 @@ export function State(
     if (options.navigation && currentImage !== null) {
       addNavigationItems(validImages.length);
     }
+    const index = activeImage();
     // One that is still loading is announced, and the next one preloaded, once it has loaded
-    if (
-      validImages.length > 0 &&
-      currentImage !== null &&
-      !isContainerClosing() &&
-      items[currentImage].isLoaded()
-    ) {
-      announcePosition(currentImage);
+    if (validImages.length > 0 && index !== null && items[index].isLoaded()) {
+      announcePosition(index);
       // Otherwise the next image is the same as before, and one that has failed would be tried again
-      if (currentImage === previousCount - 1) {
-        preloadAfter(currentImage);
+      if (index === previousCount - 1) {
+        preloadAfter(index);
       }
     }
   }
@@ -567,7 +565,9 @@ export function State(
     images,
     next,
     open,
+    openHistory: (): void => {
+      openHistory({ images, open, set });
+    },
     previous,
-    set,
   };
 }

@@ -1,5 +1,11 @@
 import { expect, test } from "./fixtures";
-import { clickThroughModal, expectImage, holdImage, media } from "./helpers";
+import {
+  clickThroughModal,
+  expectImage,
+  holdImage,
+  media,
+  settle,
+} from "./helpers";
 
 test("names the lightbox and its buttons by default", async ({ page }) => {
   await page.goto("/options.html");
@@ -160,9 +166,7 @@ test("doesn't announce loading for an image that loads at once", async ({
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
   // Past the delay of the loading announcement
-  await new Promise((resolve) => {
-    setTimeout(resolve, 1500);
-  });
+  await settle(1500);
   await expect(page.getByRole("status")).toHaveText(
     "Image 1 of 3The sun setting behind a tree",
   );
@@ -174,9 +178,7 @@ test("doesn't announce loading without the activity indicator", async ({
   const release = await holdImage(page, "images/demo1.jpg");
   await page.goto("/options.html");
   await page.getByTestId("minimal-1").click();
-  await new Promise((resolve) => {
-    setTimeout(resolve, 1500);
-  });
+  await settle(1500);
   await expect(page.getByRole("status")).toHaveText("");
   release();
   await expectImage(page, "images/demo1.jpg");
@@ -184,9 +186,7 @@ test("doesn't announce loading without the activity indicator", async ({
 
 test("stops announcing loading when the image fails", async ({ page }) => {
   await page.route("**/images/demo2.jpg", async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1500);
-    });
+    await settle(1500);
     await route.abort();
   });
   await page.goto("/options.html");

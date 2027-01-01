@@ -1,43 +1,39 @@
-import type { Page } from "@playwright/test";
-
 import { expect, test } from "./fixtures";
-import { expectImage, media, settle } from "./helpers";
+import {
+  expectImage,
+  media,
+  recordedEvents,
+  recordEvents,
+  settle,
+} from "./helpers";
 
-const ILB_EVENTS = [
-  "ilb:start",
-  "ilb:quit",
-  "ilb:loaded",
-  "ilb:previous",
-  "ilb:next",
-  "ilb:error",
-];
-
-function collectEvents(page: Page): Array<string> {
-  const events: Array<string> = [];
-  page.on("console", (message) => {
-    const text = message.text();
-    if (ILB_EVENTS.includes(text)) {
-      events.push(text);
-    }
-  });
-  return events;
-}
+test.beforeEach(async ({ page }) => {
+  await recordEvents(page, [
+    "ilb:start",
+    "ilb:quit",
+    "ilb:loaded",
+    "ilb:previous",
+    "ilb:next",
+    "ilb:error",
+  ]);
+});
 
 test("fires next and previous events when navigating", async ({ page }) => {
-  const events = collectEvents(page);
   await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
-  await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:loaded"]);
+  await expect
+    .poll(async () => recordedEvents(page))
+    .toStrictEqual(["ilb:start", "ilb:loaded"]);
   await page.keyboard.press("ArrowRight");
   await expectImage(page, "images/demo2.jpg");
   await expect
-    .poll(() => events)
+    .poll(async () => recordedEvents(page))
     .toStrictEqual(["ilb:start", "ilb:loaded", "ilb:next", "ilb:loaded"]);
   await page.keyboard.press("ArrowLeft");
   await expectImage(page, "images/demo1.jpg");
   await expect
-    .poll(() => events)
+    .poll(async () => recordedEvents(page))
     .toStrictEqual([
       "ilb:start",
       "ilb:loaded",
@@ -49,7 +45,6 @@ test("fires next and previous events when navigating", async ({ page }) => {
 });
 
 test("quits exactly once on escape", async ({ page }) => {
-  const events = collectEvents(page);
   await page.goto("/api.html");
   await page.getByTestId("events-1").click();
   await expect(media(page)).toBeVisible();
@@ -60,16 +55,18 @@ test("quits exactly once on escape", async ({ page }) => {
    * Escape reaches both the dialog and the keyboard navigation, so a single
    * press must still only tear the lightbox down once.
    */
+  const events = await recordedEvents(page);
   expect(events.filter((event) => event === "ilb:quit")).toHaveLength(1);
 });
 
 test("fires an error event for an image that fails to load", async ({
   page,
 }) => {
-  const events = collectEvents(page);
   await page.goto("/api.html");
   await page.getByTestId("events-4").click();
-  await expect.poll(() => events).toStrictEqual(["ilb:start", "ilb:error"]);
+  await expect
+    .poll(async () => recordedEvents(page))
+    .toStrictEqual(["ilb:start", "ilb:error"]);
   // The image never loads, so it is never shown and the spinner is taken down
   await expect(media(page)).toHaveCount(0);
   await expect(page.locator("#ilb-activity-indicator")).toBeHidden();

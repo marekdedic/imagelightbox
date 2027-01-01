@@ -4,7 +4,6 @@ import type {
   ResolvedOptions,
 } from "./interfaces/ILBOptions";
 
-import { openHistory } from "./history";
 import { State } from "./State";
 
 declare global {
@@ -99,7 +98,7 @@ export class ImageLightbox {
   }
 
   public openHistory(): void {
-    openHistory(this.state);
+    this.state.openHistory();
   }
 
   public previous(): void {

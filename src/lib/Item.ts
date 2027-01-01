@@ -1,11 +1,12 @@
 import type { ILBOptions } from "./interfaces/ILBOptions";
 import type { Media } from "./interfaces/Media";
+import type { Navigation } from "./interfaces/Navigation";
 import type { MediaCache } from "./MediaCache";
 import type { TransitionDirection } from "./TransitionDirection";
 
 import { getContainer } from "./container";
 import "./Item.css";
-import { attachGestures, type Gestures, type Navigation } from "./gestures";
+import { attachGestures, type Gestures } from "./gestures";
 import { animateTo, placeAt } from "./transition";
 import "./zoom";
 
@@ -88,7 +89,7 @@ export function Item(
 
   function show(shown: Media, direction: TransitionDirection): void {
     const element = shown.element();
-    const maxSize = `${Math.abs(100 - options.gutter).toString()}%`;
+    const maxSize = `${Math.max(0, 100 - options.gutter).toString()}%`;
     element.style.maxHeight = maxSize;
     element.style.maxWidth = maxSize;
     containerElement.appendChild(element);

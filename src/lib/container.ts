@@ -1,6 +1,6 @@
 /*
- * The container is loaded before any decoration (the entry point imports the
- * history first, which imports the container), so the button reset imported
+ * The container is loaded before any button (State imports the activity
+ * indicator first, which imports the container), so the button reset imported
  * here comes before the styles of every button. The decorations spec checks
  * that it does.
  */
