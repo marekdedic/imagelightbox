@@ -27,12 +27,11 @@ import {
   type HistoryOptions,
   openHistory,
   pushChangeToHistory,
-  pushQuitToHistory,
-  pushToHistory,
   registerHistoryGallery,
   unregisterHistoryGallery,
   warnIfSetShared,
 } from "./history";
+import { pushQuitToHistory, pushToHistory } from "./history-entry";
 import { Item, type ItemEvents } from "./Item";
 import {
   addKeyboardNavigation,
