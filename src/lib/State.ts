@@ -25,6 +25,7 @@ import {
   type ChangeOptions,
   type HistoryGallery,
   type HistoryOptions,
+  openHistory,
   pushChangeToHistory,
   pushQuitToHistory,
   pushToHistory,
@@ -59,8 +60,8 @@ export interface State {
   images(): Array<HTMLAnchorElement>;
   next(): void;
   open(index: number, options?: HistoryOptions): void;
+  openHistory(): void;
   previous(): void;
-  set(): string;
 }
 
 /**
@@ -564,7 +565,9 @@ export function State(
     images,
     next,
     open,
+    openHistory: (): void => {
+      openHistory({ images, open, set });
+    },
     previous,
-    set,
   };
 }
