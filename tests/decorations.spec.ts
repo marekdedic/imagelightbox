@@ -1,5 +1,22 @@
 import { expect, test } from "./fixtures";
-import { expectImage, holdImage, media, settle } from "./helpers";
+import { expectImage, expectShown, holdImage, media, settle } from "./helpers";
+
+test("doesn't show the activity indicator while closing", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("basic-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await expectShown(page);
+  const shownOnQuit = page.evaluate(
+    async () =>
+      new Promise((resolve) => {
+        document.addEventListener("ilb:quit", () => {
+          resolve(document.getElementById("ilb-activity-indicator") !== null);
+        });
+      }),
+  );
+  await page.keyboard.press("Escape");
+  expect(await shownOnQuit).toBe(false);
+});
 
 test("shows an activity indicator while the image loads", async ({ page }) => {
   const release = await holdImage(page, "images/demo1.jpg");

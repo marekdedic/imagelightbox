@@ -266,10 +266,6 @@ export function State(
       return;
     }
     startClosing();
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-    }
-
     if (historyGallery !== null && !skipHistory) {
       pushQuitToHistory({ replace: dispatching > 0 });
     }
