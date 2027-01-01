@@ -86,31 +86,6 @@ onClick("add_image_repeated", () => {
 
 createGallery(links("events"));
 
-/* eslint-disable no-console -- The tests read the events from the console */
-document.addEventListener("ilb:start", (e) => {
-  console.log("ilb:start");
-  console.log(e.target);
-});
-document.addEventListener("ilb:quit", () => {
-  console.log("ilb:quit");
-});
-document.addEventListener("ilb:loaded", () => {
-  console.log("ilb:loaded");
-});
-document.addEventListener("ilb:previous", (e) => {
-  console.log("ilb:previous");
-  console.log(e.target);
-});
-document.addEventListener("ilb:next", (e) => {
-  console.log("ilb:next");
-  console.log(e.target);
-});
-document.addEventListener("ilb:error", (e) => {
-  console.log("ilb:error");
-  console.log(e.detail);
-});
-/* eslint-enable no-console */
-
 // Each link names the gallery call its listener makes when it is opened or navigated to
 const reentrantGalleries = {
   reentrant: createGallery(links("reentrant")),
