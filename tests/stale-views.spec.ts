@@ -95,11 +95,7 @@ test("ignores an image that the lightbox moved past while transitioning it in", 
     document.addEventListener(
       "ilb:loaded",
       () => {
-        for (const type of ["keydown", "keyup"]) {
-          document.dispatchEvent(
-            new KeyboardEvent(type, { key: "ArrowRight" }),
-          );
-        }
+        window.pressKey("ArrowRight");
       },
       { once: true },
     );

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { expectImage, holdImage, media } from "./helpers";
+import { expectImage, holdImage, media, settle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/options.html");
@@ -89,9 +89,7 @@ test("keeps a caption set while the previous one fades out", async ({
     "A caption",
   );
   // Past the fade-out of the first image's empty caption
-  await new Promise((resolve) => {
-    setTimeout(resolve, 1500);
-  });
+  await settle(1500);
   await expect(page.getByRole("dialog")).toHaveAccessibleDescription(
     "A caption",
   );
@@ -110,9 +108,7 @@ test("keeps a lightbox closed straight after opening faded out", async ({
     document.getElementById("ilb-container")?.click();
   });
   // Past the start of the fade-in
-  await new Promise((resolve) => {
-    setTimeout(resolve, 200);
-  });
+  await settle(200);
   expect(
     await page
       .getByRole("dialog", { includeHidden: true })

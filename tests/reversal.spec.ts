@@ -37,11 +37,6 @@ async function reverseAndSample(
     if (element === null) {
       throw new Error("No element is marked");
     }
-    const press = (key: string): void => {
-      for (const type of ["keydown", "keyup"]) {
-        document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, key }));
-      }
-    };
     const samples: Array<Sample> = [];
     const sample = (): void => {
       const style = getComputedStyle(element);
@@ -51,12 +46,12 @@ async function reverseAndSample(
         opacity: parseFloat(style.opacity),
       });
     };
-    press("ArrowRight");
+    window.pressKey("ArrowRight");
     for (const transition of element.getAnimations()) {
       transition.currentTime = 300;
     }
     sample();
-    press("ArrowLeft");
+    window.pressKey("ArrowLeft");
     const end = performance.now() + sampleFor;
     return new Promise<Array<Sample>>((resolve) => {
       const sampleFrame = (): void => {
@@ -120,22 +115,17 @@ async function pressAndCollectEvents(
 ): Promise<Array<string>> {
   await openAndMark(page, 0);
   return page.evaluate(async (pressed) => {
-    const press = (key: string): void => {
-      for (const type of ["keydown", "keyup"]) {
-        document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, key }));
-      }
-    };
     const events: Array<string> = [];
     for (const type of ["ilb:quit", "ilb:loaded", "ilb:previous", "ilb:next"]) {
       document.addEventListener(type, () => {
         events.push(type);
         if (type === "ilb:loaded") {
-          press("Escape");
+          window.pressKey("Escape");
         }
       });
     }
     for (const key of pressed) {
-      press(key);
+      window.pressKey(key);
     }
     await new Promise((resolve) => {
       setTimeout(resolve, 300);

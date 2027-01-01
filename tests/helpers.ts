@@ -148,9 +148,9 @@ export async function replaceBody(page: Page, kept: string): Promise<void> {
  * Only for what nothing signals: that something doesn't happen, or that the next
  * image has been preloaded.
  */
-export async function settle(): Promise<void> {
+export async function settle(duration = 500): Promise<void> {
   await new Promise((resolve) => {
-    setTimeout(resolve, 500);
+    setTimeout(resolve, duration);
   });
 }
 
