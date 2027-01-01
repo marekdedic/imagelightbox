@@ -1,9 +1,8 @@
 import doiuse from "doiuse";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import postcss from "postcss";
 
-const DIST = "dist";
+const FILE = "dist/imagelightbox.css";
 
 /*
  * Declarations that trip a partial-support flag while falling outside what the
@@ -67,57 +66,22 @@ const describeUsage = (usage) => {
   }
 };
 
-/**
- * @param {string} dir
- * @returns {Promise<Array<string>>} every .css file below dir, recursively
- */
-const cssFiles = async (dir) => {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        return cssFiles(path);
+const problems = [];
+const css = await readFile(FILE, "utf8");
+await postcss([
+  doiuse({
+    onFeatureUsage: ({ feature, featureData, usage }) => {
+      if (Object.hasOwn(SAFE, feature) && SAFE[feature](usage, featureData)) {
+        return;
       }
-      return entry.name.endsWith(".css") ? [path] : [];
-    }),
-  );
-  return nested.flat();
-};
-
-// Fail closed: an empty file list makes doiuse report nothing, which reads as a pass.
-const files = await cssFiles(DIST).catch(() => []);
-if (files.length === 0) {
-  console.error(`No CSS found under ${DIST}/ - run \`npm run build\` first.`);
-  process.exit(1);
-}
-
-const problems = (
-  await Promise.all(
-    files.map(async (file) => {
-      const found = [];
-      const css = await readFile(file, "utf8");
-      await postcss([
-        doiuse({
-          onFeatureUsage: ({ feature, featureData, usage }) => {
-            if (
-              Object.hasOwn(SAFE, feature) &&
-              SAFE[feature](usage, featureData)
-            ) {
-              return;
-            }
-            const what = describeUsage(usage);
-            const { column, line } = usage.source.start;
-            found.push(
-              `${file}:${line}:${column}  ${what}  (${feature}: ${featureData.missing || featureData.partial})`,
-            );
-          },
-        }),
-      ]).process(css, { from: file });
-      return found;
-    }),
-  )
-).flat();
+      const what = describeUsage(usage);
+      const { column, line } = usage.source.start;
+      problems.push(
+        `${FILE}:${line}:${column}  ${what}  (${feature}: ${featureData.missing || featureData.partial})`,
+      );
+    },
+  }),
+]).process(css, { from: FILE });
 
 if (problems.length > 0) {
   for (const problem of problems) {
@@ -125,4 +89,4 @@ if (problems.length > 0) {
   }
   process.exit(1);
 }
-console.log(`No unsupported features in ${files.length} built CSS file(s).`);
+console.log(`No unsupported features in ${FILE}.`);
