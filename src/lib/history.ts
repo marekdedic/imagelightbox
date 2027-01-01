@@ -25,14 +25,14 @@ export interface ChangeOptions extends HistoryOptions {
  * order would decide which one runs first.
  */
 export interface HistoryGallery {
+  // Null also while the gallery is closing
+  activeImage(): number | null;
   change(
     index: number,
     transitionDirection: TransitionDirection,
     options?: ChangeOptions,
   ): void;
   close(options?: HistoryOptions): void;
-  // Non-null from opening until the closing transition has finished
-  currentImage(): number | null;
   images(): Array<HTMLAnchorElement>;
   open(index: number, options?: HistoryOptions): void;
   set(): string;
@@ -102,12 +102,8 @@ function getSetField(): string | undefined {
 }
 
 function isEntryOpen(): boolean {
-  const target = resolveEntry(galleries)?.target;
-  return (
-    target !== undefined &&
-    target.currentImage() !== null &&
-    !isContainerClosing()
-  );
+  const resolved = resolveEntry(galleries);
+  return resolved !== null && resolved.target.activeImage() !== null;
 }
 
 // Finds the gallery anew, as a listener of ilb:quit may have destroyed the one found before closing
@@ -127,7 +123,7 @@ function popHistory(): void {
   // Before looking for the open gallery, as one that can't be seen doesn't count
   releaseDetachedContainer();
   const openGallery = galleries.find(
-    (gallery) => gallery.currentImage() !== null && !isContainerClosing(),
+    (gallery) => gallery.activeImage() !== null,
   );
   // The open one first, so that an entry of a shared set name changes its image instead of closing it
   const resolved = resolveEntry(
@@ -138,7 +134,7 @@ function popHistory(): void {
 
   if (resolved !== null && resolved.target === openGallery) {
     const { index } = resolved;
-    const currentIndex = openGallery.currentImage() ?? 0;
+    const currentIndex = openGallery.activeImage() ?? 0;
     if (index === currentIndex) {
       return;
     }
@@ -227,18 +223,18 @@ export function pushChangeToHistory(
   index: number,
   options: WriteOptions,
 ): boolean {
-  const previousImage = gallery.currentImage();
+  const previousImage = gallery.activeImage();
   pushToHistory(gallery, index, options);
   if (isContainerClosing()) {
     pushQuitToHistory({ replace: true });
     return false;
   }
-  const currentImage = gallery.currentImage();
-  if (currentImage === previousImage) {
+  const activeImage = gallery.activeImage();
+  if (activeImage === previousImage) {
     return true;
   }
-  if (currentImage !== null) {
-    pushToHistory(gallery, currentImage, { replace: true });
+  if (activeImage !== null) {
+    pushToHistory(gallery, activeImage, { replace: true });
   }
   return false;
 }
