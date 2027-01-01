@@ -89,7 +89,7 @@ export function Item(
 
   function show(shown: Media, direction: TransitionDirection): void {
     const element = shown.element();
-    const maxSize = `${Math.abs(100 - options.gutter).toString()}%`;
+    const maxSize = `${Math.max(0, 100 - options.gutter).toString()}%`;
     element.style.maxHeight = maxSize;
     element.style.maxWidth = maxSize;
     containerElement.appendChild(element);
