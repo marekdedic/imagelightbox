@@ -1,3 +1,13 @@
+interface LegacyDocument extends Document {
+  webkitExitFullscreen?(): void;
+  webkitFullscreenElement?: Element | null;
+  webkitFullscreenEnabled?: boolean;
+}
+
+interface LegacyHTMLElement extends HTMLElement {
+  webkitRequestFullScreen?(): void;
+}
+
 export const fullscreenEnabled: boolean =
   // eslint-disable-next-line compat/compat -- The prefixed version fixes the incompatibility
   document.fullscreenEnabled ||
