@@ -158,3 +158,43 @@ test("stops the activity indicator pulsing when the user prefers reduced motion"
   release();
   await expectImage(page, "images/demo1.jpg");
 });
+
+test.describe("fades in", () => {
+  test("the lightbox", async ({ page }) => {
+    expect(
+      await page
+        .getByTestId("slow-transition-1")
+        .evaluate((link: HTMLElement) => {
+          link.click();
+          return document
+            .getElementById("ilb-container")
+            ?.getAnimations()
+            .map(
+              (animation) => (animation as CSSTransition).transitionProperty,
+            );
+        }),
+    ).toStrictEqual(["opacity"]);
+  });
+
+  test("the caption", async ({ page }) => {
+    expect(
+      await page.getByTestId("slow-caption-2").evaluate(
+        async (link: HTMLElement) =>
+          new Promise((resolve) => {
+            document.addEventListener("ilb:loaded", () => {
+              resolve(
+                document
+                  .getElementById("ilb-caption")
+                  ?.getAnimations()
+                  .map(
+                    (animation) =>
+                      (animation as CSSTransition).transitionProperty,
+                  ),
+              );
+            });
+            link.click();
+          }),
+      ),
+    ).toStrictEqual(["opacity"]);
+  });
+});
