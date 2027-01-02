@@ -76,7 +76,6 @@ interface ChangeOptions extends HistoryOptions {
  * (itemEvents).
  */
 export function State(
-  // The lightbox options
   configuredOptions: ResolvedOptions,
   initialImages: Array<HTMLAnchorElement>,
 ): State {
@@ -86,7 +85,6 @@ export function State(
    * change of the preference can't come in between a transition and its timer.
    */
   const options: ResolvedOptions = Object.assign({}, configuredOptions);
-  // The clickable images in the lightbox
   const targetImages: Array<HTMLAnchorElement> = [];
 
   // The preloaded videos and the most recently shown images
