@@ -90,7 +90,7 @@ export function Item(
   }
 
   function show(shown: Media, direction: TransitionDirection): void {
-    const element = shown.element();
+    const element = shown.element;
     const maxSize = `${Math.max(0, 100 - options.gutter).toString()}%`;
     element.style.maxHeight = maxSize;
     element.style.maxWidth = maxSize;
@@ -116,7 +116,7 @@ export function Item(
         if (loaded) {
           show(loading, direction);
         } else {
-          events.failed(loading.element());
+          events.failed(loading.element);
         }
       }, 0);
     });
@@ -124,7 +124,7 @@ export function Item(
 
   function enter(direction: TransitionDirection): void {
     if (phase === ItemPhase.Leaving && media !== undefined) {
-      transitionIn(media.element());
+      transitionIn(media.element);
     } else if (phase === ItemPhase.Hidden) {
       load(direction);
     }
@@ -143,8 +143,8 @@ export function Item(
     swipes?.detach();
     swipes = undefined;
     // Out of the container too, which the next media, if the cache has dropped this one, would otherwise share with it
-    media?.element().classList.remove("ilb-leaving");
-    media?.element().remove();
+    media?.element.classList.remove("ilb-leaving");
+    media?.element.remove();
     containerElement.remove();
     media = undefined;
     phase = ItemPhase.Hidden;
@@ -160,7 +160,7 @@ export function Item(
     }
     phase = ItemPhase.Leaving;
     swipes?.leaving();
-    const element = media.element();
+    const element = media.element;
     // Below the item coming in, whose container may be the older one when it turns back while leaving
     element.classList.add("ilb-leaving");
     // From where a drag left it

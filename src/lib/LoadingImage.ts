@@ -20,8 +20,8 @@ export function LoadingImage(image: HTMLAnchorElement): Media {
   imageElement.setAttribute("sizes", image.dataset["ilb2Sizes"] ?? "");
 
   return {
-    element: () => imageElement,
-    navigatesOnClick: () => true,
+    element: imageElement,
+    navigatesOnClick: true,
     onSettled: (callback) => settlement.onSettled(callback),
     shown: (): void => {
       // Nothing to start

@@ -10,11 +10,11 @@ export function attachClicks(
   options: ILBOptions,
   navigation: Navigation,
 ): () => void {
-  const imageElement: HTMLElement = media.element();
+  const imageElement: HTMLElement = media.element;
 
   function onClick(e: MouseEvent): void {
     e.stopPropagation();
-    if (!media.navigatesOnClick()) {
+    if (!media.navigatesOnClick) {
       return;
     }
     if (options.quitOnImgClick) {

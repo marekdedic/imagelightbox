@@ -24,7 +24,7 @@ const SWIPE_THRESHOLD = 50;
  * isn't.
  */
 export function attachSwipes(media: Media, navigation: Navigation): Swipes {
-  const imageElement: HTMLElement = media.element();
+  const imageElement: HTMLElement = media.element;
   const removers: Array<() => void> = [];
   let swipePointer: number | undefined = undefined;
   // Not if the item left mid-swipe, even if it came back, but a swipe started on a leaving item does
