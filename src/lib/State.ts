@@ -22,7 +22,6 @@ import { captionText, mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
-  type ChangeOptions,
   type HistoryGallery,
   type HistoryOptions,
   openHistory,
@@ -61,6 +60,11 @@ export interface State {
   open(index: number, options?: HistoryOptions): void;
   openHistory(): void;
   previous(): void;
+}
+
+interface ChangeOptions extends HistoryOptions {
+  // Dispatched on the link of the new image
+  navigationEvent?: "ilb:next" | "ilb:previous";
 }
 
 /**
@@ -115,8 +119,8 @@ export function State(
 
   const gallery: HistoryGallery = {
     activeImage,
-    change,
     close,
+    goTo,
     images,
     open,
     set,
@@ -361,6 +365,18 @@ export function State(
     items[index].enter(transitionDirection);
   }
 
+  function goTo(index: number, historyOptions: HistoryOptions = {}): void {
+    const current = activeImage();
+    if (current === null || index === current) {
+      return;
+    }
+    change(
+      index,
+      index > current ? TransitionDirection.Right : TransitionDirection.Left,
+      historyOptions,
+    );
+  }
+
   function step(
     direction: TransitionDirection.Left | TransitionDirection.Right,
   ): void {
@@ -473,11 +489,9 @@ export function State(
     currentImage = index;
     items[index].enter(TransitionDirection.None);
 
-    // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
-      addNavigationToDOM(targetImages.length, {
-        change,
-        currentIndex: () => currentImage,
+      addNavigationToDOM(targetImages.length, index, {
+        goTo,
         groupLabel: options.labels.navigationGroup,
         label: (imageNumber) => options.labels.navigation(imageNumber),
       });

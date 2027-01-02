@@ -3,10 +3,3 @@ export const enum TransitionDirection {
   None = 0,
   Left = 1,
 }
-
-export function directionBetween(
-  from: number,
-  to: number,
-): TransitionDirection.Left | TransitionDirection.Right {
-  return to > from ? TransitionDirection.Right : TransitionDirection.Left;
-}
