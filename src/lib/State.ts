@@ -163,9 +163,9 @@ export function State(
    */
   function neighbour(
     index: number,
-    direction: TransitionDirection.Left | TransitionDirection.Right,
+    direction: TransitionDirection.Next | TransitionDirection.Previous,
   ): number | null {
-    const forward = direction === TransitionDirection.Right;
+    const forward = direction === TransitionDirection.Next;
     const newIndex = index + (forward ? 1 : -1);
     if (newIndex >= 0 && newIndex < targetImages.length) {
       return newIndex;
@@ -188,7 +188,7 @@ export function State(
    * cache preloads a video anyway, but one that has failed is tried again here.
    */
   function preloadAfter(index: number): void {
-    const nextIndex = neighbour(index, TransitionDirection.Right);
+    const nextIndex = neighbour(index, TransitionDirection.Next);
     if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
       mediaCache.get(targetImages[nextIndex]);
     }
@@ -372,13 +372,13 @@ export function State(
     }
     change(
       index,
-      index > current ? TransitionDirection.Right : TransitionDirection.Left,
+      index > current ? TransitionDirection.Next : TransitionDirection.Previous,
       historyOptions,
     );
   }
 
   function step(
-    direction: TransitionDirection.Left | TransitionDirection.Right,
+    direction: TransitionDirection.Next | TransitionDirection.Previous,
   ): void {
     const index = activeImage();
     if (index === null) {
@@ -396,16 +396,16 @@ export function State(
     }
     change(newIndex, direction, {
       navigationEvent:
-        direction === TransitionDirection.Right ? "ilb:next" : "ilb:previous",
+        direction === TransitionDirection.Next ? "ilb:next" : "ilb:previous",
     });
   }
 
   function previous(): void {
-    step(TransitionDirection.Left);
+    step(TransitionDirection.Previous);
   }
 
   function next(): void {
-    step(TransitionDirection.Right);
+    step(TransitionDirection.Next);
   }
 
   // In the order of the tab sequence
