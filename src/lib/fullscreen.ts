@@ -46,36 +46,35 @@ addFullscreenChangeListener((): void => {
 });
 
 // The legacy API returns nothing and reports the outcome only with events, which may never come
-const legacyOutcome = async (isDone: () => boolean): Promise<void> => {
-  let settle = (): void => undefined;
-  let fail = (): void => undefined;
-  let timeout: ReturnType<typeof setTimeout> | undefined = undefined;
-  try {
-    await new Promise<void>((resolve, reject): void => {
-      settle = (): void => {
-        if (isDone()) {
-          resolve();
-        }
-      };
-      fail = (): void => {
+const legacyOutcome = async (isDone: () => boolean): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      finish(isDone());
+    }, LEGACY_TIMEOUT);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenerror", onError);
+
+    function finish(succeeded: boolean): void {
+      clearTimeout(timeout);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenerror", onError);
+      if (succeeded) {
+        resolve();
+      } else {
         reject(new Error("Fullscreen change refused"));
-      };
-      timeout = setTimeout((): void => {
-        if (isDone()) {
-          resolve();
-        } else {
-          fail();
-        }
-      }, LEGACY_TIMEOUT);
-      document.addEventListener("webkitfullscreenchange", settle);
-      document.addEventListener("webkitfullscreenerror", fail);
-    });
-  } finally {
-    clearTimeout(timeout);
-    document.removeEventListener("webkitfullscreenchange", settle);
-    document.removeEventListener("webkitfullscreenerror", fail);
-  }
-};
+      }
+    }
+
+    function onChange(): void {
+      if (isDone()) {
+        finish(true);
+      }
+    }
+
+    function onError(): void {
+      finish(false);
+    }
+  });
 
 // Async, so that the legacy API throwing turns into a rejection
 /* eslint-disable compat/compat, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/strict-boolean-expressions -- Polyfills for very old browsers */
