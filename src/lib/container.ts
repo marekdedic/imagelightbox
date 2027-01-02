@@ -8,6 +8,7 @@ import "./button.css";
 import "./container.css";
 import { Dialog } from "./Dialog";
 import { trackPresses } from "./press";
+import { fadeIn } from "./transition";
 
 const enum ContainerPhase {
   Free = 0,
@@ -44,9 +45,6 @@ let releaseCallback: (() => void) | null = null;
 let galleryOptions: ContainerOptions | null = null;
 
 const isDraggedOut = trackPresses(container, isBackground);
-
-// A lightbox closed straight after opening would otherwise be faded back in, even once it is closed
-let fadeIn: ReturnType<typeof setTimeout> | undefined = undefined;
 
 export function addToBottomBar(element: HTMLElement): void {
   // Adding the bar again would take the focus from the fullscreen button
@@ -123,13 +121,12 @@ export function openContainer(options: ContainerOptions): void {
         }
       }
     : null;
-  const animationSpeed = `${options.animationSpeed.toString()}ms`;
-  container.style.transition = `opacity ${animationSpeed} ease`;
   // Read by button.css and navigation.css
-  container.style.setProperty("--ilb-animation-speed", animationSpeed);
-  fadeIn = setTimeout(() => {
-    container.style.opacity = "1";
-  }, 50);
+  container.style.setProperty(
+    "--ilb-animation-speed",
+    `${options.animationSpeed.toString()}ms`,
+  );
+  fadeIn(container, options.animationSpeed);
 }
 
 export function releaseContainer(): void {
@@ -176,7 +173,6 @@ export function transitionOutContainer(): void {
   phase = ContainerPhase.Closing;
   // So that ilb:quit bubbles to the document
   attachContainer();
-  clearTimeout(fadeIn);
   container.style.opacity = "0";
 }
 

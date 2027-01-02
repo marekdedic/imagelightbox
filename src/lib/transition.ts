@@ -21,6 +21,15 @@ export function dragTo(element: HTMLElement, left: number): void {
 }
 
 /**
+ * Fades in from the opacity the element has now, which is flushed first, also for one that has only just been added.
+ */
+export function fadeIn(element: HTMLElement, speed: number): void {
+  element.style.transition = `opacity ${speed.toString()}ms ease`;
+  element.getBoundingClientRect();
+  element.style.opacity = "1";
+}
+
+/**
  * Sets the position and opacity without transitioning to them, and flushes
  * them, so that the next change transitions from there.
  */
