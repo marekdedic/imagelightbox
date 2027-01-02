@@ -1,4 +1,4 @@
-import { libraryConfig } from "./shared.vite.config";
+import { libraryConfig } from "./shared.vite.config.ts";
 
 export default libraryConfig({
   fileName: "imagelightbox.jquery",
