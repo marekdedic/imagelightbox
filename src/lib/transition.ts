@@ -13,6 +13,14 @@ export function animateTo(
 }
 
 /**
+ * Moves the element along with a finger, without transitioning.
+ */
+export function dragTo(element: HTMLElement, left: number): void {
+  element.style.transitionProperty = "opacity";
+  element.style.left = `${left.toString()}px`;
+}
+
+/**
  * Sets the position and opacity without transitioning to them, and flushes
  * them, so that the next change transitions from there.
  */
@@ -25,4 +33,12 @@ export function placeAt(
   element.style.left = `${left.toString()}px`;
   element.style.opacity = opacity.toString();
   element.getBoundingClientRect();
+}
+
+/**
+ * Transitions back to the centre from where a drag left the element.
+ */
+export function snapBack(element: HTMLElement): void {
+  element.style.transitionProperty = "left, opacity";
+  element.style.left = "0";
 }

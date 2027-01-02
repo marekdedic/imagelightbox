@@ -2,12 +2,12 @@
  * An image or video that a view shows, together with the outcome of loading it.
  */
 export interface Media {
-  element(): HTMLImageElement | HTMLVideoElement;
+  readonly element: HTMLImageElement | HTMLVideoElement;
   /**
    * Whether a click on it navigates, or closes the lightbox with
    * quitOnImgClick. A click on a video, or on its controls, does neither.
    */
-  navigatesOnClick(): boolean;
+  readonly navigatesOnClick: boolean;
   /**
    * Calls the callback with false once the media fails to load and with true
    * once it loads, straight away for what has already happened. A failure may

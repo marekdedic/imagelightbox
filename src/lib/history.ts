@@ -15,15 +15,6 @@ import {
   resolveEntry,
   type WriteOptions,
 } from "./history-entry";
-import {
-  directionBetween,
-  type TransitionDirection,
-} from "./TransitionDirection";
-
-export interface ChangeOptions extends HistoryOptions {
-  // Dispatched on the link of the new image
-  navigationEvent?: "ilb:next" | "ilb:previous";
-}
 
 /*
  * The galleries share one container, so a history entry of one gallery can only
@@ -34,12 +25,9 @@ export interface ChangeOptions extends HistoryOptions {
 export interface HistoryGallery extends EntryGallery {
   // Null also while the gallery is closing
   activeImage(): number | null;
-  change(
-    index: number,
-    transitionDirection: TransitionDirection,
-    options?: ChangeOptions,
-  ): void;
   close(options?: HistoryOptions): void;
+  // Does nothing if the image is already the current one
+  goTo(index: number, options?: HistoryOptions): void;
   open(index: number, options?: HistoryOptions): void;
 }
 
@@ -120,14 +108,7 @@ function popHistory(): void {
   );
 
   if (resolved !== null && resolved.target === openGallery) {
-    const { index } = resolved;
-    const currentIndex = openGallery.activeImage() ?? 0;
-    if (index === currentIndex) {
-      return;
-    }
-    openGallery.change(index, directionBetween(currentIndex, index), {
-      skipHistory: true,
-    });
+    openGallery.goTo(resolved.index, { skipHistory: true });
     return;
   }
   openGallery?.close({ skipHistory: true });

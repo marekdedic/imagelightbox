@@ -148,8 +148,8 @@ export function PreloadedVideo(
   }
 
   return {
-    element: () => videoElement,
-    navigatesOnClick: () => false,
+    element: videoElement,
+    navigatesOnClick: false,
     onSettled: (callback) => settlement.onSettled(callback),
     request,
     shown,

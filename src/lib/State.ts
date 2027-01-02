@@ -22,7 +22,6 @@ import { captionText, mediaDescription } from "./description";
 import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
 import { addFullscreenButtonToDOM } from "./fullscreen-button";
 import {
-  type ChangeOptions,
   type HistoryGallery,
   type HistoryOptions,
   openHistory,
@@ -63,6 +62,11 @@ export interface State {
   previous(): void;
 }
 
+interface ChangeOptions extends HistoryOptions {
+  // Dispatched on the link of the new image
+  navigationEvent?: "ilb:next" | "ilb:previous";
+}
+
 /**
  * Every image has an Item for as long as the gallery exists, which does its own
  * transitions. Changing the image makes the current item leave and the new one
@@ -72,7 +76,6 @@ export interface State {
  * (itemEvents).
  */
 export function State(
-  // The lightbox options
   configuredOptions: ResolvedOptions,
   initialImages: Array<HTMLAnchorElement>,
 ): State {
@@ -82,7 +85,6 @@ export function State(
    * change of the preference can't come in between a transition and its timer.
    */
   const options: ResolvedOptions = Object.assign({}, configuredOptions);
-  // The clickable images in the lightbox
   const targetImages: Array<HTMLAnchorElement> = [];
 
   // The preloaded videos and the most recently shown images
@@ -113,17 +115,14 @@ export function State(
   // The pending end of the closing transition
   let closeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
-  // Null without history
-  const historyGallery: HistoryGallery | null = options.history
-    ? {
-        activeImage,
-        change,
-        close,
-        images,
-        open,
-        set,
-      }
-    : null;
+  const gallery: HistoryGallery = {
+    activeImage,
+    close,
+    goTo,
+    images,
+    open,
+    set,
+  };
 
   function set(): string {
     // Not known until there is a link, which may only come with addImages
@@ -162,9 +161,9 @@ export function State(
    */
   function neighbour(
     index: number,
-    direction: TransitionDirection.Left | TransitionDirection.Right,
+    direction: TransitionDirection.Next | TransitionDirection.Previous,
   ): number | null {
-    const forward = direction === TransitionDirection.Right;
+    const forward = direction === TransitionDirection.Next;
     const newIndex = index + (forward ? 1 : -1);
     if (newIndex >= 0 && newIndex < targetImages.length) {
       return newIndex;
@@ -187,7 +186,7 @@ export function State(
    * cache preloads a video anyway, but one that has failed is tried again here.
    */
   function preloadAfter(index: number): void {
-    const nextIndex = neighbour(index, TransitionDirection.Right);
+    const nextIndex = neighbour(index, TransitionDirection.Next);
     if (options.preloadNext && nextIndex !== null && nextIndex !== index) {
       mediaCache.get(targetImages[nextIndex]);
     }
@@ -266,7 +265,7 @@ export function State(
       return;
     }
     startClosing();
-    if (historyGallery !== null && !skipHistory) {
+    if (options.history && !skipHistory) {
       pushQuitToHistory({ replace: dispatching > 0 });
     }
 
@@ -306,8 +305,8 @@ export function State(
       return;
     }
     destroyed = true;
-    if (historyGallery !== null) {
-      unregisterHistoryGallery(historyGallery);
+    if (options.history) {
+      unregisterHistoryGallery(gallery);
     }
     for (const link of targetImages) {
       link.removeEventListener("click", onLinkClick);
@@ -339,9 +338,9 @@ export function State(
     }
 
     if (
-      historyGallery !== null &&
+      options.history &&
       !skipHistory &&
-      !pushChangeToHistory(historyGallery, index, { replace: dispatching > 0 })
+      !pushChangeToHistory(gallery, index, { replace: dispatching > 0 })
     ) {
       return;
     }
@@ -364,8 +363,20 @@ export function State(
     items[index].enter(transitionDirection);
   }
 
+  function goTo(index: number, historyOptions: HistoryOptions = {}): void {
+    const current = activeImage();
+    if (current === null || index === current) {
+      return;
+    }
+    change(
+      index,
+      index > current ? TransitionDirection.Next : TransitionDirection.Previous,
+      historyOptions,
+    );
+  }
+
   function step(
-    direction: TransitionDirection.Left | TransitionDirection.Right,
+    direction: TransitionDirection.Next | TransitionDirection.Previous,
   ): void {
     const index = activeImage();
     if (index === null) {
@@ -383,16 +394,16 @@ export function State(
     }
     change(newIndex, direction, {
       navigationEvent:
-        direction === TransitionDirection.Right ? "ilb:next" : "ilb:previous",
+        direction === TransitionDirection.Next ? "ilb:next" : "ilb:previous",
     });
   }
 
   function previous(): void {
-    step(TransitionDirection.Left);
+    step(TransitionDirection.Previous);
   }
 
   function next(): void {
-    step(TransitionDirection.Right);
+    step(TransitionDirection.Next);
   }
 
   // In the order of the tab sequence
@@ -413,6 +424,10 @@ export function State(
     }
   }
 
+  function isOpeningAbandoned(): boolean {
+    return destroyed || closedWhileOpening;
+  }
+
   /**
    * Frees the container of a gallery closed or destroyed while it was being
    * opened. Only closing it cleans the URL, as destroying it leaves the URL
@@ -420,7 +435,7 @@ export function State(
    */
   function abandonOpening(inURL: boolean): void {
     transitionOutContainer();
-    if (closedWhileOpening && historyGallery !== null && inURL) {
+    if (closedWhileOpening && options.history && inURL) {
       pushQuitToHistory({ replace: true });
     }
     releaseContainer();
@@ -451,19 +466,12 @@ export function State(
     });
     let inURL = skipHistory;
     // A focus listener of the page may have abandoned the opening while the dialog was being shown
-    if (
-      historyGallery !== null &&
-      !skipHistory &&
-      !destroyed &&
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that openContainer() may change it
-      !closedWhileOpening
-    ) {
-      pushToHistory(historyGallery, index);
+    if (options.history && !skipHistory && !isOpeningAbandoned()) {
+      pushToHistory(gallery, index);
       inURL = true;
     }
     // By a focus listener, or by a navigate listener or a router wrapping pushState
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
-    if (destroyed || closedWhileOpening) {
+    if (isOpeningAbandoned()) {
       abandonOpening(inURL);
       return;
     }
@@ -479,11 +487,9 @@ export function State(
     currentImage = index;
     items[index].enter(TransitionDirection.None);
 
-    // Navigation needs to know current image, so it needs to be added after it is set
     if (options.navigation) {
-      addNavigationToDOM(targetImages.length, {
-        change,
-        currentIndex: () => currentImage,
+      addNavigationToDOM(targetImages.length, index, {
+        goTo,
         groupLabel: options.labels.navigationGroup,
         label: (imageNumber) => options.labels.navigation(imageNumber),
       });
@@ -524,11 +530,7 @@ export function State(
       claimLink(image);
       image.addEventListener("click", onLinkClick);
     }
-    if (
-      historyGallery !== null &&
-      previousCount === 0 &&
-      targetImages.length > 0
-    ) {
+    if (options.history && previousCount === 0 && targetImages.length > 0) {
       warnIfSetShared(set());
     }
     /*
@@ -551,8 +553,8 @@ export function State(
   }
 
   // Before adding the images, which checks the set name against the registered galleries
-  if (historyGallery !== null) {
-    registerHistoryGallery(historyGallery);
+  if (options.history) {
+    registerHistoryGallery(gallery);
   }
 
   addImages(initialImages);
@@ -565,7 +567,7 @@ export function State(
     next,
     open,
     openHistory: (): void => {
-      openHistory({ images, open, set });
+      openHistory(gallery);
     },
     previous,
   };

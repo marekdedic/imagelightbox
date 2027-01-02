@@ -1,13 +1,8 @@
 import { getContainer } from "./container";
 import "./navigation.css";
-import {
-  directionBetween,
-  type TransitionDirection,
-} from "./TransitionDirection";
 
 interface NavigationOptions {
-  change(index: number, transitionDirection: TransitionDirection): void;
-  currentIndex(): number | null;
+  goTo(index: number): void;
   groupLabel: string;
   label(imageNumber: number): string;
 }
@@ -30,11 +25,7 @@ export function addNavigationItems(count: number): void {
     button.setAttribute("type", "button");
     button.setAttribute("aria-label", galleryOptions?.label(index + 1) ?? "");
     button.addEventListener("click", () => {
-      const current = galleryOptions?.currentIndex() ?? null;
-      if (current === null || index === current) {
-        return;
-      }
-      galleryOptions?.change(index, directionBetween(current, index));
+      galleryOptions?.goTo(index);
     });
     navigation.appendChild(button);
   }
@@ -42,16 +33,14 @@ export function addNavigationItems(count: number): void {
 
 export function addNavigationToDOM(
   count: number,
+  currentIndex: number,
   options: NavigationOptions,
 ): void {
   navigation.setAttribute("aria-label", options.groupLabel);
   galleryOptions = options;
   navigation.textContent = "";
   addNavigationItems(count);
-  const current = options.currentIndex();
-  if (current !== null) {
-    changeNavigationCurrent(current);
-  }
+  changeNavigationCurrent(currentIndex);
   getContainer().appendChild(navigation);
 }
 
