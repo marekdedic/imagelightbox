@@ -113,17 +113,14 @@ export function State(
   // The pending end of the closing transition
   let closeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
-  // Null without history
-  const historyGallery: HistoryGallery | null = options.history
-    ? {
-        activeImage,
-        change,
-        close,
-        images,
-        open,
-        set,
-      }
-    : null;
+  const gallery: HistoryGallery = {
+    activeImage,
+    change,
+    close,
+    images,
+    open,
+    set,
+  };
 
   function set(): string {
     // Not known until there is a link, which may only come with addImages
@@ -266,7 +263,7 @@ export function State(
       return;
     }
     startClosing();
-    if (historyGallery !== null && !skipHistory) {
+    if (options.history && !skipHistory) {
       pushQuitToHistory({ replace: dispatching > 0 });
     }
 
@@ -306,8 +303,8 @@ export function State(
       return;
     }
     destroyed = true;
-    if (historyGallery !== null) {
-      unregisterHistoryGallery(historyGallery);
+    if (options.history) {
+      unregisterHistoryGallery(gallery);
     }
     for (const link of targetImages) {
       link.removeEventListener("click", onLinkClick);
@@ -339,9 +336,9 @@ export function State(
     }
 
     if (
-      historyGallery !== null &&
+      options.history &&
       !skipHistory &&
-      !pushChangeToHistory(historyGallery, index, { replace: dispatching > 0 })
+      !pushChangeToHistory(gallery, index, { replace: dispatching > 0 })
     ) {
       return;
     }
@@ -420,7 +417,7 @@ export function State(
    */
   function abandonOpening(inURL: boolean): void {
     transitionOutContainer();
-    if (closedWhileOpening && historyGallery !== null && inURL) {
+    if (closedWhileOpening && options.history && inURL) {
       pushQuitToHistory({ replace: true });
     }
     releaseContainer();
@@ -452,13 +449,13 @@ export function State(
     let inURL = skipHistory;
     // A focus listener of the page may have abandoned the opening while the dialog was being shown
     if (
-      historyGallery !== null &&
+      options.history &&
       !skipHistory &&
       !destroyed &&
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that openContainer() may change it
       !closedWhileOpening
     ) {
-      pushToHistory(historyGallery, index);
+      pushToHistory(gallery, index);
       inURL = true;
     }
     // By a focus listener, or by a navigate listener or a router wrapping pushState
@@ -524,11 +521,7 @@ export function State(
       claimLink(image);
       image.addEventListener("click", onLinkClick);
     }
-    if (
-      historyGallery !== null &&
-      previousCount === 0 &&
-      targetImages.length > 0
-    ) {
+    if (options.history && previousCount === 0 && targetImages.length > 0) {
       warnIfSetShared(set());
     }
     /*
@@ -551,8 +544,8 @@ export function State(
   }
 
   // Before adding the images, which checks the set name against the registered galleries
-  if (historyGallery !== null) {
-    registerHistoryGallery(historyGallery);
+  if (options.history) {
+    registerHistoryGallery(gallery);
   }
 
   addImages(initialImages);
@@ -565,7 +558,7 @@ export function State(
     next,
     open,
     openHistory: (): void => {
-      openHistory({ images, open, set });
+      openHistory(gallery);
     },
     previous,
   };
