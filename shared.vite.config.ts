@@ -29,7 +29,7 @@ export function libraryConfig({
   return defineConfig({
     build: {
       lib: {
-        entry: resolve(__dirname, `src/lib/${fileName}.ts`),
+        entry: resolve(import.meta.dirname, `src/lib/${fileName}.ts`),
         fileName,
         name: "imagelightbox",
       },
@@ -54,7 +54,7 @@ export function libraryConfig({
         exclude,
         include: ["src/lib/**/*.ts"],
         outDirs: "dist",
-        root: __dirname,
+        root: import.meta.dirname,
       }),
       webpackStats({ fileName: statsFileName }),
     ],
