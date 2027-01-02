@@ -1,4 +1,4 @@
-import { libraryConfig } from "./shared.vite.config";
+import { libraryConfig } from "./shared.vite.config.ts";
 
 export default libraryConfig({
   exclude: ["src/lib/imagelightbox.jquery.ts"],

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import istanbulPlugin from "vite-plugin-istanbul";
 
-import { css } from "./shared.vite.config";
+import { css } from "./shared.vite.config.ts";
 
 export default defineConfig({
   css,

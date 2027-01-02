@@ -4,6 +4,7 @@
     "moduleResolution": "bundler",
     "target": "es2017",
 
+    "allowImportingTsExtensions": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "exactOptionalPropertyTypes": true,
