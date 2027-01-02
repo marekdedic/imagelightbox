@@ -141,3 +141,11 @@ test("falls back to the defaults of options set to undefined", async ({
   await page.getByTestId("basic-1").click();
   await expectImage(page, "images/demo1.jpg");
 });
+
+test("can be closed even if a label of the page throws", async ({ page }) => {
+  await page.goto("/options.html");
+  await page.getByTestId("throwing-label-1").click();
+  await expectImage(page, "images/demo1.jpg");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});

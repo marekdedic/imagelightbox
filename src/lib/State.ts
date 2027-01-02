@@ -1,14 +1,6 @@
 import type { ResolvedOptions } from "./interfaces/ILBOptions";
 
 import {
-  addActivityIndicatorToDOM,
-  removeActivityIndicatorFromDOM,
-} from "./activity-indicator";
-import { addArrowsToDOM } from "./arrows";
-import { setCaption } from "./caption";
-import { addCloseButtonToDOM } from "./close-button";
-import {
-  darkenOverlay,
   finishContainerOpening,
   getContainer,
   isContainerClosing,
@@ -18,9 +10,7 @@ import {
   releaseDetachedContainer,
   transitionOutContainer,
 } from "./container";
-import { captionText, mediaDescription } from "./description";
-import { fullscreenEnabled, leaveFullscreen } from "./fullscreen";
-import { addFullscreenButtonToDOM } from "./fullscreen-button";
+import { Decorations } from "./decorations";
 import {
   type HistoryGallery,
   type HistoryOptions,
@@ -32,23 +22,8 @@ import {
 } from "./history";
 import { pushQuitToHistory, pushToHistory } from "./history-entry";
 import { Item, type ItemEvents } from "./Item";
-import {
-  addKeyboardNavigation,
-  removeKeyboardNavigation,
-} from "./keyboard-navigation";
 import { claimLink, isMediaLink, releaseLink } from "./link";
 import { MediaCache } from "./MediaCache";
-import {
-  addNavigationItems,
-  addNavigationToDOM,
-  changeNavigationCurrent,
-} from "./navigation";
-import {
-  addStatusToDOM,
-  announceLoading,
-  cancelLoadingAnnouncement,
-  setStatus,
-} from "./status";
 import { TransitionDirection } from "./TransitionDirection";
 
 export interface State {
@@ -81,14 +56,22 @@ export function State(
 ): State {
   /*
    * A copy, as the animation speed is set anew on each opening, and the items
-   * read it from here. It stays the same while the gallery is open, so that a
-   * change of the preference can't come in between a transition and its timer.
+   * and the decorations read it from here. It stays the same while the gallery
+   * is open, so that a change of the preference can't come in between a
+   * transition and its timer.
    */
   const options: ResolvedOptions = Object.assign({}, configuredOptions);
   const targetImages: Array<HTMLAnchorElement> = [];
 
   // The preloaded videos and the most recently shown images
   const mediaCache: MediaCache = MediaCache(options.cachedImages);
+
+  const decorations = Decorations(options, targetImages, {
+    close,
+    goTo,
+    next,
+    previous,
+  });
 
   // The index of the currently open image, or null if the lightbox is closed
   let currentImage: number | null = null;
@@ -174,13 +157,6 @@ export function State(
     return forward ? 0 : targetImages.length - 1;
   }
 
-  function announcePosition(index: number): void {
-    setStatus(
-      options.labels.position(index + 1, targetImages.length),
-      mediaDescription(targetImages[index]),
-    );
-  }
-
   /*
    * Into the cache, where its item finds it, if the cap leaves room for it. The
    * cache preloads a video anyway, but one that has failed is tried again here.
@@ -196,13 +172,7 @@ export function State(
     return {
       close,
       failed: (target): void => {
-        removeActivityIndicatorFromDOM();
-        // Nothing is loading any more
-        setStatus("", "");
-        if (options.caption) {
-          // The one shown belongs to the previous image
-          setCaption("", options.animationSpeed);
-        }
+        decorations.failed();
         dispatchRedirectable(
           getContainer(),
           new CustomEvent("ilb:error", {
@@ -212,11 +182,8 @@ export function State(
         );
       },
       loaded: (): void => {
-        if (options.caption) {
-          setCaption(captionText(image), options.animationSpeed);
-        }
         const index = targetImages.indexOf(image);
-        announcePosition(index);
+        decorations.loaded(index);
         preloadAfter(index);
         getContainer().dispatchEvent(
           new Event("ilb:loaded", { bubbles: true }),
@@ -224,16 +191,16 @@ export function State(
       },
       next,
       previous,
-      shown: removeActivityIndicatorFromDOM,
+      shown: (): void => {
+        decorations.shown();
+      },
     };
   }
 
   function startClosing(): void {
     // First, as it marks the container as closing, which the listeners of ilb:quit rely on
     transitionOutContainer();
-    removeKeyboardNavigation();
-    leaveFullscreen();
-    cancelLoadingAnnouncement();
+    decorations.closing();
   }
 
   /**
@@ -320,13 +287,6 @@ export function State(
     }
   }
 
-  function indicateLoading(): void {
-    if (options.activity) {
-      addActivityIndicatorToDOM();
-      announceLoading(options.labels.loading);
-    }
-  }
-
   function change(
     index: number,
     transitionDirection: TransitionDirection,
@@ -345,10 +305,7 @@ export function State(
       return;
     }
 
-    indicateLoading();
-    if (options.navigation) {
-      changeNavigationCurrent(index);
-    }
+    decorations.changed(index);
 
     items[previousImage].leave(transitionDirection);
     currentImage = index;
@@ -406,24 +363,6 @@ export function State(
     step(TransitionDirection.Next);
   }
 
-  // In the order of the tab sequence
-  function addButtons(): void {
-    if (options.button) {
-      addCloseButtonToDOM(close, options.labels.close);
-    }
-    if (options.arrows) {
-      addArrowsToDOM({
-        next,
-        nextLabel: options.labels.next,
-        previous,
-        previousLabel: options.labels.previous,
-      });
-    }
-    if (options.fullscreen && fullscreenEnabled) {
-      addFullscreenButtonToDOM(options.labels.fullscreen);
-    }
-  }
-
   function isOpeningAbandoned(): boolean {
     return destroyed || closedWhileOpening;
   }
@@ -476,24 +415,10 @@ export function State(
       return;
     }
     finishContainerOpening();
-    addStatusToDOM();
-    indicateLoading();
-    addKeyboardNavigation(options, { close, next, previous });
-    addButtons();
-    if (options.overlay) {
-      darkenOverlay();
-    }
-
     currentImage = index;
     items[index].enter(TransitionDirection.None);
-
-    if (options.navigation) {
-      addNavigationToDOM(targetImages.length, index, {
-        goTo,
-        groupLabel: options.labels.navigationGroup,
-        label: (imageNumber) => options.labels.navigation(imageNumber),
-      });
-    }
+    // After the image is set, as a label of the page may throw, and the lightbox then has to be possible to close
+    decorations.opened(index);
 
     // Last, so that a listener sees the gallery open and nothing here undoes what it does
     dispatchNavigationEvent(index, "ilb:start");
@@ -534,17 +459,17 @@ export function State(
       warnIfSetShared(set());
     }
     /*
-     * The navigation is a single shared element, so it may only be touched
-     * while this gallery is the open one. Otherwise it is built from scratch by
-     * addNavigationToDOM when the gallery is opened.
+     * The decorations are shared, so they may only be touched while this
+     * gallery is the open one. Otherwise they are built from scratch when the
+     * gallery is opened.
      */
-    if (options.navigation && currentImage !== null) {
-      addNavigationItems(validImages.length);
+    if (currentImage !== null) {
+      decorations.imagesAdded(validImages.length);
     }
     const index = activeImage();
     // One that is still loading is announced, and the next one preloaded, once it has loaded
     if (validImages.length > 0 && index !== null && items[index].isLoaded()) {
-      announcePosition(index);
+      decorations.announcePosition(index);
       // Otherwise the next image is the same as before, and one that has failed would be tried again
       if (index === previousCount - 1) {
         preloadAfter(index);

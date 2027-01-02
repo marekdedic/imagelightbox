@@ -55,6 +55,15 @@ createGallery(links("custom-labels"), {
   navigation: true,
 });
 
+createGallery(links("throwing-label"), {
+  labels: {
+    navigation: (): string => {
+      throw new Error("No label");
+    },
+  },
+  navigation: true,
+});
+
 // @ts-expect-error -- Not allowed by the types, but it may come from JavaScript
 createGallery(links("undefined-options"), {
   allowedTypes: undefined,
