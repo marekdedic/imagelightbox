@@ -1,6 +1,8 @@
 import type { Media } from "./interfaces/Media";
 import type { Navigation } from "./interfaces/Navigation";
 
+import { dragTo, snapBack } from "./transition";
+
 export interface Swipes {
   detach(): void;
   /**
@@ -46,8 +48,7 @@ export function attachSwipes(media: Media, navigation: Navigation): Swipes {
   function cancelSwipe(): void {
     swipePointer = undefined;
     if (!isLeaving) {
-      imageElement.style.transitionProperty = "left, opacity";
-      imageElement.style.left = "0";
+      snapBack(imageElement);
     }
   }
 
@@ -79,9 +80,6 @@ export function attachSwipes(media: Media, navigation: Navigation): Swipes {
     swipeNavigates = true;
     swipeStart = e.clientX;
     swipeDiff = 0;
-    if (!isLeaving) {
-      imageElement.style.transitionProperty = "opacity";
-    }
   });
   listen("pointermove", (e) => {
     if (e.pointerId !== swipePointer) {
@@ -89,7 +87,7 @@ export function attachSwipes(media: Media, navigation: Navigation): Swipes {
     }
     swipeDiff = e.clientX - swipeStart;
     if (!isLeaving) {
-      imageElement.style.left = `${swipeDiff.toString()}px`;
+      dragTo(imageElement, swipeDiff);
     }
   });
   listen("pointerup", (e) => {
@@ -97,9 +95,6 @@ export function attachSwipes(media: Media, navigation: Navigation): Swipes {
       return;
     }
     swipePointer = undefined;
-    if (!isLeaving) {
-      imageElement.style.transitionProperty = "left, opacity";
-    }
     if (e.pointerType === "pen" && Math.abs(swipeDiff) > SWIPE_THRESHOLD) {
       swallowNextClick();
     }
@@ -115,7 +110,7 @@ export function attachSwipes(media: Media, navigation: Navigation): Swipes {
      * which continues from where the finger left it
      */
     if (!isLeaving) {
-      imageElement.style.left = "0";
+      snapBack(imageElement);
     }
   });
   // Capture is released after pointerup, so this only ends a swipe that has lost it otherwise
