@@ -64,7 +64,7 @@ export function State(
   const targetImages: Array<HTMLAnchorElement> = [];
 
   // The preloaded videos and the most recently shown images
-  const mediaCache: MediaCache = MediaCache(options.cachedImages);
+  const mediaCache = MediaCache(options.cachedImages);
 
   const decorations = Decorations(options, targetImages, {
     close,
