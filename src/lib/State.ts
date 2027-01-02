@@ -410,6 +410,10 @@ export function State(
     }
   }
 
+  function isOpeningAbandoned(): boolean {
+    return destroyed || closedWhileOpening;
+  }
+
   /**
    * Frees the container of a gallery closed or destroyed while it was being
    * opened. Only closing it cleans the URL, as destroying it leaves the URL
@@ -448,19 +452,12 @@ export function State(
     });
     let inURL = skipHistory;
     // A focus listener of the page may have abandoned the opening while the dialog was being shown
-    if (
-      options.history &&
-      !skipHistory &&
-      !destroyed &&
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TypeScript doesn't know that openContainer() may change it
-      !closedWhileOpening
-    ) {
+    if (options.history && !skipHistory && !isOpeningAbandoned()) {
       pushToHistory(gallery, index);
       inURL = true;
     }
     // By a focus listener, or by a navigate listener or a router wrapping pushState
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- As above
-    if (destroyed || closedWhileOpening) {
+    if (isOpeningAbandoned()) {
       abandonOpening(inURL);
       return;
     }
