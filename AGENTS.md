@@ -21,7 +21,8 @@ Vanilla-TS lightbox with two published entry points built from one core:
 The details of each module are in its comments. This is how they fit together:
 
 - `src/lib/imagelightbox.ts` — the public `ImageLightbox` class, a thin facade over one `State`.
-- `src/lib/State.ts` — the heart of the library, one instance per gallery: its links, the current image, opening and closing, and all the optional UI.
+- `src/lib/State.ts` — the heart of the library, one instance per gallery: its links, the current image, opening and closing.
+- `src/lib/decorations.ts` — everything in the lightbox except for the images. `State` tells it what the gallery does, and it drives the modules of the decorations according to the options.
 - `src/lib/Item.ts` — one per link, a state machine that loads, shows and hides its media. Only the current item reports to `State`. `clicks.ts` and `swipes.ts` handle the input on it, `transition.ts` sets its styles.
 - `src/lib/MediaCache.ts` — creates and keeps the media: `LoadingImage.ts` and `PreloadedVideo.ts`, which implement `interfaces/Media.ts` and settle through `Settlement.ts`.
 - `src/lib/link.ts` — the attributes and key presses of a link, counted across all the galleries that have it.

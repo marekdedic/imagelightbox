@@ -1,8 +1,7 @@
 /*
- * The container is loaded before any button (State imports the activity
- * indicator first, which imports the container), so the button reset imported
- * here comes before the styles of every button. The decorations spec checks
- * that it does.
+ * The container is loaded before any button (State imports it before the
+ * decorations), so the button reset imported here comes before the styles of
+ * every button. The decorations spec checks that it does.
  */
 import "./button.css";
 import "./container.css";
