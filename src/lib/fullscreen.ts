@@ -8,7 +8,7 @@ interface LegacyHTMLElement extends HTMLElement {
   webkitRequestFullScreen?(): void;
 }
 
-export const fullscreenEnabled: boolean =
+export const fullscreenEnabled =
   // eslint-disable-next-line compat/compat -- The prefixed version fixes the incompatibility
   document.fullscreenEnabled ||
   ((document as LegacyDocument).webkitFullscreenEnabled ?? false);
