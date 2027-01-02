@@ -18,9 +18,7 @@ let loadingTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 const LOADING_DELAY = 1000;
 
 export function addStatusToDOM(): void {
-  clearTimeout(loadingTimer);
-  position.textContent = "";
-  description.textContent = "";
+  setStatus("", "");
   getContainer().appendChild(status);
 }
 
