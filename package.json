@@ -23,26 +23,24 @@
   },
   "exports": {
     ".": {
+      "style": "./dist/imagelightbox.css",
       "import": {
-        "style": "./dist/imagelightbox.css",
         "types": "./dist/imagelightbox.d.ts",
         "default": "./dist/imagelightbox.js"
       },
       "require": {
-        "style": "./dist/imagelightbox.css",
         "types": "./dist/imagelightbox.d.cts",
         "default": "./dist/imagelightbox.umd.cjs"
       }
     },
     "./dist/imagelightbox.css": "./dist/imagelightbox.css",
     "./jquery": {
+      "style": "./dist/imagelightbox.css",
       "import": {
-        "style": "./dist/imagelightbox.css",
         "types": "./dist/imagelightbox.jquery.d.ts",
         "default": "./dist/imagelightbox.jquery.js"
       },
       "require": {
-        "style": "./dist/imagelightbox.css",
         "types": "./dist/imagelightbox.jquery.d.cts",
         "default": "./dist/imagelightbox.jquery.umd.cjs"
       }
